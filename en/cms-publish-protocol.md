@@ -284,6 +284,22 @@ the `uuid` and repeat the withdrawal until it succeeds.
 
 A store holds its own list of tags. A site needs it to turn a link into a name.
 
+**Health classification.** If the CMS classifies tags for health data (§5.1),
+it MUST check each tag before every delivery, including separate updates,
+taxonomy changes, full resends and retries. If the tag is classified as health
+data or its classification cannot be read, refuse the whole page under §5.1.
+For independent tag deliveries, omit the affected tag and continue with eligible
+tags. Cancel queued deliveries of restricted content.
+
+If a tag becomes restricted or its classification becomes unreadable, the CMS
+MUST withdraw every published copy containing it under §6, including files.
+Use the published snapshots, even if the drafts no longer carry the tag.
+Remove the tag by UUID from every separate catalogue that may hold it, with
+the same link and child cleanup as deletion below. Keep the draft tag.
+Apply §6 tracking and retries to these removals. A missing optional removal
+route alone does not confirm deletion from a catalogue. Verify absence or
+keep cleanup pending. Restoring eligibility does not republish a page.
+
 | Change in the CMS | Change in the store |
 | --- | --- |
 | A page is published | The tags in `tagCatalogue` are added or replaced, before the links |
@@ -296,7 +312,7 @@ A store holds its own list of tags. A site needs it to turn a link into a name.
 - Taxonomies are not published. `taxonomy_slug` on a tag is the key to group by.
 - A tag can arrive before its parent. It is linked when the parent arrives (8.2).
 - A CMS SHOULD offer to send all tags again, for a store that missed some.
-- A store gets the tag name and the `lect` after removal of editing metadata (§4). Privacy labels do not apply to
+- A store gets the tag name and the `lect` after removal of editing metadata (§4). Field privacy labels are separate from the health classification above and do not apply to
   tags, so personal data does not belong in them.
 
 Files hold tags inside each page, so there a renamed tag stays as it was until the

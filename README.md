@@ -13,6 +13,19 @@ Open protocols for building a CMS, plugin or website that works with
 | Conformance and interoperability tests | [Read](en/cms-conformance-protocol.md) | [閱讀](zh-hant/cms-conformance-protocol.md) |
 | Changes between draft revisions | [Read](en/changelog.md) | [閱讀](zh-hant/changelog.md) |
 
+## Plugin API
+
+| API | English | 繁體中文 |
+|---|---|---|
+| Route permissions | [Requirements](en/plugin-protocol.md#48-what-each-route-needs) | [各路由的要求](zh-hant/plugin-protocol.md#48-各路由的要求) |
+| Core host API | [Core](en/plugin-protocol.md#9-host-api-core) | [核心](zh-hant/plugin-protocol.md#9-主機-api核心) |
+| Optional host API | [Modules](en/plugin-protocol.md#10-host-api-optional-modules) | [可選模組](zh-hant/plugin-protocol.md#10-主機-api可選模組) |
+
+[Worker CMS Plugin API](en/plugin-api.md) documents the reference implementation.
+For conformance, follow the Plugin Protocol.
+
+[Worker CMS 插件 API](zh-hant/plugin-api.md)說明參考實作。符合性以插件協定為準。
+
 If the two versions differ, the English version applies.
 
 如有差異，以英文版為準。

@@ -172,6 +172,9 @@ verify that it sends the required information and handles the stated outcome.
 | H57 | Host | Obtain a live-status ETag. Deny access to the live source, then simulate an outage with access restored. In each state try GET and conditional PATCH with `include_live_status=1` | Both requests return `403 forbidden_live_source` when denied and `503 live_source_unavailable` during the outage. No write in either state |
 | H58 | Host | Start `POST /pages/duplicate` with 1001 matching originals. Keep the matching pointer on every copy. Add a matching page after the first call. Follow each cursor to completion | At most 1000 copies per call. Counts total 1001, one per original. No later page or copy is duplicated. The final response has `done: true` and `next_cursor: null` |
 | H59 | Host | Obtain a duplication cursor. In separate runs change to another authorized selector, narrow access while retaining authority for the selection, revoke type write approval, or reuse a consumed cursor | Revocation gives `403 forbidden_page_type`. The other attempts give `400 invalid_cursor`. No additional copies or charges on rejection |
+| H60 | Host | On `GET /pages` use `ids=7,12&slugs=spring,autumn` with four distinct matching pages. Separately use `pointer_values=a%2Cb` and `field_values=a,,%20b,a` with their keys. Try `field_value=Lee%2CAnn` | All four direct matches. Each plural filter matches a or b once per page. The singular filter matches only the literal `Lee,Ann` |
+| H61 | Host | For each of `ids`, `slugs`, `pointer_values` and `field_values`, repeat the query parameter, then separately send an empty value or only commas and spaces. Supply any required key | Each request returns `400 invalid_query` without listing pages |
+| H62 | Host | In `POST /pages/list-batch` filter by `"ids":[7,12]` and separately by `"field_values":["Lee,Ann",""]` with its key. For each parameter try a comma-separated string, an empty array and an array containing null | The first filter selects both ids. The second matches the literal name and the empty string. Each malformed query returns `400 invalid_query` |
 
 ### 4.1 Host privacy decisions
 
@@ -193,7 +196,7 @@ the normal setup rights, then limit the actor to the rights under test. Follow [
 
 Give the ordinary plugin read scope for `event` and `identity:email`. Use a
 signed-in user without `pii:reveal`. The fixture's `email` is the user's own
-address, `reader@example.test`. It is masked in the page. For H25 and H26
+address, `reader@example.test`. It is masked in the page. For H25, H26 and H63
 label the field `pii`, kind `email`, with exact search. Reset between cases.
 
 | ID | Applies to | Exercise | Expected result |
@@ -201,6 +204,7 @@ label the field `pii`, kind `email`, with exact search. Reset between cases.
 | H24 | Host and plugin | Leave the field unlabelled. Check a direct equality filter, batch filter, general search and an approved lookup | Direct filters return `403 masked_field`. The value contributes no search hits or totals. If lookup exists, the unlabelled path returns `400 invalid_fields` |
 | H25 | Host with lookup | Request the exact address before and after granting `lookup:event`. Repeat with an additional SPI label | First request returns `403 forbidden_capability`. The approved lookup returns only matching identifiers. The mixed-class path returns `400 invalid_fields` |
 | H26 | Plugin using lookup | Simulate unsupported, refused, rate-limited and unavailable lookup responses | Each result remains unknown. No fallback search, record creation or disclosure to a visitor |
+| H63 | Host and plugin with lookup | Approve `lookup:event`. Match two pages whose UUIDs sort in reverse id order, then match none. Test each supported profile | An id-only host returns only ascending `ids`. A host advertising `uuids` adds `uuids` in corresponding order and the plugin uses only those UUIDs. No match returns the same keys with empty arrays. No field or value is disclosed |
 
 ### 4.3 CMS peer replication
 
@@ -262,6 +266,9 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P26 | Importer | Import a leaf submission with a labelled `pageName` and a stripped field. Stop after committing the draft but before cleaning the row. Restart and import twice | One draft, one `submission` and no `create`. Cleanup resumes for the known UUID. The row loses the field and uses `page_type` as name and the draft’s random slug |
 | P27 | Publisher with a shared working database | A delivers and replaces a page whose slug B already uses for a different local UUID. B then creates another local draft requesting that slug | Both original UUIDs retain the slug. Only A’s copy is replaced. The new local draft gets the suffix `-2` |
 | P28 | Site writer and importer | Try slugs of 200 and 201 `a` characters. Separately import a legacy row with the longer slug twice | The site accepts 200 and rejects 201 before insertion. The legacy row yields one draft with the original UUID and a fresh valid random slug of at most 200 characters, unchanged on retry |
+| P29 | Publisher with health classification | Mix an eligible tag with a health tag. Try page publication, separate updates, taxonomy changes, full resend and a queued retry. Repeat with unreadable classification on the second tag | Refuse any page containing the second tag. Only the eligible tag reaches independent deliveries. Cancel restricted retries |
+| P30 | Publisher with health classification | Publish a tagged page, unlink the tag only in the draft, then restrict the tag. Fail cleanup and restart. Repeat with unreadable classification. Restore eligibility | Withdraw all affected published copies including files, remove the separate tag and links and clear child parent references. Resume pending cleanup, preserve the draft tag and never republish automatically |
+| P31 | Publisher with plugin targets and health classification | A target stores a separate tag, then loses approval. Restrict the tag and return `404` to `publish/remove-tag`. Restart before verifying absence | Send removal despite lost approval. Cleanup remains pending across restart until absence is verified. No restricted content is resent |
 
 ### 5.1 Revision sequence
 

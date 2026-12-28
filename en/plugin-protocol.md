@@ -1048,10 +1048,19 @@ list and search as before.
 { "page_type": "contact", "fields": ["email[*].email"], "value": "jane@example.com" }
 ```
 
-It answers the ids of up to 100 pages that hold the address, or an empty list:
+Return at most 100 matching pages in ascending local id order. A host
+without `uuids` in its module list returns only `ids`:
 
 ```json
 { "ids": [42] }
+```
+
+A host listing `uuids` MUST also return one UUID per id in the same order
+(§9.12). The plugin uses only the UUIDs. For no matches return `{"ids":[]}`
+or `{"ids":[],"uuids":[]}` respectively.
+
+```json
+{ "ids": [42], "uuids": ["0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"] }
 ```
 
 - The plugin needs read scope for the type **and** the approved capability
@@ -1067,8 +1076,8 @@ It answers the ids of up to 100 pages that hold the address, or an empty list:
   class is `pii` and whose effective search mode allows exact matching.
   Reject the entire request with `400 invalid_fields` if any path is ineligible,
   including an unlabelled email or a path also protected as `spi` or `phi`.
-- The host MUST return only ids, lowest first, and their uuids (9.12), not which field
-  matched. Pages read by id stay masked. Several pages can hold one address, and the
+- The host MUST return only the identifiers above, never which field matched.
+  Pages read by either identifier stay masked. Several pages can hold one address, and the
   lowest id is not always the oldest page. Which page to use is the plugin's choice.
 - The host MUST limit how many lookups a plugin can make. It SHOULD give each user
   confirmed from `x-acting-user-token` a separate allowance, so that traffic on a
@@ -1199,6 +1208,20 @@ and write scope below. It cannot be bypassed by omitting a request header.
 | `include_live_status=1` | Add `isPublished` |
 | `count=0` | Skip counting. `total` is then `-1` |
 
+**List parameters.** Send each of `ids`, `slugs`, `pointer_values` and
+`field_values` once as a comma-separated string, for example
+`ids=7,12&slugs=spring,autumn`. Omit unused filters. After verifying the
+original request (§4.7), decode the query once as UTF-8 form data, then
+split on commas. Thus `%2C` is also a separator. Trim surrounding whitespace,
+discard empty entries and remove duplicates before applying the limits.
+Reject repeated list parameters or a supplied list with no remaining entries
+with `400 invalid_query`. JSON array syntax has no special meaning here.
+
+Use `field_value` or `pointer_value` for one literal containing a comma,
+for example `field_value=Lee%2CAnn`. Trim the singular value without splitting
+and combine it with the corresponding list as alternatives. An empty singular
+value counts as absent. Apply §9.12 to identifiers.
+
 ```json
 { "pages": [], "total": 0, "limit": 50, "offset": 0, "as_of": "2026-04-02 10:30:00" }
 ```
@@ -1235,7 +1258,7 @@ stored as strings. A numeric range matches only values stored as numbers. Store
 an attribute that will be filtered in the form the filter needs.
 
 Errors (400): `page_type_required`, `invalid_fields`, `invalid_ids`,
-`invalid_cursor`, `invalid_updated_since`,
+`invalid_cursor`, `invalid_updated_since`, `invalid_query`,
 `too_many_lookup_values`, `pointer_key_and_value_required_together`,
 `invalid_pointer_key`, `too_many_pointer_values`,
 `field_key_and_value_required_together`, `invalid_field_key`,
@@ -1265,6 +1288,11 @@ Errors (400): `page_type_required`, `invalid_fields`, `invalid_ids`,
 - `sort` is `weight`, `name`, `created_at`, `updated_at` or `published_at`. The last
   one sorts by the page's `start`, or by `created_at` when it has none.
 - Each query MAY use the `field_*`, `range_*` and `ids` filters.
+- In a batch, supply `ids` as a JSON array of identifiers (§9.12) and
+  `field_values` as a JSON array of strings with `field_key`. Use 1–500
+  identifiers or 1–50 strings respectively. Preserve each string literally,
+  including commas and empty strings. Reject empty arrays, wrong element
+  types and non-array values with `400 invalid_query`.
 
 ```json
 {
@@ -1543,6 +1571,8 @@ first, so ordinary registrations support both, and the examples in this document
 
 UUID support is REQUIRED for replication and RECOMMENDED otherwise. A host that follows it
 lists `uuids` in `/protocol` (16.2). On any other host only ids work.
+The request and answer rules below apply to hosts listing `uuids`. See §8.7
+for lookup responses on both profiles.
 
 **Requests.** Wherever a page or tag id is expected, in a path, a query, a header or a body,
 the host MUST accept the `uuid` in its place. In JSON, a uuid is a string and an id is a
@@ -2263,7 +2293,11 @@ in the [CMS Publish Protocol](cms-publish-protocol.md).
 | `POST /__plugin/publish/page` | Snapshot | Yes |
 | `POST /__plugin/publish/remove` | `{ "uuid": "..." }` | Yes |
 | `POST /__plugin/publish/tags` | `{ "tags": Tag[] }` | No, `404` is ignored |
-| `POST /__plugin/publish/remove-tag` | `{ "id": 4, "uuid": "..." }` | No, `404` is ignored |
+| `POST /__plugin/publish/remove-tag` | `{ "id": 4, "uuid": "..." }` | No, ignore `404` except for restricted tag cleanup below |
+
+Apply [Publish §7](cms-publish-protocol.md#7-tags) to snapshots and separate
+tag deliveries. For restricted tag cleanup, a `404` on `publish/remove-tag`
+does not confirm removal. Verify absence from the separate catalogue.
 
 ```json
 {
@@ -3151,7 +3185,7 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 
 - It runs on Cloudflare Workers with D1. The protocol needs neither.
 - Its implementation guide is
-  [plugin-api.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-api.md). Where plugins load
+  [plugin-api.md](plugin-api.md). Where plugins load
   their templates from is covered in
   [plugin-view-loading.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-view-loading.md).
 - It masks `name` in `x-cms-user` in every case, and `email` unless `identity:email`

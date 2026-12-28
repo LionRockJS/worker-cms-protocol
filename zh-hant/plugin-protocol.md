@@ -771,10 +771,16 @@ Admin        Host                                  Plugin
 { "page_type": "contact", "fields": ["email[*].email"], "value": "jane@example.com" }
 ```
 
-它回應最多 100 個載有該地址的頁面的 id，或空清單：
+按本地 id 由小至大回傳最多 100 個相符頁面。模組清單沒有列出 `uuids` 的主機只回傳 `ids`：
 
 ```json
 { "ids": [42] }
+```
+
+列出 `uuids` 的主機亦**必須**按相同次序為每個 id 回傳一個 UUID（第 9.12 節）。插件只使用 UUID。沒有相符頁面時，兩種主機分別回傳 `{"ids":[]}` 或 `{"ids":[],"uuids":[]}`。
+
+```json
+{ "ids": [42], "uuids": ["0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"] }
 ```
 
 - 插件需要該類型的讀取範圍，**以及**已批准的能力 `lookup:contact`（以頁面類型命名）。主機**不得**由讀取或寫入權推斷出這項能力。
@@ -782,7 +788,7 @@ Admin        Host                                  Plugin
 - 主機**必須**配對整個地址，不分大小寫。它**不得**接受地址的一部分、模式、範圍或多個值。
 - 主機亦**必須**配對在欄位標示之前已儲存的地址，否則在能夠做到之前須拒絕查找。
 - `fields` 列出 1 至 8 個種類為 `email` 的已標示欄位，唯一有效類別須為 `pii`，有效搜尋模式須容許完全相符配對。任何路徑不合資格，包括未標示的電郵地址或同時受 `spi` 或 `phi` 保護的路徑，均以 `400 invalid_fields` 拒絕整個請求。
-- 主機**必須**只回傳 id（由小至大排列）及其 uuid（9.12），而不說明哪個欄位相符。以 id 讀取的頁面仍然遮蔽。多個頁面可能載有同一地址，而最小的 id 不一定是最舊的頁面。使用哪個頁面由插件選擇。
+- 主機**必須**只回傳上述識別碼，不得說明哪個欄位相符。以任一識別碼讀取的頁面仍然遮蔽。多個頁面可能載有同一地址，而最小的 id 不一定是最舊的頁面。使用哪個頁面由插件選擇。
 - 主機**必須**限制一個插件可進行多少次查找。它**建議**給予每個經 `x-acting-user-token` 確認的使用者獨立的額度，使公開頁面的流量不會用盡他們的額度。它**必須**記錄每次查找，但不記錄地址。
 
 該回應仍會透露一些資料：獲批准的插件可檢查某地址是否有記錄，並可在限額內猜測地址。主機**建議**在管理員批准之處說明這一點。插件**不得**向身分不明的訪客顯示結果。
@@ -866,6 +872,10 @@ Admin        Host                                  Plugin
 | `include_live_status=1` | 加入 `isPublished` |
 | `count=0` | 略過計數。此時 `total` 為 `-1` |
 
+**清單參數。** `ids`、`slugs`、`pointer_values` 及 `field_values` 各以一個逗號分隔的字串傳送一次，例如 `ids=7,12&slugs=spring,autumn`。省略不用的篩選條件。驗證原始請求（第 4.7 節）後，以 UTF-8 表單格式解碼查詢一次，再按逗號分割。因此 `%2C` 亦是分隔符號。先去除各項首尾的空白字元、捨棄空項目並移除重複項目，再套用上限。如重複傳送同一清單參數，或所提供的清單處理後沒有任何項目，回應 `400 invalid_query`。JSON 陣列語法在此沒有特殊意義。
+
+如單一值含有逗號，使用 `field_value` 或 `pointer_value`，例如 `field_value=Lee%2CAnn`。去除單一值首尾的空白字元，不作分割，並與對應清單合併，符合其中一項即可。空的單一值視為未提供。識別碼遵從第 9.12 節。
+
 ```json
 { "pages": [], "total": 0, "limit": 50, "offset": 0, "as_of": "2026-04-02 10:30:00" }
 ```
@@ -882,7 +892,7 @@ Admin        Host                                  Plugin
 
 `pointer_value` 及 `field_value` 以文字比較，因此只配對以文字儲存的值。數字範圍只配對以數字儲存的值。要作篩選的屬性，請以該篩選所需的形式儲存。
 
-錯誤（400）：`page_type_required`、`invalid_fields`、`invalid_ids`、`invalid_cursor`、`invalid_updated_since`、`too_many_lookup_values`、`pointer_key_and_value_required_together`、`invalid_pointer_key`、`too_many_pointer_values`、`field_key_and_value_required_together`、`invalid_field_key`、`too_many_field_values`、`range_key_and_bound_required_together`、`invalid_range_key`。來自 8.6：403 `masked_field`、429 `sensitive_search_limited`。使用 `include_live_status` 時：403 `forbidden_live_source`、503 `live_source_unavailable`。
+錯誤（400）：`page_type_required`、`invalid_fields`、`invalid_ids`、`invalid_cursor`、`invalid_updated_since`、`invalid_query`、`too_many_lookup_values`、`pointer_key_and_value_required_together`、`invalid_pointer_key`、`too_many_pointer_values`、`field_key_and_value_required_together`、`invalid_field_key`、`too_many_field_values`、`range_key_and_bound_required_together`、`invalid_range_key`。來自 8.6：403 `masked_field`、429 `sensitive_search_limited`。使用 `include_live_status` 時：403 `forbidden_live_source`、503 `live_source_unavailable`。
 
 ### 9.2 `POST /pages/list-batch`
 
@@ -904,6 +914,7 @@ Admin        Host                                  Plugin
 - 最多 20 項查詢，其 limit 合計**必須**不超過 500。
 - `sort` 為 `weight`、`name`、`created_at`、`updated_at` 或 `published_at`。最後一項按頁面的 `start` 排序；沒有 `start` 時採用 `created_at`。
 - 每項查詢**可以**使用 `field_*`、`range_*` 及 `ids` 篩選。
+- 批次查詢中的 `ids` 使用 JSON 識別碼陣列（第 9.12 節），`field_values` 使用 JSON 字串陣列並配合 `field_key`。前者為 1 至 500 個識別碼，後者為 1 至 50 個字串。原樣保留每個字串，包括逗號及空字串。空陣列、元素類型錯誤或非陣列值均回應 `400 invalid_query`。
 
 ```json
 {
@@ -1096,7 +1107,7 @@ ETag: "p7-vB2"
 
 頁面或標籤的 `id` 只屬於主機的資料庫內部，見核心協定[第 4.4 節](cms-core-protocol.md#44-id-與-uuid)。插件以 `uuid` 識別頁面及標籤。由於先有 id，一般註冊兩者都支援，而本文件的例子仍顯示 id。
 
-複寫**需要**支援 UUID，其他情況亦**推薦**支援。遵從本節的主機在 `/protocol`（16.2）列出 `uuids`。在其他主機上，只有 id 有效。
+複寫**需要**支援 UUID，其他情況亦**推薦**支援。遵從本節的主機在 `/protocol`（16.2）列出 `uuids`。在其他主機上，只有 id 有效。下列請求及回應規則適用於列出 `uuids` 的主機。兩種主機的查找回應見第 8.7 節。
 
 **請求。** 凡路徑、查詢、標頭或主體中需要頁面或標籤的 id，主機**必須**同樣接受其 `uuid`。在 JSON 中，uuid 是文字，id 是數字。同一清單**可以**兩者兼有。這涵蓋 `:id`、`ids`、`page_id`、`parent_id`、`source_page_id`、`target_page_id`、`tags` 及 `tag_ids`，以及 13.7 及 13.9 的主機路徑。錯誤維持不變，例如 `invalid_id`。
 
@@ -1525,7 +1536,9 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
 | `POST /__plugin/publish/page` | 快照 | 是 |
 | `POST /__plugin/publish/remove` | `{ "uuid": "..." }` | 是 |
 | `POST /__plugin/publish/tags` | `{ "tags": Tag[] }` | 否，`404` 會被忽略 |
-| `POST /__plugin/publish/remove-tag` | `{ "id": 4, "uuid": "..." }` | 否，`404` 會被忽略 |
+| `POST /__plugin/publish/remove-tag` | `{ "id": 4, "uuid": "..." }` | 否，忽略 `404`，下述受限標籤清理除外 |
+
+快照及單獨傳送的標籤均須遵從[發佈協定第 7 節](cms-publish-protocol.md#7-標籤)。清理受限標籤時，`publish/remove-tag` 回應 `404` 不能確認移除成功。須核實標籤已不在獨立目錄中。
 
 ```json
 {
@@ -2159,7 +2172,7 @@ export default {
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
 - 它在 Cloudflare Workers 上執行，並使用 D1。協定並不需要這兩者。
-- 其實作指南為 [plugin-api.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-api.md)。插件從何處載入範本，載於 [plugin-view-loading.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-view-loading.md)。
+- 其實作指南為 [plugin-api.md](plugin-api.md)。插件從何處載入範本，載於 [plugin-view-loading.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-view-loading.md)。
 - 它在任何情況下都遮蔽 `x-cms-user` 中的 `name`；`email` 亦會遮蔽，除非已批准 `identity:email`（8.9）。使用子帳戶的人共用一個地址，因此他們的地址保持遮蔽。
 - 它只支援協定版本 1。需要較新版本的插件會保持無法使用，原因會寫入主機的日誌。
 - 它把 manifest 快取約 60 秒，插件呼叫在 15 秒後逾時。
