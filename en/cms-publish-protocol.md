@@ -1,7 +1,7 @@
 # CMS Publish Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 1 ([changes](changelog.md))
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -159,8 +159,10 @@ For example, after an administrator clears the retained `guest.email` label,
 the next publish still omits an email previously stripped. Releasing that
 field requires a separate decision and an authorized publication.
 
-A page's `name` and `slug` are not reduced. They are public, so personal data does
-not belong in them.
+A page's `name` and `slug` are public and not reduced, so personal data does not belong in
+them. When the name of a type is labelled as personal by `pageName`
+([Plugin §5.7](plugin-protocol.md#57-content-types)), the snapshot MUST hold the `page_type`
+as its `name`, unless the name is approved as public (section 12).
 
 ## 5. Publishing
 
@@ -218,7 +220,8 @@ announce `publish`.
 
 A target can store the page and still fail to answer. Every operation MUST therefore
 be safe to repeat. A CMS MUST give each operation an id that it keeps on a
-repeat. A plugin target also checks the page revision in [Plugin §12](plugin-protocol.md#12-publish-targets).
+repeat. A plugin target also checks the page revision in
+[Plugin §12](plugin-protocol.md#12-publish-targets), and refuses an operation that comes late.
 For other stores the CMS MUST serialize writes or enforce equivalent ordering.
 
 A CMS MAY repeat a failed operation by itself. Before it does:
@@ -432,15 +435,19 @@ not text. Each entry of `tags` has the link's `uuid`, `tag_uuid` and `weight` an
 tag's `slug`, `name` and `taxonomy_slug`.
 
 The index is `{ "generated_at": "...", "pages": [...] }`. An entry has `uuid`, `name`,
-`slug`, `page_type`, `weight` and `published_at`. Its order has no meaning.
+`slug`, `page_type`, `weight`, `start`, `end`, `timezone`, `parent_uuid`, `tags` and
+`published_at`, all with the same value as in the page file. Its order has no meaning.
 
 - The CMS MUST write the page file before the index. To withdraw a page it MUST remove
   the file before the entry.
 - Two publications at the same time MUST NOT lose an entry of the index (5.3).
 - A site MUST treat a listed page without a file as withdrawn.
 - The files carry no page `id`. A pointer or parent leads to `pages/<uuid>.json`.
-- The window of a page is in its file and not in the index, so a site MUST read the
-  file before it shows a page from the index.
+- A site MAY build a list from the index alone. It MUST check the window of each entry
+  (10.1). An entry without the key `start` was written before the index held windows, so the
+  site MUST read the page file first.
+- Because of such lists, a withdrawal is confirmed (6) only when both the file and the entry
+  are gone.
 
 ## 10. Reading
 
@@ -599,7 +606,8 @@ or withdrawn.
 
 *OPTIONAL.* Personal data is published only when it is meant to be public, such as the
 name of a speaker. A CMS MAY let an administrator approve single `pii` fields of a page
-type as public. Without that approval a labelled field is always left out (4.1).
+type as public. Without that approval a labelled field is always left out (4.1). A page name
+labelled by `pageName` counts as such a field.
 
 - An approval names one page type and the exact fields. It follows the steps in 4.1 for
   expanding publication. A plugin MUST NOT decide it.
@@ -643,7 +651,8 @@ using §8.3. Snapshot formats remain unchanged. Replication is optional.
 - **Leftovers.** A copy without a page in the CMS stays public, and nobody sees it in the
   admin. A CMS SHOULD compare the store with its drafts from time to time.
 - **Erasure.** A request to erase personal data has to reach the store, the files, the
-  plugins that received the page and the submissions.
+  plugins that received the page and the submissions. A plugin learns of it by the withdrawal
+  and by `purge` ([Plugin §11](plugin-protocol.md#11-lifecycle-hooks)).
 
 ## Appendix A: test vectors
 
@@ -773,7 +782,10 @@ of links:
     "index.json": {
       "pages": [{
         "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
-        "page_type": "event", "weight": 5, "published_at": "2026-04-02T10:30:00.000Z"
+        "page_type": "event", "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong",
+        "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25",
+        "tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "tag_uuid": "9d2c7e10-6b3f-4a8c-9e21-7c5b4a392817", "weight": 1, "slug": "design", "name": "Design", "taxonomy_slug": "track" }],
+        "published_at": "2026-04-02T10:30:00.000Z"
       }]
     }
   }
@@ -814,6 +826,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 - [ ] Sends changed and deleted tags at once (7)
 - [ ] Writes tags before links, and a page with its links in one transaction (8.2)
 - [ ] Writes a page file before the index, and loses no entry of it (9)
+- [ ] Puts the window, parent and tags of a page in its index entry (9)
+- [ ] Sends the page type in place of a name labelled as personal (4.1)
 - [ ] Finds rows by `uuid` and never changes their `id` (8.2)
 - [ ] Links pages and tags to a parent that arrives later (8.2)
 - [ ] Refuses a taken tag slug (8.2)
@@ -876,6 +890,7 @@ It does not yet follow these points:
 - It does not support several CMSs (8.3) fully. It publishes into one database only.
 - It does not lock `index.json`, so two publications at the same time can lose an entry (9).
   The next publication of that page adds it again.
+- The entries of its index hold no window, parent or tags (9).
 - It leaves the `name` of an imported submission in the store (11.3).
 - It can still publish encrypted `pii` fields, with their keys in `published_page_keys` (12).
 - It does not refuse a page with an invalid window (5.1). It takes an unreadable bound for an

@@ -3,7 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **Version:** 1 (draft)
-**Draft revision:** 1 ([changes](changelog.md))
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -413,6 +413,11 @@ editor included. Restoring from trash and importing a submission are free.
 When a charge was made and the work then failed for certain, the CMS MUST put the credits
 back into the wallet that paid. When it cannot tell whether the work was done, it
 MUST NOT refund by itself, but report it to an admin.
+
+A plugin that charged for work which then failed returns the credits itself, with
+`POST /credits/refund` (plugin protocol, [10.6](plugin-protocol.md#106-credits)). All refunds
+of one charge together MUST NOT exceed it, those by the CMS included. Each is a ledger entry
+that names the charge.
 
 ### 7.6 Recurring costs
 
@@ -928,7 +933,7 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 - [ ] Tries the plugin, the user and the shared wallet in that order, without splitting (7.3)
 - [ ] Uses the shared wallet only for users with `credits:spend-shared` (7.3)
 - [ ] Creates no page without full payment (7.4)
-- [ ] Refunds the wallet that paid (7.5)
+- [ ] Refunds the wallet that paid, and never more than the charge (7.5)
 - [ ] Charges recurring costs as in the test vectors (7.6)
 
 **Background work**
@@ -972,6 +977,7 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 It does not yet follow these points:
 
 - It lets every user pay from the shared wallet (7.3).
+- It has no route for a plugin to refund a charge (7.5).
 - Its `query_fingerprint` is a plain SHA-256, cut to 24 hex characters (10.1).
 
 <!-- {% endraw %} -->

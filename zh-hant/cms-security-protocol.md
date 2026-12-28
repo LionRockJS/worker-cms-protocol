@@ -1,7 +1,7 @@
 # CMS 安全協定
 
 **版本：** 1（草案）
-**草案修訂號：** 1（[變更記錄](changelog.md)）
+**草案修訂號：** 2（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-security-protocol.md)。如兩個版本有歧異，以英文版為準。
 **相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 功能協定](cms-features-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 插件協定](plugin-protocol.md)、[CMS 符合性協定](cms-conformance-protocol.md)
@@ -136,18 +136,19 @@ HTTPS、配對憑證、正規 origin 及標頭格式按[插件協定第 4 節](p
 
 | 服務操作 | `/__cms` 下的插件 API 路由 |
 | --- | --- |
-| `page-read` | 插件協定 8.8 的定時讀取及 10.8 獲授權的對等讀取，包括 PATCH 傳回的同步複本 |
+| `page-read` | 按插件協定 8.8 定時讀取真實值，以及 10.8 獲授權的對等讀取，包括 PATCH 傳回的同步複本。值已遮蔽的一般讀取毋須授權 |
 | `page-create` | `POST /pages`、`/pages/batch`、`/pages/duplicate` |
 | `page-update` | `PUT` 或 `PATCH /pages/:id`、`PATCH /pages/batch` |
-| `page-delete` | `DELETE /pages/:id`、`/pages/batch`、`/pages/children` |
-| `page-publish` | `POST /pages/publish`，或會自動重新發佈的更新 |
+| `page-delete` | `DELETE /pages/:id`、`/pages/batch`、`/pages/children`，以及 `POST /pages/delete-batch`、`/pages/delete-children` |
+| `page-publish` | `POST /pages/publish`、`/pages/unpublish`，或會自動重新發佈的更新 |
 | `place-hold` | `POST /holds` |
 | `file-upload` | `PUT /files` |
+| `file-delete` | `DELETE /files` |
 | `usage-report` | `POST /credits/usage` |
 
-執行這些操作時，呼叫方**必須**提供已核實的使用者證明或有效服務授權。不支援服務操作的主機只接受使用者證明，因此設有公開表單的插件不能在該主機建立頁面。其他路由沿用原有規則，包括匯入提交內容、查找及狀態。服務授權本身不能授權披露、向使用者收費或更改主機的批准。`usage-report` 只更新使用者已開始的訂閱的數量（插件協定 10.6）。定時讀取受保護資料時，亦須按插件協定 8.8 分別批准工作、目的地、類型及類別。對等端 PATCH 如傳回同步複本，按插件協定 10.8 須同時具備 `page-update` 及 `page-read`。
+執行這些操作時，呼叫方**必須**提供已核實的使用者證明或有效服務授權。不支援服務操作的主機只接受使用者證明，因此設有公開表單的插件不能在該主機建立頁面。其他路由沿用原有規則，包括匯入提交內容、查找及狀態。各路由所需的條件，載於[插件協定第 4.8 節](plugin-protocol.md#48-各路由的要求)。服務授權本身不能授權披露、向使用者收費或更改主機的批准。`usage-report` 只更新使用者已開始的訂閱的數量（插件協定 10.6）。定時讀取受保護資料時，亦須按插件協定 8.8 分別批准工作、目的地、類型及類別。對等端 PATCH 如傳回同步複本，按插件協定 10.8 須同時具備 `page-update` 及 `page-read`。
 
-- 主機為管理員批准的工作簽發不透明且設有期限的 token。綁定至租戶、註冊、工作、獲准操作、類型及記錄選取範圍。`page-create` 的選取範圍是頁面類型清單，`file-upload` 則是檔案前綴清單。工作傳送內容時須限制目的地。營運者經受保護渠道配置憑證。簽發及續期透過部署環境本身的管理介面進行。
+- 主機為管理員批准的工作簽發不透明且設有期限的 token。綁定至租戶、註冊、工作、獲准操作、類型及記錄選取範圍。`page-create` 的選取範圍是頁面類型清單，`file-upload` 及 `file-delete` 則是檔案前綴清單。工作傳送內容時須限制目的地。營運者經受保護渠道配置憑證。簽發及續期透過部署環境本身的管理介面進行。
 - 插件將憑證存放於密鑰儲存庫。**不得**向瀏覽器披露、放入網址或儲存於佇列的請求中。執行工作時才取得憑證。每次呼叫均檢查有效期、撤銷狀態、範圍及每筆所選記錄。服務授權只可收窄插件現有權限。
 - 工作涉及多項操作時逐一授權。服務更新如沒有 `page-publish`，**不得**更改發佈時段。插件**不得**將被拒絕的使用者操作改為服務工作重新提交。
 

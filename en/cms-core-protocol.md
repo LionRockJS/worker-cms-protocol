@@ -1,7 +1,7 @@
 # CMS Core Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 1 ([changes](changelog.md))
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -127,7 +127,7 @@ document alone does not make plugins work.
 | `start`, `end`, `timezone` | Publication window, see 4.2 |
 | `parent_id` | `id` of the parent page, or null, see 4.3 |
 | `parent_uuid` | `uuid` of the parent page, or null, see 4.3 |
-| `created_at`, `updated_at` | Set by the CMS |
+| `created_at`, `updated_at` | Set by the CMS. Every change to the draft sets `updated_at`, also a new weight, an import and a restore |
 | `revision` | Server-managed draft revision. Required for replicated records under §4.5, otherwise optional |
 | `lect` | Structured content, see section 5 |
 
@@ -143,6 +143,8 @@ lect, where it can be translated.
 - To make a slug from a name: lower-case it, replace each run of characters
   outside `a-z` and `0-9` with one `-`, then remove `-` from both ends. Cut it
   to the maximum length. If nothing is left, use the page type.
+- When the name is personal data, the slug MUST be random and not made from the name, see
+  the plugin protocol, [5.7](plugin-protocol.md#57-content-types).
 
 A caller MUST read the slug it was given from the response and not assume that it
 got the one it asked for.
@@ -297,13 +299,18 @@ Keys that start with `_` are reserved for the protocol and the CMS.
 | Key | Meaning |
 | --- | --- |
 | `_type` | Page type or block type |
-| `_id` | Opaque string that names a block. SHOULD be unique within the page |
+| `_id` | Opaque string of 1 to 64 characters that names a block or an item of a repeatable, see below |
 | `_name` | A label for a block, shown to editors |
 | `_weight` | Sort order of an item or block |
 | `_pointers` | Pointers |
 | `_blocks` | Blocks |
 | `_tags` | Embedded tags |
 | `_modifier`, `_updated_at` | OPTIONAL bookkeeping: the user id of the last save, 0 for a plugin, and its time |
+
+When a CMS saves a lect, it MUST give an `_id` to every block and item that has none, and
+MUST keep the ones that are there. An `_id` MUST be unique within its array. Any value that
+is not such a string counts as missing. Content from before this rule has items without
+one until its next save.
 
 A block without `_type` is of type `default`. A block without `_weight` has its
 position in the array as its weight.
@@ -399,8 +406,9 @@ values it was given (section 7):
 | Localized field | `{ "<default language>": "" }` |
 | Repeatable | One item with `_weight` 0, seeded from its own entries |
 
-So each repeatable starts with one empty item. Readers MUST ignore items with no
-real value and MUST NOT use the length of an array as evidence that data exists.
+So each repeatable starts with one empty item. Readers MUST ignore items with no real
+value, which `_id` and `_weight` are not, and MUST NOT use the length of an array as
+evidence that data exists.
 
 A CMS MAY seed again on later saves, so that pages gain fields added to the
 blueprint. Stored values always win over seeded ones.
@@ -412,15 +420,16 @@ A page type without a blueprint is seeded from the blueprint named `default`.
 A block type has a blueprint of its own. A new block is seeded in the same way,
 with `_type` set to the block type, plus `_id`, `_name` and `_weight`. Its weight
 is one more than the highest weight among the page's blocks. A new item of a
-repeatable gets its weight in the same way.
+repeatable gets its `_id` and its weight in the same way.
 
 ## 7. Merging
 
 A save or an update merges an incoming lect into the stored one:
 
 1. Objects merge recursively.
-2. Arrays merge item by item by index, and the result takes the **incoming**
-   array's length. To add or remove an item, send the complete array.
+2. Arrays merge item by item. The result has the length and the order of the **incoming**
+   array, so to add, remove or move an item, send the complete array. Which items belong
+   together is stated below.
 3. Scalars replace, null included. A scalar also replaces an object or array,
    and the other way round.
 4. Keys that are absent from the incoming lect keep their stored value.
@@ -435,9 +444,20 @@ Rule 2 applies to `_blocks` too: `"_blocks": []` removes every block, and the re
 then has no `_blocks` key. A sender that does not want to change the blocks MUST
 leave the key out.
 
-Because items merge by index, a sender that removes an item from the middle of a
-list MUST send every field of the items after it. A field left out keeps the value
-of the item that was at that index before.
+**Which items belong together.** An incoming item that belongs to a stored one is merged into
+it. Any other incoming item is new, and is stored as it was sent.
+
+- If at least one incoming item of an array has an `_id`, an item belongs to the stored item
+  with the same `_id`. An item without one is new, and so is one whose `_id` is not stored.
+  When two incoming items have the same `_id`, the second is new and gets another one.
+- If no incoming item has an `_id`, items belong together by index.
+- A block that names another `_type` than the stored block is never merged into it, but
+  replaces it completely. A block that names none keeps the stored type.
+
+A sender SHOULD return the `_id` of every item. One that leaves them out and removes an item
+from the middle of a list MUST send every field of the items after it. A field left out keeps
+the value of the item that was at that index before. A sender MAY choose the `_id` of a new
+item, a new random one.
 
 Appendix A has inputs and expected results.
 
@@ -719,16 +739,19 @@ A CMS announces changes to plugins as in the plugin protocol,
 | Change | Event |
 | --- | --- |
 | Create | `create` |
-| Save | `update` |
+| Save, change of weight | `update` |
 | Publish, withdraw | `publish`, `unpublish` |
 | Move to trash | `delete` |
+| Restore from trash | `restore` |
+| Purge | `purge` |
+| Create, change or delete a tag | `tag` |
 
 - An event MUST be sent only after the change is stored.
 - A save that also publishes a live page again MAY announce `publish` alone.
 - Restoring a version is a save, so it MUST announce `update`.
-- Restoring from trash, a purge, a change of weight and a change to a tag have no
-  event in version 1. A plugin that keeps its own copy of pages SHOULD compare it
-  with the CMS from time to time.
+- `purge` is repeated until the plugin confirms it. Every other event can get lost, so a
+  plugin that keeps its own copy of pages SHOULD compare it with the CMS from time to time,
+  see the plugin protocol, [9.1](plugin-protocol.md#91-get-pages).
 
 ## 13. Versioning and extension
 
@@ -758,7 +781,8 @@ replication module. For compatibility with earlier v1 drafts, follow
 - **Roles.** Role names are labels for navigation and defaults. A CMS MUST check
   permissions on every request, and MUST NOT rely on a hidden menu item.
 - **History.** Versions and trash still hold content that an editor removed. A
-  request to erase personal data has to reach them too.
+  request to erase personal data has to reach them too, and the plugins that keep a copy,
+  which learn of it by `purge`.
 - **Size.** A CMS MUST limit the size and nesting depth of a lect, see the security
   protocol, [section 8](cms-security-protocol.md#8-limits-and-records). It answers with an
   error and does not shorten the content.
@@ -795,7 +819,8 @@ gives this lect:
 }
 ```
 
-Merging (section 7). Each case merges `incoming` into `stored`:
+Merging (section 7). Each case merges `incoming` into `stored`. The `_id` that the CMS
+gives to an item without one is left out of `result`:
 
 ```json
 [
@@ -818,10 +843,40 @@ Merging (section 7). Each case merges `incoming` into `stored`:
     "result": { "_pointers": { "venue": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "host": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d" } }
   },
   {
-    "case": "An array takes the incoming length, and its items merge by index",
+    "case": "An array takes the incoming length, and items without an _id merge by index",
     "stored": { "speakers": [{ "name": "A", "email": "a@example.com" }, { "name": "B" }] },
     "incoming": { "speakers": [{ "name": "C" }] },
     "result": { "speakers": [{ "name": "C", "email": "a@example.com" }] }
+  },
+  {
+    "case": "Items with an _id find their stored item after another one is removed",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }, { "_id": "b", "name": "B", "email": "b@example.com" }] },
+    "incoming": { "speakers": [{ "_id": "b", "name": "B2" }] },
+    "result": { "speakers": [{ "_id": "b", "name": "B2", "email": "b@example.com" }] }
+  },
+  {
+    "case": "The incoming order wins, and an item without an _id is new beside items that have one",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }, { "_id": "b", "name": "B" }] },
+    "incoming": { "speakers": [{ "_id": "b" }, { "name": "C" }, { "_id": "a" }] },
+    "result": { "speakers": [{ "_id": "b", "name": "B" }, { "name": "C" }, { "_id": "a", "name": "A", "email": "a@example.com" }] }
+  },
+  {
+    "case": "An unknown _id is a new item, and so is the second use of one",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }] },
+    "incoming": { "speakers": [{ "_id": "x", "name": "X" }, { "_id": "a" }, { "_id": "a", "name": "D" }] },
+    "result": { "speakers": [{ "_id": "x", "name": "X" }, { "_id": "a", "name": "A", "email": "a@example.com" }, { "name": "D" }] }
+  },
+  {
+    "case": "A block of another type replaces the stored block completely",
+    "stored": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Ada", "text": { "en": "Hi" } }] },
+    "incoming": { "_blocks": [{ "_type": "image", "src": "/media/a.jpg" }] },
+    "result": { "_blocks": [{ "_type": "image", "src": "/media/a.jpg" }] }
+  },
+  {
+    "case": "A block that names no type keeps its type",
+    "stored": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Ada", "text": { "en": "Hi" } }] },
+    "incoming": { "_blocks": [{ "_id": "a", "author": "Eve" }] },
+    "result": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Eve", "text": { "en": "Hi" } }] }
   },
   {
     "case": "An empty array removes every item",
@@ -886,6 +941,7 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 - [ ] Rejects invalid windows and computes the status of valid windows (4.2)
 - [ ] Removes unsafe keys and scalar array members, and keeps unknown fields (5.1)
 - [ ] Seeds and merges as in the test vectors (6.2, 7)
+- [ ] Gives every block and item an `_id`, and merges by it (5.2, 7)
 - [ ] Sets `_type` and its own bookkeeping keys itself (7)
 - [ ] Builds the effective types in the stated order (8.1)
 - [ ] Keeps pages when their type goes away (8.4)
@@ -942,5 +998,10 @@ It does not yet follow these points:
 - It does not refuse a parent that makes a loop of pages (4.3).
 - It takes a `_type` that a plugin sends in a lect (7).
 - It does not limit the length of a slug (4.1).
+- It merges arrays by index only, gives an `_id` to blocks and not to items (5.2), and keeps
+  the fields of a block that another type replaces. A block sent without a type becomes
+  `default` (7).
+- A change of weight does not set `updated_at` (4), and it announces neither that, nor a
+  restore, a purge or a change to a tag (12.7).
 - It accepts an invalid publication window (4.2), see the publish protocol,
   [Appendix C](cms-publish-protocol.md#appendix-c-reference-cms-notes).
