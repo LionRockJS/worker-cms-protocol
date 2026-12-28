@@ -187,7 +187,7 @@ It SHOULD accept these:
 - A CMS MUST NOT accept `html`, `svg` or `xml`, nor any other format whose scripts a
   browser runs on the address that served the file.
 - When the browser sends a type, it MUST be the stored type or one in the third column.
-  A missing type is allowed.
+  Case and parameters, such as `; charset=utf-8`, are ignored. A missing type is allowed.
 - The CMS MUST store the type from this table and never the one that was sent.
 - Where the table names first bytes, they MUST match.
 
@@ -320,7 +320,8 @@ choice for users.
 A CMS takes the first of these that is available:
 
 1. the locale that the user chose;
-2. the languages in the browser's `Accept-Language`, in the order given;
+2. the languages in the browser's `Accept-Language`, in the order given, whatever
+   their `q` values are;
 3. `en`, or the first available locale when `en` is switched off.
 
 For each candidate it first looks for the same code. Then it takes the first available
@@ -557,8 +558,9 @@ holds pages, users, files or secrets.
 - The export MUST NOT contain secrets, tokens or keys. It MUST NOT say that a plugin is
   trusted or approved.
 - The role `admin` is left out.
-- The user needs the permission for each section, such as `tag:write` for tags. Personal
-  data in the lect of a tag is masked for a user who may not see it.
+- The user needs the permission for each section, such as `tag:write` for tags. Privacy
+  labels do not apply to tags (Publish §7), so email addresses and phone numbers in the
+  lect of a tag are masked for a user without `pii:reveal`.
 
 ### 9.4 Import
 

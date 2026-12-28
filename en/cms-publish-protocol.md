@@ -409,8 +409,11 @@ This is why both share one table: there is no second table to keep in step.
   uuids, see the core protocol, [4.4](cms-core-protocol.md#44-id-and-uuid).
 - Two CMSs can use the same slug for a tag. This is the one conflict that is left (8.2).
 - Sites MUST use only leaves. A working database holds drafts that nobody published.
-- To CMS B, a page that CMS A published is a draft like any other. Its slug can be the same
-  as that of another draft, and both stay. CMS B decides whether to publish it further.
+- CMS B treats a page published by CMS A as a draft. On initial delivery
+  and replacement B MUST keep the incoming slug, even if a different UUID
+  already uses it (Core §4.1). Match by UUID and leave the other draft
+  unchanged. A local creation or slug change still checks all drafts for
+  collisions. B decides whether to publish the page further.
 - In the working database of CMS B, CMS A also finds the drafts of CMS B. It MUST leave
   them alone, except that it imports the submissions among them (11.3).
 - A submission goes up from its leaf to every CMS above it. It never goes to another
@@ -556,7 +559,7 @@ A submission is one new row in `pages`:
 | `uuid` | A new random one, or left out |
 | `created_at` | Left out, or the current time. The import follows this order |
 | `name` | A short label for editors, not empty. It SHOULD NOT hold personal data unless 11.3 replaces it |
-| `slug` | Matches `^[a-z0-9-]+$`. Never include personal data. For a personal name use at least 64 random bits |
+| `slug` | The site MUST enforce `^[a-z0-9-]+$` and a maximum of 200 characters before insertion (Core §4.1). Never include personal data. For a personal name use at least 64 random bits |
 | `page_type` | A submission type. It MUST NOT be a type that a site shows |
 | `lect` | A valid lect, encoded as JSON |
 | `parent_id` | `id` of the published page it belongs to, or null |
@@ -591,11 +594,16 @@ each one whose `uuid` the CMS does not know:
 1. Create a draft with the same `uuid`, an `id` of its own, and the row's `name`,
    `slug`, window, `page_type`, `weight`, `lect` and `created_at`. A slug that is taken
    gets a number, see the core protocol, [4.1](cms-core-protocol.md#41-slug).
-   For a labelled name, generate a fresh random slug instead (Plugin §5.7).
+   If the name is personal or the stored slug is missing, malformed or
+   longer than 200 characters, the importer MUST generate a fresh valid
+   random draft slug with at least 64 random bits (Plugin §5.7). Apply
+   the same collision rule to the generated slug.
 2. Keep `parent_uuid`, and set `parent_id` to the `id` of the draft that it names, or to null
    when there is none.
 3. Add a first version if the CMS keeps version history.
-4. Announce `submission`, and not `create`.
+4. Atomically commit the draft, any first version, one `submission` event
+   and any pending store cleanup described below. Never announce `create`.
+   A retry MUST NOT create another draft, first version or event.
 
 - An import MUST be safe to repeat. The `uuid` tells whether a row was imported.
 - The CMS MUST clean the lect of a row by the rules of the core protocol,
@@ -616,6 +624,13 @@ each one whose `uuid` the CMS does not know:
   also replace the stored submission slug with the random draft slug.
   Until then the store holds what the visitor sent. This does not apply to a
   draft of another CMS (8.3).
+- Track cleanup by source store and submission `uuid`. The CMS MUST resume
+  pending work after a failure or restart even for a known UUID. Reduce the
+  original submission under the applicable restrictions, including any
+  stricter current rules. Never copy later draft edits back to the store.
+  Retry until the replacement or absence of the row is confirmed. Update
+  only the original submission in place. Never recreate a deleted row.
+  Purge takes precedence (§11.4).
 
 ### 11.4 Afterwards
 

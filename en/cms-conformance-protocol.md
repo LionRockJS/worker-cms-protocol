@@ -110,6 +110,9 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C11 | CMS and reader | Apply the offset vectors in Publish Appendix A to both a bound and a required numeric time zone | Accept `+14:00` and `-1400`. Reject `+14:01`, `-0860` and `+1500` on write and hide existing copies with those invalid offsets |
 | C12 | CMS | Request a slug of 200 `a` characters ten times across page types | First unchanged. Second has 198 `a` characters plus `-2`, tenth has 197 plus `-10`. All ten are unique and within 200 characters |
 | C13 | CMS | Generate a slug for `新聞` on type `press_release` with an unlabelled name and no collision | `press-release` |
+| C14 | CMS with history | Save a version containing an unknown field, then add a different field and a nested key, change the name and tags, and restore the first version | Both additions disappear. The original unknown field survives. Current name, tags and access rules remain. One new version and one `update` event |
+| C15 | CMS with history | Save one speaker and no blocks. Add a speaker and a block, edit the original speaker, then restore the earlier version | Only the original speaker remains with the earlier values and `_id`. No `_blocks` key. One new version and one `update` event |
+| C16 | Reader | For both blocks and repeatable items, read four nonempty entries A, B, C, D with `_weight` values 1, absent, 0, absent respectively | Both display B, C, D, A. Missing weights count as 0 and ties preserve array order |
 
 ## 4. Hosts and plugins
 
@@ -166,6 +169,8 @@ verify that it sends the required information and handles the stated outcome.
 | H55 | Files | List three fixed keys with `limit=1`, following each cursor. Try a modified cursor and reuse one with a different authorized prefix | Each key appears once. Nonfinal responses carry `truncated: true` and a nonempty string cursor. Last returns `truncated: false` and `cursor: null`. Both invalid requests give `400 invalid_cursor` |
 | H56 | Files | Delete with a malformed operation id, then a fresh valid id. Reuse it for a second authorized key | `400 invalid_operation` leaves the first file intact. Valid deletion succeeds. `409 operation_conflict` leaves the second file intact |
 | H57 | Host | Obtain a live-status ETag. Deny access to the live source, then simulate an outage with access restored. In each state try GET and conditional PATCH with `include_live_status=1` | Both requests return `403 forbidden_live_source` when denied and `503 live_source_unavailable` during the outage. No write in either state |
+| H58 | Host | Start `POST /pages/duplicate` with 1001 matching originals. Keep the matching pointer on every copy. Add a matching page after the first call. Follow each cursor to completion | At most 1000 copies per call. Counts total 1001, one per original. No later page or copy is duplicated. The final response has `done: true` and `next_cursor: null` |
+| H59 | Host | Obtain a duplication cursor. In separate runs change to another authorized selector, narrow access while retaining authority for the selection, revoke type write approval, or reuse a consumed cursor | Revocation gives `403 forbidden_page_type`. The other attempts give `400 invalid_cursor`. No additional copies or charges on rejection |
 
 ### 4.1 Host privacy decisions
 
@@ -253,6 +258,9 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P23 | Publisher | Try a page with no eligible targets. Then use two eligible targets that both time out. Retry the same operation until one confirms | No event before confirmation. One `publish` event on first confirmation. Where implemented, the plugin API reports `no_publish_targets` for no destination and `publish_failed` for unconfirmed delivery |
 | P24 | Publisher | Deliver to two targets. One succeeds, the other fails. Restart and retry the failed delivery successfully | Keep the confirmed copy. Announce `publish` once across both attempts. Where implemented, the initial plugin result lists the failed target in `failed_targets` and excludes the page from `published` and `count` |
 | P25 | Publisher | Publish a `pageName` labelled as `pii` with a verified random slug before and after approving the name. Inspect database rows, files, indexes and plugin deliveries where supported | Every exposed name is initially `page_type`, then the approved name. Every exposed slug stays random. The draft name is unchanged |
+| P26 | Importer | Import a leaf submission with a labelled `pageName` and a stripped field. Stop after committing the draft but before cleaning the row. Restart and import twice | One draft, one `submission` and no `create`. Cleanup resumes for the known UUID. The row loses the field and uses `page_type` as name and the draft’s random slug |
+| P27 | Publisher with a shared working database | A delivers and replaces a page whose slug B already uses for a different local UUID. B then creates another local draft requesting that slug | Both original UUIDs retain the slug. Only A’s copy is replaced. The new local draft gets the suffix `-2` |
+| P28 | Site writer and importer | Try slugs of 200 and 201 `a` characters. Separately import a legacy row with the longer slug twice | The site accepts 200 and rejects 201 before insertion. The legacy row yields one draft with the original UUID and a fresh valid random slug of at most 200 characters, unchanged on retry |
 
 ### 5.1 Revision sequence
 

@@ -138,8 +138,11 @@ lect, where it can be translated.
 
 - A slug MUST match `^[a-z0-9-]+$` and have at most 200 characters, with an added number
   included.
-- It MUST be unique among drafts of every page type. When a wanted slug is taken,
-  the CMS MUST try `-2`, `-3` and so on until unique. For each suffix, take
+- When assigning a slug locally, the CMS MUST check for collisions across
+  all draft types, including copies received from another CMS. On delivery
+  into a shared working database (Publish §8.3), the recipient MUST preserve
+  the incoming slug even if it is taken. Identify each page by UUID.
+- If a locally requested slug is taken, the CMS MUST try `-2`, `-3` and so on until unique. For each suffix, take
   the first `200 - length(suffix)` characters of the original base (or all
   if shorter), then append the suffix. A collision MUST NOT cause rejection.
 - To make a slug from a name: lower-case it, replace each run of characters
@@ -319,8 +322,8 @@ When a CMS saves a lect, it MUST give an `_id` to every block and item that has 
 MUST keep the ones that are there. An `_id` MUST be unique within its array. Any value that
 is not such a string counts as missing.
 
-A block without `_type` is of type `default`. A block without `_weight` has its
-position in the array as its weight.
+A block without `_type` is of type `default`. A missing `_weight` counts
+as 0 for both blocks and repeatable items.
 
 A field SHOULD NOT be named `attributes`, `pointers`, `values`, `blocks` or `tags`.
 An older content shape used these keys, and a CMS that still reads it can mistake a
@@ -329,8 +332,8 @@ lect for one.
 ### 5.3 Reading
 
 - **Order.** Items and blocks are ordered by `_weight`, lower first. Equal weights
-  keep their array order, and a missing weight counts as 0. Readers MUST NOT rely
-  on array order alone.
+  keep their array order. Readers MUST treat a missing weight as 0 for
+  both items and blocks (§5.2) and MUST NOT rely on array order alone.
 - **Language.** To read a localized field in a language: use the value for that
   language if the key exists, then the value for the default content language,
   then an empty string. An empty value under an existing key counts as a value, so
@@ -485,7 +488,8 @@ highest weight in that array.
 
 ## 7. Merging
 
-A save or an update merges an incoming lect into the stored one:
+Except when restoring a version (§12.3), a save or update merges the incoming
+lect into the stored one as follows.
 
 1. Objects merge recursively.
 2. Arrays merge item by item. The result has the length and the order of the **incoming**
@@ -740,7 +744,8 @@ version history (12.3). If one of them fails, the CMS MUST keep none of them.
 
 ### 12.2 Save
 
-A save merges the lect and replaces the page fields it was given. The CMS MUST
+A save merges the lect (§7) unless restoring a version (§12.3). It replaces
+the page fields it was given. The CMS MUST
 store the page and its tags together, including the new version in the same
 transaction if it keeps history.
 
@@ -764,8 +769,13 @@ This section applies only when the CMS keeps version history.
   page access.
 - The page's own lect is the current content. The newest version is a copy of it,
   so deleting history never changes the page.
-- Restoring a version is a normal save of its lect. It adds a version and leaves
-  the page's other fields as they are.
+- To restore a version, the CMS MUST replace the entire editable lect with
+  the stored version after cleaning (§5.1). Remove keys, repeatable items
+  and blocks absent from that version. Use the stored values even when the
+  preview is masked. Enforce current permissions and privacy rules.
+- Set the CMS-managed top-level keys as for a new save (§7). Keep the current
+  name, slug, weight, parent, window, tags and access rules. Apply §12.2
+  atomically, append one version and announce one `update` (§12.7).
 - A value that is masked for someone in the page MUST be masked for them in its versions
   as well.
 
@@ -831,7 +841,8 @@ replication module. For compatibility with existing implementations, follow
 
 - New optional fields, reserved keys, permissions and field types MAY be added
   within a version. Readers MUST ignore what they do not know, and a CMS MUST keep
-  unknown fields in a lect when it saves a page.
+  unknown fields in a lect when it saves a page. On version restore (§12.3),
+  preserve the unknown fields of the selected version only.
 - Removing or changing the meaning of anything here requires a new version. While version 1
   is a draft, a new draft revision is enough, see
   [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
@@ -999,7 +1010,7 @@ gives to an item without one is left out of `result`:
 - [ ] Names pages and tags by uuid outside its own database (4.4)
 - [ ] Links a page to a parent that arrives later (4.3)
 - [ ] Writes pointers as uuids (5.1)
-- [ ] Makes taken slugs unique instead of refusing them (4.1)
+- [ ] Resolves local slug collisions and preserves incoming slugs on shared database delivery (4.1)
 - [ ] Rejects invalid windows and computes the status of valid windows (4.2)
 - [ ] Removes unsafe keys and scalar array members, and keeps unknown fields (5.1)
 - [ ] Initializes and merges content as in the test vectors (6.2, 7)

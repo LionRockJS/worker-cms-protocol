@@ -59,8 +59,9 @@ exception.
 - Header names are case-insensitive and shown in lower case.
 - `KiB` and `MiB` are powers of 1024.
 - A trailing `?` on a field in a shape marks it optional.
-- Timestamps in responses are opaque strings that sort chronologically within
-  one host. Consumers SHOULD NOT assume one exact format.
+- Unless a section states their format, timestamps in responses are opaque strings
+  that sort chronologically within one host. Consumers SHOULD NOT assume one exact
+  format for them.
 
 | Term | Meaning |
 | --- | --- |
@@ -1261,7 +1262,8 @@ Errors (400): `page_type_required`, `invalid_fields`, `invalid_ids`,
 ```
 
 - At most 20 queries, and their limits MUST total at most 500.
-- `sort` is `weight`, `name`, `created_at`, `updated_at` or `published_at`.
+- `sort` is `weight`, `name`, `created_at`, `updated_at` or `published_at`. The last
+  one sorts by the page's `start`, or by `created_at` when it has none.
 - Each query MAY use the `field_*`, `range_*` and `ids` filters.
 
 ```json
@@ -1444,8 +1446,23 @@ Copies all pages of one type that share a parent or a pointer.
 { "count": 1000, "next_cursor": 5120, "done": false }
 ```
 
-One call copies at most 1000 pages. Repeat with `cursor` set to `next_cursor`
-until `done` is true. A cursor is opaque, and a plugin MUST NOT read a page id from it.
+Omit `cursor` on the first call. The host MUST fix the set of matching,
+authorized source identities before creating any copies. A run MUST exclude
+its own copies and all later additions, even if they match the selector.
+Process each original at most once. Skip originals that have been deleted
+or no longer match. Each call copies at most 1000 pages.
+
+- While sources remain, return `done: false` and a non-null opaque `next_cursor`.
+  Repeat the same request with that value as `cursor`. Plugins MUST NOT
+  extract a page id from it. Finish with `done: true` and `next_cursor: null`.
+  `count` reports copies created by this call.
+- Bind the cursor to the run, tenant, registration, user or service job,
+  effective access and all other request fields. Recheck current authority
+  on every call, including access to each selected record. Deny unauthorized
+  requests normally. Otherwise reject invalid, mismatched or consumed cursors
+  with `400 invalid_cursor` before copying or charging. Commit progress with
+  the copies and charges so concurrent uses cannot repeat a step (§15.3).
+
 Tags are not copied. Errors (400):
 `source_page_type_required`, `selector_required`, `ambiguous_selector`,
 `pointer_key_and_value_required_together`, `invalid_page_id`, `invalid_cursor`.
@@ -1819,8 +1836,7 @@ A shortfall answers `402`:
 ```
 
 Errors (400): `key_required`, `invalid_quantity`, `invalid_charge_id`,
-`acting_user_required`, `unknown_acting_user`, `unknown_credit_key`,
-`not_metered`. Error (401): `acting_token_required`.
+`unknown_acting_user`, `unknown_credit_key`, `not_metered`. Error (401): `acting_token_required`.
 
 **`POST /credits/refund`** gives credits back when the work that a plugin charged for has
 failed. It takes `{ charge_id, refund_id, quantity?, note? }` and answers `{ ok, duplicate,
@@ -2285,8 +2301,8 @@ The target MUST update the page and its latest revision and operation id
 atomically. Keep this receipt after removal. Apply a higher revision, even
 when the first operation seen is a removal. Return `204` without a change
 for an exact repeat of the latest operation. Missing or invalid revision or
-operation id returns `400 invalid_operation`. An operation id reused with
-different contents is invalid. The target MUST NOT make an older publication
+operation id returns `400 invalid_operation`, as does a higher revision that reuses
+the latest operation id. The target MUST NOT make an older publication
 visible again. It MUST refuse the following with `409`, change nothing and state the
 latest revision that it has applied:
 
@@ -3174,6 +3190,8 @@ It does not yet follow these points:
 - It sends the pairwise secret in `x-plugin-secret` and does not sign requests (4.7).
 - It accepts a manifest without a `trustLevel` and treats it as a request for `trusted-ui`
   (5.3).
+- It answers a charge that names no user with `400 acting_user_required` instead of
+  `401 acting_token_required` (10.6).
 - It has no service grants (Security §5). It lets a plugin create, copy, upload and report
   usage without a user.
 - It lets anyone with `plugin:manage` approve access to personal data (6.3).
