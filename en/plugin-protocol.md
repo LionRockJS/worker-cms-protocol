@@ -3266,7 +3266,7 @@ It does not yet follow these points:
 - It does not remove `<base>`, `<object>`, `<embed>` or `<meta http-equiv>` from plugin HTML
   (13.3). Its content security policy blocks the first three.
 - It does not mask live edits for each user, nor refuse an `hlc` that is ahead (13.9).
-- `GET /protocol` has no `security` object (16.2), and the host ignores `requiresSecurity`
+- `GET /protocol` has no `draft` or `security` (16.2), and the host ignores `requiresSecurity`
   (5.2). A plugin that follows this document therefore refuses work that needs a control.
 - It neither sends nor checks page revisions (12), so a target that follows this document
   refuses its deliveries.
