@@ -84,7 +84,7 @@ to test and report the parts implemented. Optional modules remain optional.
 | --- | --- | --- |
 | CMS | 4 to 7, and 8 or 9 | The other store form, several CMSs (8.3–8.4), submissions (11), personal data approved as public (12) |
 | Site that reads | 8 or 9, and 10 | None |
-| Site that writes | 8 and 11 | |
+| Site that writes | 8 and 11 | None |
 
 - A CMS that publishes only to plugins follows 4 to 7 and needs no store.
 - Submissions need the database. The files are read-only for sites.
@@ -369,8 +369,8 @@ several CMSs is in 8.3.
 | `created_at`, `updated_at` | text | As in `pages` |
 
 - `created_at` and `updated_at` are UTC, written as `2026-04-02 10:30:00`.
-- The database MUST fill in `id`, `uuid`, `created_at` and `updated_at` when an insert
-  leaves them out. Sites that write submissions rely on it.
+- When an insert leaves out `id`, `uuid`, `created_at`, `updated_at` or `weight`, the
+  database MUST fill it in. The `weight` is then 5. Sites that write submissions rely on it.
 - A database MAY have more columns and tables. A site MUST name the columns it reads
   and MUST NOT depend on others.
 

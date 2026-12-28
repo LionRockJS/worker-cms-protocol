@@ -356,6 +356,9 @@
     "blueprint": {
       "event": ["name", "@date", "*venue", { "speakers": ["@email", "name"] }]
     },
+    "sensitiveFields": {
+      "event": { "fields": { "speakers[*].email": { "class": "pii", "kind": "email" } } }
+    },
     "readTypes": ["contact"]
   }
 }
