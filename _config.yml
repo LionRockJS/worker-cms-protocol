@@ -1,0 +1,6 @@
+title: Worker CMS Protocol
+description: Open protocols for building a compatible CMS, plugin or website.
+theme: jekyll-theme-primer
+defaults:
+  - scope: { path: zh-hant }
+    values: { lang: zh-Hant }
