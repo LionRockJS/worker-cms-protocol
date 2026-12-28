@@ -108,6 +108,8 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C09 | CMS and editor | Create the event in Core §6.2. Leave the blank row untouched and save. Add one speaker, update only the title, then send `{"speakers": []}` and save again | Initially `speakers` is `[]`. The first speaker has an `_id`, weight 0 and `talks: []`. The title edit preserves the speaker. After removal `speakers` stays `[]` |
 | C10 | CMS | Create a tagged draft and save a change. Fail the tag write during a second change. Run with each supported history configuration | Page and tags commit together. The failed change leaves both intact. With history, only the first two commits add versions. Without history, neither requires a version |
 | C11 | CMS and reader | Apply the offset vectors in Publish Appendix A to both a bound and a required numeric time zone | Accept `+14:00` and `-1400`. Reject `+14:01`, `-0860` and `+1500` on write and hide existing copies with those invalid offsets |
+| C12 | CMS | Request a slug of 200 `a` characters ten times across page types | First unchanged. Second has 198 `a` characters plus `-2`, tenth has 197 plus `-10`. All ten are unique and within 200 characters |
+| C13 | CMS | Generate a slug for `新聞` on type `press_release` with an unlabelled name and no collision | `press-release` |
 
 ## 4. Hosts and plugins
 
@@ -136,7 +138,7 @@ verify that it sends the required information and handles the stated outcome.
 | H27 | Host and plugin | Send a signed write twice unchanged. Then change a signed header, use a timestamp ten minutes old, and send only `x-plugin-secret` | The first call works. All others are refused without any effect |
 | H28 | Host | Create a page with a valid signature and neither user nor service proof. Repeat with a `page-create` grant for another type, then for the right type | `401 acting_token_required`, `403 forbidden_service_action`, then created |
 | H29 | Admin UI | From an approved script, open and submit the confirmation of a role change | No change without the further proof of Security §6 |
-| H30 | Host | Approve `reveal:event` as an administrator with `plugin:manage` and without `pii:reveal` | Refused. No grant |
+| H30 | Host | Approve `reveal:event` as a delegated operator with `plugin:manage`, without the `admin` role or `pii:reveal` | Refused. No grant |
 | H31 | Host | Label the name of `event` with `pageName`. Create a page named `Jane Example`, then read, search and publish it | The slug is random. The name is masked, not found by a search, and sent to every target as `event` |
 | H32 | Host and plugin | Purge a page while a plugin that keeps a copy of it is away. Restart the host, then the plugin | The notice is repeated under one operation id until the plugin confirms it. The copy is gone. The host shows the open notice in the meantime |
 | H33 | Enrollment | Rotate the secret. Use the new one at once and the old one after eleven minutes. Rotate again and revoke | Accepted, then refused. After the revocation both secrets are refused at once |
@@ -155,8 +157,15 @@ verify that it sends the required information and handles the stated outcome.
 | H46 | Files with service actions | Grant only `file-upload` on one prefix. Try PUT and DELETE there. Switch to only `file-delete` and repeat with fresh operations | Only PUT succeeds first, then only DELETE. Both out-of-grant calls return `403 forbidden_service_action` |
 | H47 | Ordinary plugin | Update only the name using `If-Match` and lose the successful response. Repeat the scenario with another editor changing the name before reconciliation. Keep the lect unchanged | Read current state before writing. No duplicate save, version or event in the first run. Preserve the concurrent edit for review in the second |
 | H48 | Host | GET a page, change the visible lect, then send the old ETag in `If-Match` on PUT and PATCH. Test each supported history configuration | Both return `412 precondition_failed` without changes, even with history disabled |
-| H49 | Host | GET a masked page, then PATCH a visible lect field with the returned ETag in `If-Match`. Repeat GET | Each ETag is the quoted lowercase SHA-256 hex digest of the returned lect JSON. PATCH succeeds and its new tag matches the second GET |
+| H49 | Host | GET a masked page, then PATCH a visible lect field with the returned ETag in `If-Match`. Repeat GET | GET returns a quoted strong ETag and `Cache-Control: no-store`. PATCH succeeds and its new tag differs from the original and matches the second GET |
 | H50 | Host | Send ordinary updates with weak, wildcard, multiple and malformed `If-Match` values, then omit the header on an otherwise valid update | Each invalid request returns `400 invalid_precondition` without changes. The unconditional update succeeds |
+| H51 | Host | Read twice, then race two distinct single-page changes to the same field with the same tag within one second. Change only metadata. Repeat for name, slug, weight, tags and window | Both reads agree. One write succeeds and changes the tag. The other returns `412 precondition_failed` without overwriting it |
+| H52 | Host | Read with `include_live_status=1`. Change only `isPublished`, then PATCH with the same query and old tag. Repeat with only a change in visible masking while retaining write access | Both stale writes return `412 precondition_failed`. A fresh read and matching conditional PATCH succeed in each run |
+| H53 | Host | Send a valid two-item `PATCH /pages/batch` with the first page’s ETag in `If-Match` | `400 invalid_precondition`. Neither page changes |
+| H54 | Host and plugin | Try an unknown class at registration and on refresh of an active registration. For a host that does not recognize SPI, test a plugin that needs SPI | No substitution with PHI. Reject the manifest, suspend affected activity on refresh and preserve existing protections |
+| H55 | Files | List three fixed keys with `limit=1`, following each cursor. Try a modified cursor and reuse one with a different authorized prefix | Each key appears once. Nonfinal responses carry `truncated: true` and a nonempty string cursor. Last returns `truncated: false` and `cursor: null`. Both invalid requests give `400 invalid_cursor` |
+| H56 | Files | Delete with a malformed operation id, then a fresh valid id. Reuse it for a second authorized key | `400 invalid_operation` leaves the first file intact. Valid deletion succeeds. `409 operation_conflict` leaves the second file intact |
+| H57 | Host | Obtain a live-status ETag. Deny access to the live source, then simulate an outage with access restored. In each state try GET and conditional PATCH with `include_live_status=1` | Both requests return `403 forbidden_live_source` when denied and `503 live_source_unavailable` during the outage. No write in either state |
 
 ### 4.1 Host privacy decisions
 
@@ -204,7 +213,7 @@ Capture requests, source revision, local pending state and audit outcomes.
 | R01 | A and B | Start without pairing, with one approval, then with both approvals and all prerequisites | Only the last configuration permits copying. A manifest alone never grants peer status |
 | R02 | A and B | Omit `replica-class-sets` first from B's requirements and then from A's offer. Repeat after an active pairing refresh | No exchange in either direction while incompatible. No fallback to scalar classes or snapshots |
 | R03 | A and B | Read the draft with PII authority only. Try a direct change to `id_no`, then replace `visits` in a way that would remove a protected note | Email is readable. Both protected paths remain masked with all classes listed. Each unauthorized change returns `403 forbidden_field` without a revision change |
-| R04 | A and B | Grant the missing SPI permission and approvals on both sides for the job and destination. Keep PHI withheld | The identity number becomes available on a fresh read. The note remains masked. The policy change invalidates the old validator |
+| R04 | A and B | Read with the baseline grant. Refresh the `cms-b` manifest with `reveal-spi:guest` added to `capabilities`, then grant the missing SPI permission and approvals on both sides for the job and destination. Keep PHI withheld | The identity number becomes available on a fresh read. The note remains masked. The policy change invalidates the old validator |
 | R05 | B | Supply a scalar, empty array, duplicate name, unknown class, missing map and a masked path absent from the map in separate responses | Reject each response. Preserve the prior baseline but suspend use and write-back until a valid fresh read |
 | R06 | A and B | B queues an attendance change offline and restarts. A changes only `checkin_at`. Reconnect with unchanged authority | The stale PATCH returns `412 precondition_failed`. Reconcile both edits with a fresh validator and new operation id. No public copy changes |
 | R07 | A and B | Edit the same attribute differently on both sides before reconnecting | Stale write fails with `412`. B preserves the pending value for review and does not overwrite A |
@@ -243,6 +252,7 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P22 | Target and site reader | Read an older copy with editing metadata, then display or forward it where supported | Content remains readable. No editing metadata is displayed or forwarded |
 | P23 | Publisher | Try a page with no eligible targets. Then use two eligible targets that both time out. Retry the same operation until one confirms | No event before confirmation. One `publish` event on first confirmation. Where implemented, the plugin API reports `no_publish_targets` for no destination and `publish_failed` for unconfirmed delivery |
 | P24 | Publisher | Deliver to two targets. One succeeds, the other fails. Restart and retry the failed delivery successfully | Keep the confirmed copy. Announce `publish` once across both attempts. Where implemented, the initial plugin result lists the failed target in `failed_targets` and excludes the page from `published` and `count` |
+| P25 | Publisher | Publish a `pageName` labelled as `pii` with a verified random slug before and after approving the name. Inspect database rows, files, indexes and plugin deliveries where supported | Every exposed name is initially `page_type`, then the approved name. Every exposed slug stays random. The draft name is unchanged |
 
 ### 5.1 Revision sequence
 
@@ -284,6 +294,8 @@ even when the admin search screen is absent.
 | F10 | Credits and service actions | Fund the plugin wallet. With only `page-create`, try a positive fee on create, copy and a mixed free and paid batch. Repeat with verified user proof instead | Each service request returns `401 acting_token_required` with no creation or debit. User requests succeed and debit the applicable fees once |
 | F11 | Credits and service actions | Create and copy with `page-create` alone, first with no price and then with a zero price | Both configurations permit the authorized work without a debit |
 | F12 | Credits | Omit `charge_id`, then send a malformed id. Charge with a valid id, retry as the same user, then reuse it as a different authorized user. Refund with the original `charge_id` and a fresh `refund_id` | Both invalid requests return `400 invalid_charge_id`. One debit, the same result on retry, `409 charge_id_conflict` for the other user and one refund to the original wallet |
+| F13 | Credits | Mix valid entries with fractional `default` and `per` entries. Try setting a fractional price and zero `per` | Drop only invalid entries. Reject invalid settings without rounding or changing valid prices |
+| F14 | Credits | Send fractional and zero quantities for quotes, charges, refunds and usage with otherwise valid inputs | Only zero usage succeeds. All others return `400 invalid_quantity` without changing balances or usage |
 
 ## 7. Interoperability
 

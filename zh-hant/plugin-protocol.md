@@ -195,7 +195,7 @@
 | `x-cms-signature`、`x-cms-timestamp`、`x-cms-request-id` | 是 | 發送方的證明，見 4.7 |
 | `x-acting-user-token` | 代使用者操作時需要 | 正在處理的請求中的 `acting_token` |
 | `x-cms-service-token` | 無人值守的操作按規定提供 | 由主機簽發且限定範圍的服務憑證（安全協定第 5 節及本協定 8.8、10.8） |
-| `If-Match` | 一般頁面 PUT 及 PATCH 可選，對等端 PATCH 必須提供 | 原樣傳送單頁 GET 的 ETag（9.4、10.8） |
+| `If-Match` | 一般單頁 PUT 及 PATCH 可選，對等端 PATCH 必須提供 | 原樣傳送單頁 GET 的 ETag（9.4、10.8） |
 | `x-cms-operation-id` | 對等端 PATCH、`POST /pages/unpublish`、`DELETE /files` 需要 | 每個操作的唯一 UUID，重試時不變（10.8、15.3） |
 | `x-acting-user-id` | 否 | 使用者 id。未經核實的聲稱，見 4.6 |
 | `x-mask-style` | 否 | `partial` 要求以部分遮蔽取代 `***`，見 8.5 |
@@ -487,7 +487,7 @@
 
 支援儲存保護的主機**必須**加密這些欄位，**必須**在 API 讀取時遮蔽它們，並且**必須**永不發佈 `spi` 或 `phi`。不支援的主機**必須**拒絕該 manifest 或警告管理員。它**不得**不作聲地忽略該宣告。
 
-不認識某個類別的主機**必須**拒絕該 manifest，因此插件**建議**在其主機支援之後才使用 `spi`，在此之前使用 `phi`。
+插件**必須**聲明正確的類別，**不得**為配合舊主機而以 `phi` 代替 `spi`。主機如不認識某個類別，**必須**拒絕該 manifest。重新整理時**必須**暫停受影響的啟用項目，並保留原有保護。
 
 **屬個人資料的頁面名稱。** 本節有關已標示欄位的一切，亦適用於以 `pageName` 標示的 `name`，但有以下分別：
 
@@ -953,16 +953,15 @@ Admin        Host                                  Plugin
 
 ### 9.4 `GET /pages/:id`
 
-回應 `{ "page": Page }`。此處的 `tags` 是標籤 **id** 的清單。接受 `include_live_status=1`。錯誤：400 `invalid_id`、404 `not_found`。
+回應 `{ "page": Page }`。此處的 `tags` 是標籤 **id** 的清單。接受 `include_live_status=1`。錯誤：400 `invalid_id`、404 `not_found`。如無法讀取要求的上線狀態，GET 及附帶條件的更新**必須**按 9.1 回應 `403 forbidden_live_source` 或 `503 live_source_unavailable`，主機**不得**套用更新。
 
-一般單頁 GET 成功時，主機**必須**傳回 `ETag` 標頭。以呼叫者獲得的遮蔽後 `page.lect` 值的 UTF-8 JSON 原始位元組計算 SHA-256，略去鍵名、值前後的空白及外層頁面結構。使用穩定的 JSON 序列化方式，保留鍵及陣列元素的次序。將雜湊值編碼為 64 個小寫十六進制數字，外加雙引號。
-當 `lect` 為 `{}` 時，回應標頭如下。
+一般單頁 GET 成功時，主機**必須**傳回 `Cache-Control: no-store` 及涵蓋整份獲授權回應內容的強 `ETag`。產生方式由主機決定。插件**必須**將帶雙引號的值視為不透明標籤。例如：
 
 ```http
-ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+ETag: "p7-vB2"
 ```
 
-此標籤只涵蓋可見的 lect。中繼資料變更或同一遮罩下的修改可能不會改變標籤。主機**必須**傳送 `Cache-Control: no-store`。客戶端**不得**以此標籤重新驗證快取頁面。對等端 GET 改用 10.8 的驗證器及額外的 `replica` 成員。
+重複讀取同一版本的同一種呈現方式時，內容未變，標籤亦**必須**保持不變。只要呈現內容的位元組不同，即使在同一秒內變更，標籤亦**必須**不同。這包括可見的 lect、名稱、slug、權重、標籤、發佈時段、遮蔽結果或要求傳回的上線狀態的變更。只有在符合上述保證時，才可單用時間戳。用戶端**不得**用此標籤重新驗證快取頁面。對等端 GET 依照 10.8 的驗證器規則，另傳回 `replica` 成員。
 
 ### 9.5 `POST /pages`
 
@@ -1009,11 +1008,13 @@ ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 
 回應 `{ "page": Page }`。在保存歷史的主機上，每次更新都**必須**建立新版本。在 `start`、`end`、`timezone` 及 `parent_id` 中，null 會清除該值。
 
-一般更新可選用 `If-Match`。如變更取決於先前讀到的 lect，**推薦**使用此標頭。原樣傳送 9.4 的 ETag，保留雙引號。省略此標頭時，主機略過 lect 比對。
+一般單頁 PUT 及 PATCH 可選用 `If-Match`。如變更取決於先前讀取的內容，**推薦**使用此標頭。原樣傳送 9.4 的 ETag，保留雙引號。使用相同的遮蔽方式。如 GET 使用了 `include_live_status=1`，更新時亦須帶上此參數。省略標頭時，主機略過此檢查。
 
 - 只接受一個強驗證器。弱驗證器、萬用字元、多個驗證器或格式錯誤的值均回應 `400 invalid_precondition`。
-- 授權後，主機**必須**在同一原子操作中，按 9.4 比對此呼叫者及遮蔽方式下的當前標籤並套用更新。不符時回應 `412 precondition_failed`，不作變更。重試前重新讀取及核對（15.3）。
-- PATCH 成功時**必須**按 9.4 傳回更新後的 lect ETag。PUT 後以 GET 取得當前標籤。
+- 授權後，主機**必須**在同一原子操作中，按 9.4 比對此呼叫者及所選 GET 呈現方式下的當前標籤並套用更新。不符時回應 `412 precondition_failed`，不作變更。重試前重新讀取及核對（15.3）。
+- PATCH 成功時**必須**傳回對應 GET 在更新後的 ETag。PUT 後以 GET 取得當前標籤。
+
+`PATCH /pages/batch` 如收到 `If-Match`，**必須**在處理任何項目前以 `400 invalid_precondition` 拒絕整個請求。
 
 其他錯誤包括 9.5 中適用的錯誤、`400 invalid_lect`（8.5）及 `404 not_found`。
 
@@ -1198,18 +1199,20 @@ ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
     "uploaded": "2026-04-01T09:00:00.000Z", "content_type": "text/csv"
   }],
   "delimited_prefixes": [],
-  "truncated": false
+  "truncated": false, "cursor": null
 }
 ```
 
-`limit` 為 1 至 1000。當 `truncated` 為 true 時，傳送 `cursor` 以繼續。上載需要經證明的使用者，或 `file-upload` 的服務授權，刪除則需要經證明的使用者，或 `file-delete` 的服務授權（安全協定第 5 節）。刪除後不能復原。以檔案保存個人資料的插件，在該等資料被刪除時**必須**刪除檔案。
+`limit` 為 1 至 1000。首次請求省略 `cursor`。主機每次列出檔案均**必須**傳回 `cursor`。如 `truncated` 為 true，`cursor` **必須**為非空的不透明字串。沿用相同的前綴、分隔符及上限，原樣傳回該字串。如 `truncated` 為 false，`cursor` **必須**為 `null`，掃描結束。每次請求均須重新檢查權限。cursor 須綁定租戶、註冊、有效存取範圍及清單參數。無效或不相符的 cursor 回應 `400 invalid_cursor`。
+
+上載需要經證明的使用者，或 `file-upload` 的服務授權，刪除則需要經證明的使用者，或 `file-delete` 的服務授權（安全協定第 5 節）。刪除後不能復原。以檔案保存個人資料的插件，在該等資料被刪除時**必須**刪除檔案。
 
 | 狀態碼 | `error` |
 | --- | --- |
-| 400 | `invalid_key`、`invalid_prefix`、`invalid_delimiter`、`invalid_limit`、`conflicting_query` |
+| 400 | `invalid_key`、`invalid_prefix`、`invalid_delimiter`、`invalid_limit`、`conflicting_query`、`invalid_cursor`、`invalid_operation` |
 | 401 | `acting_token_required`（上載及刪除） |
 | 403 | `file_storage_not_enabled`（未宣告）、`file_storage_not_approved` |
-| 409 | `file_upload_policy_changed` |
+| 409 | `file_upload_policy_changed`、`operation_conflict` |
 | 413 | `file_too_large`，並附 `max_bytes` |
 | 422 | `file_scan_rejected` |
 | 501 | `file_storage_unavailable` |
@@ -1265,7 +1268,7 @@ ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 }
 ```
 
-最多接受 40 項。貨幣不明的條目**必須**捨棄，永不以另一種貨幣收費。主機自行收取 `page_create`。插件收取 `metered` 費用，並就 `recurring` 費用回報用量。
+`default` 及設定的價格**必須**為非負整數。如有 `per`，其值**必須**為正整數。依 5.10 捨棄無效條目。最多接受 40 項。貨幣不明的條目**必須**捨棄，永不以另一種貨幣收費。主機自行收取 `page_create`。插件收取 `metered` 費用，並就 `recurring` 費用回報用量。
 
 使用者只有在 `x-acting-user-token` 證明其身分時才付費（4.6）。如請求只以 `x-acting-user-id` 指明使用者，主機**不得**為此從任何錢包扣取點數：
 
@@ -1278,6 +1281,8 @@ ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
 **`GET /credits`** 回應 `{ balance, shared_balance, balances, shared_balances, plugin_balances, credits: [...] }`。複數形式的欄位以貨幣為鍵。每項點數有 `key`、`label`、`description`、`charge`、`currency`、`page_type`、`unit`、`value`、`configured`、`plugin_only`，經常性費用另有 `per` 及 `billing`。
 
 **`GET /credits/quote?key=&quantity=`** 回應 `{ key, currency, unit_cost, quantity, total, balance, shared_balance, plugin_balance, plugin_only, affordable }`。
+
+報價、收費及退款如有提供 `quantity`，其值**必須**為正整數。用量接受非負整數。數量無效時回應 `400 invalid_quantity`，不更改結餘或用量。
 
 **`POST /credits/charge`** 接收 `{ key, quantity, charge_id, entity_type?, entity_id?, note? }`，並需要經證明的行事使用者。它回應 `{ ok, charged, currency, balance, source? }`。
 
@@ -1859,7 +1864,7 @@ JSON 範本按次序列出各 section：
 - 除 `429` 外，**不得**原封不動地重試得到 `4xx` 回應的請求。
 - 寫入時如遇 `5xx` 或逾時，結果是**不明**的。寫入可能已經生效。插件在重複不具冪等性的寫入之前，**必須**先檢查。
 - 輸入不變時，可安全重複讀取、`tags/ensure`、`taxonomies/ensure`、沿用 `charge_id` 的收費及沿用 `refund_id` 的退款。
-- 一般頁面更新（9.7）的 `If-Match` 只比對 lect。更改名稱、標籤或發佈時段後，lect 可能維持不變。結果不明時，插件**必須**先重新讀取受影響的記錄並核對所有擬作變更，才可寫入。已套用的變更不得重做。如有同時進行的修改或結果不明而無法安全核對，須停止並交由人員審查。切勿盲目重播整個批次。對等端 PATCH 使用第 10.8 節的回執。
+- 一般頁面更新（9.7）的 `If-Match` 用於檢查頁面，無法確認是哪個請求作出變更。結果不明時，插件**必須**先重新讀取受影響的記錄並核對所有擬作變更，才可寫入。已套用的變更不得重做。如有同時進行的修改或結果不明而無法安全核對，須停止並交由人員審查。切勿盲目重播整個批次。對等端 PATCH 使用第 10.8 節的回執。
 - 重複 `PUT /state/:key` 前先核對期間有否其他寫入。重複刪除頁面前先核對所選記錄。下層頁面的選取條件可能配對到新記錄。
 - 不可盲目重複的有：沒有為每個頁面提供 `uuid` 的 `POST /pages` 及 `POST /pages/batch`、`POST /pages/duplicate`，以及 `POST /sequences/:key/next`。提供 `uuid` 時，如首次呼叫已建立頁面，重複呼叫會回應 `uuid_conflict`。在只認識 id 的主機上（9.12），`id` 及 `id_conflict` 亦然。
 

@@ -379,8 +379,11 @@ The price of an action is what an admin entered for it. When nothing was entered
 the `default` in the manifest, or 0. An entered 0 means free. A new price counts from the
 next charge.
 
-A price MUST be 0 or more, and `per` (7.6) MUST be 1 or more. A CMS MUST NOT charge by any
-other value.
+Credit amounts and prices MUST be nonnegative integers, except that signed
+adjustments may be negative integers. `per` (§7.6) MUST be a positive integer.
+Quote, charge and refund quantities MUST be positive integers. Usage MUST be
+a nonnegative integer. Reject invalid settings before applying them. Never
+round fractional inputs or bill using invalid values.
 
 ### 7.3 Who pays
 

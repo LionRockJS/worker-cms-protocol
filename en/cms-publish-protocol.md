@@ -165,8 +165,9 @@ For example, after an administrator clears the retained `guest.email` label,
 the next publish still omits an email previously stripped. Releasing that
 field requires a separate decision and an authorized publication.
 
-A page's `name` and `slug` are public and not reduced, so personal data does not belong in
-them. When the name of a type is labelled as personal by `pageName`
+Every published database row, file, index entry and plugin delivery MUST
+take any `name` and `slug` it exposes from the reduced snapshot.
+When the name of a type is labelled as personal by `pageName`
 ([Plugin §5.7](plugin-protocol.md#57-content-types)), the snapshot MUST hold the `page_type`
 as its `name`, unless the name is approved as public (section 12).
 Require a verified random slug for a labelled name, even with that approval.
@@ -319,7 +320,7 @@ several CMSs is in 8.3.
 | `uuid` | text, unique | `uuid` of the page |
 | `created_at` | text | When the row was first written |
 | `updated_at` | text | When the row was last written |
-| `name`, `slug` | text | As in the draft. `slug` is **not** unique here |
+| `name`, `slug` | text | Published copies use the reduced snapshot (§4.1). See §11 for submissions. `slug` is **not** unique here |
 | `weight` | number | Sort order |
 | `start`, `end`, `timezone` | text or null | Publication window |
 | `page_type` | text or null | Null means `default` |

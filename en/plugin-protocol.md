@@ -236,7 +236,7 @@ The unsigned enrollment claim follows §7.3 instead of this table.
 | `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Yes | Proof of the sender, see 4.7 |
 | `x-acting-user-token` | For user actions | The `acting_token` from the request being served |
 | `x-cms-service-token` | For unattended actions under Security §5, §§8.8 and 10.8 | Host-issued, scoped service credential |
-| `If-Match` | Optional for ordinary page PUT/PATCH, required for peer PATCH | Copy the ETag from the single-page GET (§§9.4, 10.8) |
+| `If-Match` | Optional for ordinary single-page PUT/PATCH, required for peer PATCH | Copy the ETag from the single-page GET (§§9.4, 10.8) |
 | `x-cms-operation-id` | Peer PATCH, `POST /pages/unpublish`, `DELETE /files` | Unique operation UUID, unchanged on retry (§§10.8, 15.3) |
 | `x-acting-user-id` | No | A user id. An unverified claim, see 4.6 |
 | `x-mask-style` | No | `partial` asks for partial masks instead of `***`, see 8.5 |
@@ -592,8 +592,10 @@ in API reads, and MUST never publish `spi` or `phi`. A host that does not suppor
 it MUST refuse the manifest or warn the admin. It MUST NOT ignore the declaration
 silently.
 
-A host that does not know a class MUST refuse the manifest, so a plugin SHOULD use
-`spi` only once its hosts support it, and `phi` until then.
+Plugins MUST declare the correct class and MUST NOT substitute `phi` for
+`spi` to accommodate older hosts. A host that does not recognize a class
+MUST reject the manifest. On refresh it MUST suspend the affected activation
+and retain existing protections.
 
 **Personal page names.** Everything here about a labelled field also applies to a `name`
 that `pageName` labels, with these differences:
@@ -1319,22 +1321,25 @@ Errors: 400 `invalid_body`, `invalid_criteria`, `page_type_required`; 403
 
 Answers `{ "page": Page }`. Here `tags` is a list of tag **ids**. Accepts
 `include_live_status=1`. Errors: 400 `invalid_id`, 404 `not_found`.
+For live status, GET and conditional updates MUST return `403 forbidden_live_source`
+or `503 live_source_unavailable` as in §9.1 if the status cannot be read.
+In either case the host MUST NOT apply the update.
 
-For an ordinary single-page GET the host MUST return an `ETag` header. Hash
-the exact UTF-8 JSON bytes of the caller's `page.lect` value after masking,
-excluding the key, surrounding whitespace and page envelope. Use stable JSON
-serialization, preserving key and array order. Encode the SHA-256 digest as
-64 lowercase hexadecimal digits enclosed in double quotes.
-For an empty lect object (`{}`) the response header is
+For an ordinary single-page GET the host MUST return `Cache-Control: no-store`
+and a strong `ETag` for the entire authorized representation. The host chooses
+how to generate it. Plugins MUST treat the quoted value as opaque. For example,
 
 ```http
-ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+ETag: "p7-vB2"
 ```
 
-This tag tracks only the visible lect. Metadata changes and edits hidden by
-the same mask can leave it unchanged. The host MUST send `Cache-Control: no-store`.
-Clients MUST NOT use this tag to revalidate a cached page. Peer GET uses the
-validator and additional `replica` member in §10.8 instead.
+The tag MUST remain stable for repeated reads of the same unchanged version
+and variant. Different representation bytes MUST have different tags, even
+for changes within one second. This includes changes to visible lect, name,
+slug, weight, tags, publication window, masking or requested live status.
+A timestamp alone works only if it meets these guarantees. Clients MUST NOT
+use this tag to revalidate a cached page. Peer GET follows §10.8, including
+its validator rules and additional `replica` member.
 
 ### 9.5 `POST /pages`
 
@@ -1391,18 +1396,22 @@ the fields in 9.5 except `id`, `uuid` and `page_type`, plus:
 Answers `{ "page": Page }`. Every update MUST create a new version on hosts that
 keep history. In `start`, `end`, `timezone` and `parent_id`, null clears the value.
 
-For ordinary updates, `If-Match` is optional and RECOMMENDED when the change
-depends on the lect read earlier. Copy the ETag from §9.4 verbatim, including
-the quotes. Without this header the host skips the lect check.
+For ordinary single-page PUT and PATCH, `If-Match` is optional and RECOMMENDED
+when the change depends on a previous read. Copy the §9.4 ETag verbatim,
+including quotes. Use the same mask style and repeat `include_live_status=1`
+on the update if used on GET. Without the header the host skips this check.
 
 - Accept one strong entity tag. Reject weak, wildcard, multiple or malformed
   values with `400 invalid_precondition`.
 - After authorization the host MUST compare the tag with the current §9.4
-  tag for this caller and mask style in the same atomic operation as the
-  update. On mismatch return `412 precondition_failed` without writing.
-  Read again and reconcile before retrying (§15.3).
-- A successful PATCH MUST return the resulting lect ETag as in §9.4.
-  After PUT, use GET to obtain the current tag.
+  tag for this caller and the selected GET variant atomically with the update.
+  On mismatch return `412 precondition_failed` without writing. Read again
+  and reconcile before retrying (§15.3).
+- A successful PATCH MUST return the resulting ETag for the corresponding
+  GET variant. After PUT, use GET to obtain the current tag.
+
+`PATCH /pages/batch` MUST reject `If-Match` with `400 invalid_precondition`
+before processing any item.
 
 Other errors include those of §9.5 that apply, `400 invalid_lect` (§8.5)
 and `404 not_found`.
@@ -1663,21 +1672,28 @@ Deletion requires the operation id in §15.3. Example listing response follows.
     "uploaded": "2026-04-01T09:00:00.000Z", "content_type": "text/csv"
   }],
   "delimited_prefixes": [],
-  "truncated": false
+  "truncated": false, "cursor": null
 }
 ```
 
-`limit` is 1 to 1000. When `truncated` is true, pass `cursor` to continue. An
-upload needs a proven user or a service grant for `file-upload`, and a deletion one for
+`limit` is 1 to 1000. Omit `cursor` on the first request. The host MUST
+return `cursor` on every listing. When `truncated` is true it MUST be a
+nonempty opaque string. Pass it unchanged with the same prefix, delimiter
+and limit. When `truncated` is false it MUST be `null` and the scan ends.
+Recheck authorization on every request. Bind cursors to tenant, registration,
+effective access and listing parameters. Reject invalid or mismatched cursors
+with `400 invalid_cursor`.
+
+An upload needs a proven user or a service grant for `file-upload`, and a deletion one for
 `file-delete` (Security §5). A deletion is final. A plugin that keeps personal data in files
 MUST delete them when that data is erased.
 
 | Status | `error` |
 | --- | --- |
-| 400 | `invalid_key`, `invalid_prefix`, `invalid_delimiter`, `invalid_limit`, `conflicting_query` |
+| 400 | `invalid_key`, `invalid_prefix`, `invalid_delimiter`, `invalid_limit`, `conflicting_query`, `invalid_cursor`, `invalid_operation` |
 | 401 | `acting_token_required` (uploads and deletions) |
 | 403 | `file_storage_not_enabled` (not declared), `file_storage_not_approved` |
-| 409 | `file_upload_policy_changed` |
+| 409 | `file_upload_policy_changed`, `operation_conflict` |
 | 413 | `file_too_large` with `max_bytes` |
 | 422 | `file_scan_rejected` |
 | 501 | `file_storage_unavailable` |
@@ -1739,6 +1755,8 @@ recurring costs are due, is in the features protocol,
 }
 ```
 
+`default` and configured prices MUST be nonnegative integers. When supplied,
+`per` MUST be a positive integer. Drop invalid entries under §5.10.
 At most 40 are honored. An entry with an unknown currency MUST be dropped and
 never billed in another currency. The host charges `page_create` itself. The
 plugin charges `metered` costs and reports usage for `recurring` ones.
@@ -1770,6 +1788,10 @@ credit has `key`, `label`, `description`, `charge`, `currency`, `page_type`,
 **`GET /credits/quote?key=&quantity=`** answers `{ key, currency, unit_cost,
 quantity, total, balance, shared_balance, plugin_balance, plugin_only,
 affordable }`.
+
+For quotes, charges and refunds, any supplied `quantity` MUST be a positive
+integer. Usage accepts nonnegative integers. Return `400 invalid_quantity`
+for invalid quantities without changing balances or usage.
 
 **`POST /credits/charge`** takes `{ key, quantity, charge_id, entity_type?,
 entity_id?, note? }` and needs a proven acting user. It answers `{ ok, charged,
@@ -2741,8 +2763,8 @@ malformed ids return `400 invalid_operation`. Apply these rules to both routes:
   idempotent.
 - Reads, `tags/ensure`, `taxonomies/ensure`, charges with the same `charge_id`
   and refunds with the same `refund_id` are safe to repeat with unchanged input.
-- For ordinary page updates (§9.7), `If-Match` compares only the lect. A change to
-  the name, tags or window can leave it unchanged. After an uncertain outcome,
+- For ordinary page updates (§9.7), `If-Match` checks the page. It cannot confirm
+  which request made a change. After an uncertain outcome,
   the plugin MUST read the affected records again and compare all intended
   changes before writing. If already applied, stop. If a concurrent edit or
   an unknown outcome prevents safe reconciliation, stop for review. Never

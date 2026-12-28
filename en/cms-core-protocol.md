@@ -139,10 +139,13 @@ lect, where it can be translated.
 - A slug MUST match `^[a-z0-9-]+$` and have at most 200 characters, with an added number
   included.
 - It MUST be unique among drafts of every page type. When a wanted slug is taken,
-  the CMS appends `-2`, then `-3` and so on. It MUST NOT refuse the page.
+  the CMS MUST try `-2`, `-3` and so on until unique. For each suffix, take
+  the first `200 - length(suffix)` characters of the original base (or all
+  if shorter), then append the suffix. A collision MUST NOT cause rejection.
 - To make a slug from a name: lower-case it, replace each run of characters
   outside `a-z` and `0-9` with one `-`, then remove `-` from both ends. Cut it
-  to the maximum length. If nothing is left, use the page type.
+  to the maximum length. If nothing is left, apply the same steps to
+  the page type, so `press_release` becomes `press-release`.
 - When the name is personal data, the slug MUST be random and not made from the name, see
   the plugin protocol, [5.7](plugin-protocol.md#57-content-types).
 
@@ -742,9 +745,9 @@ store the page and its tags together, including the new version in the same
 transaction if it keeps history.
 
 A CMS SHOULD detect concurrent edits. When an ordinary plugin supplies
-`If-Match`, the CMS MUST compare it with the current lect ETag and apply the
-update atomically, even without
-version history. This check covers only the lect. See
+`If-Match`, the CMS MUST compare it with the current strong ETag for the entire
+authorized page representation and apply the update atomically, even without
+version history. See
 [Plugin §9.7](plugin-protocol.md#97-updates) and §15.3 for retries.
 
 For a peer update the host MUST compare the strong validator and persist the
