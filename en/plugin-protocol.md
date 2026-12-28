@@ -1107,7 +1107,7 @@ and write scope below. It cannot be bypassed by omitting a request header.
 | `limit` | 1 to 500, default 50 |
 | `offset` | Default 0 |
 | `q` | Free text |
-| `page_id` | Parent page |
+| `parent_id` | Parent page |
 | `fields` | Comma-separated page columns to return |
 | `ids`, `slugs` | Up to 500 of each, matched as alternatives |
 | `pointer_key` with `pointer_value` or `pointer_values` | Pages whose pointer equals one of up to 500 values |
@@ -1226,7 +1226,7 @@ For a peer GET see §10.8 for the additional `replica` member and validator.
   page_type: string,
   uuid?: string, id?: number, name?: string, slug?: string, lect?: object,
   weight?: number, start?: string, end?: string, timezone?: string,
-  page_id?: string | number, tags?: (string | number)[]   // uuids or ids, see 9.12
+  parent_id?: string | number, tags?: (string | number)[]   // uuids or ids, see 9.12
 }
 ```
 
@@ -1237,7 +1237,7 @@ number as `id` instead.
 
 | Status | `error` |
 | --- | --- |
-| 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_page_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid`, `invalid_publication_window` |
+| 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_parent_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid`, `invalid_publication_window` |
 | 401 | `acting_token_required` (no proven user and no service grant, or the page has a price, see 10.6) |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
@@ -1258,7 +1258,7 @@ pageType, scope, limit, current, attempted }`.
 Quota and credit checks apply to the whole batch: either all of it fits or
 nothing is created. Other problems are reported per item, so a `200` response can
 contain errors. Callers MUST inspect `errors`. An entry MAY use the `uuid` or `id`
-that another entry in the same batch asks for as its `page_id`.
+that another entry in the same batch asks for as its `parent_id`.
 
 ### 9.7 Updates
 
@@ -1274,7 +1274,7 @@ the fields in 9.5 except `id`, `uuid` and `page_type`, plus:
 
 Answers `{ "page": Page }`. Every update MUST create a new version on hosts that
 keep history. `if_lect` is RECOMMENDED whenever the change depends on what was
-read. In `start`, `end`, `timezone` and `page_id`, null clears the value.
+read. In `start`, `end`, `timezone` and `parent_id`, null clears the value.
 
 Errors: those of 9.5 that apply, plus 400 `invalid_if_lect` and `invalid_lect` (8.5), 404
 `not_found` and 409 `version_conflict`.
@@ -1388,8 +1388,8 @@ lists `uuids` in `/protocol` (16.2). On any other host only ids work.
 
 **Requests.** Wherever a page or tag id is expected, in a path, a query, a header or a body,
 the host MUST accept the `uuid` in its place. In JSON, a uuid is a string and an id is a
-number. One list MAY hold both. This covers `:id`, `ids`, `page_id`, `parent_page_id`,
-`source_page_id`, `target_page_id`, `tags` and `tag_ids`, and also the host paths in 13.7
+number. One list MAY hold both. This covers `:id`, `ids`, `page_id`, `parent_id`,
+`parent_page_id`, `source_page_id`, `target_page_id`, `tags` and `tag_ids`, and also the host paths in 13.7
 and 13.9. The errors stay the same, such as `invalid_id`.
 
 **Answers.** Hosts MUST give the uuid next to every id of a page or tag that exists, in
@@ -1398,8 +1398,8 @@ answers, hooks, snapshots and view requests:
 | Id | Uuid |
 | --- | --- |
 | `id` of a page or tag, `tagId` | `uuid` |
-| `page_id` of a `Page`, `parent_tag` of a tag | `parent_uuid` |
-| `page_id` anywhere else | `page_uuid` |
+| `parent_id` of a page or tag | `parent_uuid` |
+| `page_id` | `page_uuid` |
 | `tag_id` | `tag_uuid` |
 | `ids` (8.7) | `uuids`, in the same order |
 | `tags`, when it is a list of ids (9.4) | `tag_uuids`, in the same order |
@@ -1552,7 +1552,7 @@ every way of creating a page, including its own editor.
 At most 20 are honored. `per_second` is advisory pacing for the plugin's own
 work. The host reports it but does not enforce it.
 
-`GET /limits?page_id=&pointer_value=` answers:
+`GET /limits?parent_id=&pointer_value=` answers:
 
 ```json
 {
@@ -2000,7 +2000,7 @@ in the [CMS Publish Protocol](cms-publish-protocol.md).
   "tags": [{ "uuid": "link-uuid", "tag_id": 4, "tag_uuid": "tag-uuid", "weight": 0, "slug": "design", "name": "Design" }],
   "tagCatalogue": [{
     "id": 4, "uuid": "tag-uuid", "name": "Design", "slug": "design", "weight": 0,
-    "taxonomy_slug": "track", "parent_tag": null, "parent_uuid": null, "lect": null
+    "taxonomy_slug": "track", "parent_id": null, "parent_uuid": null, "lect": null
   }],
   "publishedAt": "2026-04-02T10:30:00.000Z"
 }
@@ -2400,7 +2400,7 @@ The form posts to `action` on the host. The host saves it. The plugin does not
 write the page itself.
 
 **Page fields:** `name`, `slug`, `weight`, `start`, `end`, `timezone`,
-`page_type`, `page_id`, `editors`, `tag_ids` (repeated), `language`, `return_to`.
+`page_type`, `parent_id`, `editors`, `tag_ids` (repeated), `language`, `return_to`.
 `action` selects an operation and is empty for a plain save, or `publish`.
 Apply the same checks and confirmation as 13.7 to a publish from this form.
 
@@ -2844,6 +2844,9 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 
 It does not yet follow these points:
 
+- It still uses `page_id` for the `parent_id` of a page, and `invalid_page_id` for
+  `invalid_parent_id` (9.1, 9.5, 9.7, 10.5, 14). For the `parent_id` of a tag it uses
+  `parent_tag` (12).
 - It sends the pairwise secret in `x-plugin-secret` and does not sign requests (4.7).
 - It has no service grants (Security §5). It lets a plugin create, copy, upload and report
   usage without a user.

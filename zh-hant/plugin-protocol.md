@@ -802,7 +802,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | `limit` | 1 至 500，預設 50 |
 | `offset` | 預設 0 |
 | `q` | 自由文字 |
-| `page_id` | 上層頁面 |
+| `parent_id` | 上層頁面 |
 | `fields` | 要回傳的頁面欄，以逗號分隔 |
 | `ids`、`slugs` | 各最多 500 個，符合任何一個即可 |
 | `pointer_key` 連同 `pointer_value` 或 `pointer_values` | 其指標等於最多 500 個值之一的頁面 |
@@ -901,7 +901,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
   page_type: string,
   uuid?: string, id?: number, name?: string, slug?: string, lect?: object,
   weight?: number, start?: string, end?: string, timezone?: string,
-  page_id?: string | number, tags?: (string | number)[]   // uuids or ids, see 9.12
+  parent_id?: string | number, tags?: (string | number)[]   // uuids or ids, see 9.12
 }
 ```
 
@@ -909,7 +909,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 | 狀態碼 | `error` |
 | --- | --- |
-| 400 | `invalid_body`、`page_type_required`、`invalid_id`、`invalid_tags`、`invalid_page_id`、`parent_not_found`、`unknown_acting_user`、`invalid_uuid`、`invalid_publication_window` |
+| 400 | `invalid_body`、`page_type_required`、`invalid_id`、`invalid_tags`、`invalid_parent_id`、`parent_not_found`、`unknown_acting_user`、`invalid_uuid`、`invalid_publication_window` |
 | 401 | `acting_token_required`（既沒有經證明的使用者，亦沒有服務授權，或該頁面須付費，見 10.6） |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
@@ -925,7 +925,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 { "created": [], "errors": [{ "index": 3, "error": "parent_not_found" }], "count": 0 }
 ```
 
-配額及點數檢查適用於整批：要麼全部符合，要麼一個也不建立。其他問題按項目回報，因此 `200` 回應可能載有錯誤。呼叫者**必須**查看 `errors`。條目**可以**以同一批中另一條目所要求的 `uuid` 或 `id` 作為其 `page_id`。
+配額及點數檢查適用於整批：要麼全部符合，要麼一個也不建立。其他問題按項目回報，因此 `200` 回應可能載有錯誤。呼叫者**必須**查看 `errors`。條目**可以**以同一批中另一條目所要求的 `uuid` 或 `id` 作為其 `parent_id`。
 
 ### 9.7 更新
 
@@ -938,7 +938,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | `if_lect` | 呼叫者最近收到的 `lect` 原樣，包括遮蔽及鍵的次序。如與目前的不同，則不寫入任何內容，主機回應 `409 version_conflict` |
 | `version_action` | 此版本的標籤文字，最多 120 個字元 |
 
-回應 `{ "page": Page }`。在保存歷史的主機上，每次更新都**必須**建立新版本。只要變更取決於先前讀到的內容，便**推薦**使用 `if_lect`。在 `start`、`end`、`timezone` 及 `page_id` 中，null 會清除該值。
+回應 `{ "page": Page }`。在保存歷史的主機上，每次更新都**必須**建立新版本。只要變更取決於先前讀到的內容，便**推薦**使用 `if_lect`。在 `start`、`end`、`timezone` 及 `parent_id` 中，null 會清除該值。
 
 錯誤：9.5 中適用的錯誤，另加 400 `invalid_if_lect` 及 `invalid_lect`（8.5）、404 `not_found` 及 409 `version_conflict`。
 
@@ -1015,15 +1015,15 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 複寫**需要**支援 UUID，其他情況亦**推薦**支援。遵從本節的主機在 `/protocol`（16.2）列出 `uuids`。在其他主機上，只有 id 有效。
 
-**請求。** 凡路徑、查詢、標頭或主體中需要頁面或標籤的 id，主機**必須**同樣接受其 `uuid`。在 JSON 中，uuid 是文字，id 是數字。同一清單**可以**兩者兼有。這涵蓋 `:id`、`ids`、`page_id`、`parent_page_id`、`source_page_id`、`target_page_id`、`tags` 及 `tag_ids`，以及 13.7 及 13.9 的主機路徑。錯誤維持不變，例如 `invalid_id`。
+**請求。** 凡路徑、查詢、標頭或主體中需要頁面或標籤的 id，主機**必須**同樣接受其 `uuid`。在 JSON 中，uuid 是文字，id 是數字。同一清單**可以**兩者兼有。這涵蓋 `:id`、`ids`、`page_id`、`parent_id`、`parent_page_id`、`source_page_id`、`target_page_id`、`tags` 及 `tag_ids`，以及 13.7 及 13.9 的主機路徑。錯誤維持不變，例如 `invalid_id`。
 
 **回應。** 在回應、hook、快照及檢視請求中，凡有已存在的頁面或標籤的 id，主機**必須**在旁邊提供 uuid：
 
 | Id | Uuid |
 | --- | --- |
 | 頁面或標籤的 `id`、`tagId` | `uuid` |
-| `Page` 的 `page_id`、標籤的 `parent_tag` | `parent_uuid` |
-| 其他地方的 `page_id` | `page_uuid` |
+| 頁面或標籤的 `parent_id` | `parent_uuid` |
+| `page_id` | `page_uuid` |
 | `tag_id` | `tag_uuid` |
 | `ids`（8.7） | `uuids`，次序相同 |
 | `tags`，當它是 id 清單時（9.4） | `tag_uuids`，次序相同 |
@@ -1142,7 +1142,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 最多接受 20 項。`per_second` 只供插件為自己的工作調節速度作參考。主機會回報它，但不會執行。
 
-`GET /limits?page_id=&pointer_value=` 回應：
+`GET /limits?parent_id=&pointer_value=` 回應：
 
 ```json
 {
@@ -1393,7 +1393,7 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
   "tags": [{ "uuid": "link-uuid", "tag_id": 4, "tag_uuid": "tag-uuid", "weight": 0, "slug": "design", "name": "Design" }],
   "tagCatalogue": [{
     "id": 4, "uuid": "tag-uuid", "name": "Design", "slug": "design", "weight": 0,
-    "taxonomy_slug": "track", "parent_tag": null, "parent_uuid": null, "lect": null
+    "taxonomy_slug": "track", "parent_id": null, "parent_uuid": null, "lect": null
   }],
   "publishedAt": "2026-04-02T10:30:00.000Z"
 }
@@ -1650,7 +1650,7 @@ JSON 範本按次序列出各 section：
 
 表單提交至主機上的 `action`。由主機儲存它。插件不會自行寫入該頁面。
 
-**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`page_id`、`editors`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。
+**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`parent_id`、`editors`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。
 
 **內容欄位**：
 
@@ -1995,6 +1995,7 @@ export default {
 
 它尚未遵從以下各點：
 
+- 它仍以 `page_id` 代替頁面的 `parent_id`，以 `parent_tag` 代替標籤的 `parent_id`（12），並以 `invalid_page_id` 代替 `invalid_parent_id`（9.1、9.5、9.7、10.5、14）。
 - 它在 `x-plugin-secret` 傳送配對密鑰，並不簽署請求（4.7）。
 - 它沒有服務授權（安全協定第 5 節）。它容許插件在沒有使用者的情況下建立、複製、上載及回報用量。
 - 它容許任何擁有 `plugin:manage` 的人批准對個人資料的存取（6.3）。

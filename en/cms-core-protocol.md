@@ -103,7 +103,7 @@ document alone does not make plugins work.
   "start": null,
   "end": null,
   "timezone": null,
-  "page_id": null,
+  "parent_id": null,
   "parent_uuid": null,
   "created_at": "2026-04-01 09:00:00",
   "updated_at": "2026-04-02 10:30:00",
@@ -120,7 +120,7 @@ document alone does not make plugins work.
 | `slug` | See 4.1 |
 | `weight` | Number, default 5. Sort order, lower first |
 | `start`, `end`, `timezone` | Publication window, see 4.2 |
-| `page_id` | `id` of the parent page, or null, see 4.3 |
+| `parent_id` | `id` of the parent page, or null, see 4.3 |
 | `parent_uuid` | `uuid` of the parent page, or null, see 4.3 |
 | `created_at`, `updated_at` | Set by the CMS |
 | `revision` | Server-managed draft revision. Required for replicated records under §4.5, otherwise optional |
@@ -171,15 +171,15 @@ anything by itself. A site that shows published pages MUST check it on each read
 
 ### 4.3 Parent
 
-`parent_uuid` names the parent of a page. `page_id` is the `id` of that parent in this
+`parent_uuid` names the parent of a page. `parent_id` is the `id` of that parent in this
 database, so that the CMS finds the children of a page quickly.
 
 - When a page is saved, a CMS MUST refuse, or store as null, a parent that does not exist
   or that would make a loop.
 - A page from another CMS can arrive before its parent, see the publish protocol,
   [8.3](cms-publish-protocol.md#83-several-cmss). It then keeps `parent_uuid`, and
-  `page_id` is null.
-- When a page is created, restored or arrives, the CMS MUST set `page_id` on the pages
+  `parent_id` is null.
+- When a page is created, restored or arrives, the CMS MUST set `parent_id` on the pages
   that name it in `parent_uuid`.
 - The parent can go away later, so a reader MUST treat an id or a uuid that matches no
   page as no parent.
@@ -192,7 +192,7 @@ Every page and every tag has two names:
 | --- | --- | --- |
 | Given by | The database, when the row is added | Whoever creates the page or tag |
 | Unique | In one table of one database | Everywhere |
-| Used for | Links inside that database, such as `page_id` and tag links | Everything outside it |
+| Used for | Links inside that database, such as `parent_id` and tag links | Everything outside it |
 
 - The same page can have another `id` in each database, and the same `id` can be another
   page there. An `id` MUST NOT be carried from one database to another.
@@ -497,18 +497,18 @@ follow the pattern and length of page slugs (4.1).
 | `slug` | Unique among all tags, in every taxonomy |
 | `weight` | Number, default 5. Sort order, lower first, then by name |
 | `taxonomy_slug` | The taxonomy, or null |
-| `parent_tag` | `id` of the parent tag, or null |
+| `parent_id` | `id` of the parent tag, or null |
 | `parent_uuid` | `uuid` of the parent tag, or null |
 | `lect` | Structured content. `name` holds the translated names |
 
 - Inside a database, pages refer to tags by `id`. Outside, tags are named by `uuid` (4.4).
 - Tags refer to their taxonomy by slug.
-- `parent_tag` and `parent_uuid` work like the parent of a page (4.3).
+- `parent_id` and `parent_uuid` work like the parent of a page (4.3).
 - A CMS MUST refuse a parent that would make a loop.
 - Changing a taxonomy's slug MUST move its tags along.
 - Deleting a taxonomy MUST keep its tags and set their `taxonomy_slug` to null.
 - Deleting a tag MUST remove it from every page, in drafts and in trash, and set
-  `parent_tag` and `parent_uuid` to null on its children.
+  `parent_id` and `parent_uuid` to null on its children.
 - The tags of a page are not part of its lect.
 
 ## 10. Languages
@@ -682,7 +682,7 @@ MUST NOT appear in lists, lookups or searches of drafts.
 - Record the move and any outstanding withdrawals together before contacting
   targets. A failed withdrawal MUST NOT undo the move. The CMS MUST report it
   and retry as in [Publish §6](cms-publish-protocol.md#6-withdrawing).
-- Child pages stay where they are. Their `page_id` then matches no page (4.3).
+- Child pages stay where they are. Their `parent_id` then matches no page (4.3).
 
 ### 12.5 Restore
 
@@ -690,7 +690,7 @@ Restoring moves a page back to drafts.
 
 - It MUST keep its `uuid`, versions and tag links. It MUST get its old `id` back, so
   that links inside the database work again.
-- If its parent is not a draft at that time, `page_id` becomes null. `parent_uuid` stays.
+- If its parent is not a draft at that time, `parent_id` becomes null. `parent_uuid` stays.
 - If another draft took its slug in the meantime, it gets a new one by the rule in
   4.1, and the CMS SHOULD tell the user.
 - It is not published again.
@@ -922,6 +922,7 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 
 It does not yet follow these points:
 
+- It still names `parent_id` as `page_id` for pages (4.3) and `parent_tag` for tags (9).
 - Its editor writes ids into pointers (5.1). They become uuids later, see the plugin
   protocol, [Appendix C](plugin-protocol.md#appendix-c-reference-host-notes).
 - Its editor saves every attribute as text, so `29.99` becomes `"29.99"` (5.1).

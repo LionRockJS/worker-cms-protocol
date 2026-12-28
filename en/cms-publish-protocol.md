@@ -263,7 +263,7 @@ A store holds its own list of tags. A site needs it to turn a link into a name.
 | A page is published | The tags in `tagCatalogue` are added or replaced, before the links |
 | A tag is created or changed | That tag is added or replaced |
 | A taxonomy's slug changes, or it is deleted | All its tags are replaced |
-| A tag is deleted | The tag and its links are removed, and `parent_tag` and `parent_uuid` become null on its children |
+| A tag is deleted | The tag and its links are removed, and `parent_id` and `parent_uuid` become null on its children |
 
 - Changes to tags SHOULD reach the store at once. They do not need a page to be
   published again.
@@ -299,7 +299,7 @@ several CMSs is in 8.3.
 | `start`, `end`, `timezone` | text or null | Publication window |
 | `page_type` | text or null | Null means `default` |
 | `lect` | text or null | The reduced lect, encoded as JSON |
-| `page_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
+| `parent_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
 | `parent_uuid` | text or null | `uuid` of the parent page, also when it is not in the store |
 | `creator`, `editors` | integer, text, or null | User ids of one CMS, which mean nothing elsewhere. A CMS SHOULD leave them null |
 
@@ -320,7 +320,7 @@ several CMSs is in 8.3.
 | --- | --- | --- |
 | `id` | 64-bit integer, unique | Given by this database |
 | `uuid`, `slug` | text, unique | As in the CMS |
-| `parent_tag` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
+| `parent_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
 | `parent_uuid` | text or null | `uuid` of the parent tag |
 | `name`, `weight`, `taxonomy_slug`, `lect` | as in the core protocol, [section 9](cms-core-protocol.md#9-tags-and-taxonomies) | `lect` is text, encoded as JSON |
 | `created_at`, `updated_at` | text | As in `pages` |
@@ -340,10 +340,10 @@ several CMSs is in 8.3.
   below and in 11.3 and 11.4.
 - The CMS MUST find the row of a page or tag by `uuid`. A row that exists keeps its `id`,
   and a new one gets its `id` from the database.
-- `page_id` is the `id` of the row that `parent_uuid` names, or null when there is none.
-  When the CMS adds a page, it MUST set `page_id` on the rows that name it as their
+- `parent_id` is the `id` of the row that `parent_uuid` names, or null when there is none.
+  When the CMS adds a page, it MUST set `parent_id` on the rows that name it as their
   parent, and when it removes the page, back to null. This includes rows that it did not
-  write. `parent_tag` works the same way.
+  write. The `parent_id` of a tag works the same way.
 - A tag with another `uuid` can already have the `slug` of the tag. The CMS MUST then count
   the target as failed (5.2) and tell the user which two tags are in conflict. A page
   whose tag cannot be written MUST NOT be written either.
@@ -461,13 +461,13 @@ only one kind of site shows behind a signed link, such as the guests of an event
   for both, take the higher `id`, so that every read finds the same page.
 - **Lists.** Order by `weight`, then by `name`. Pages of a tag are ordered by the
   weight of the link first.
-- **Parents and pointers.** `page_id` leads to the parent, and `parent_uuid` names it. A
+- **Parents and pointers.** `parent_id` leads to the parent, and `parent_uuid` names it. A
   pointer holds a `uuid`. The page behind it can be a draft, withdrawn, outside its
   window, or of a type the site does not show. All of these count as no page.
 - **Links to one page.** An address or a signed link MUST name a page by `slug` or `uuid`,
   not by `id`. A `uuid` alone does not prove that a visitor may see the page.
-- **Tags.** `tag_id` can point to no tag, and `parent_tag` to no parent. A site MUST
-  NOT drop a page because of it.
+- **Tags.** `tag_id` can point to no tag, and the `parent_id` of a tag to no parent. A site
+  MUST NOT drop a page because of it.
 
 ### 10.3 Showing content
 
@@ -522,13 +522,13 @@ A submission is one new row in `pages`:
 | `slug` | Matches `^[a-z0-9-]+$` |
 | `page_type` | A submission type. It MUST NOT be a type that a site shows |
 | `lect` | A valid lect, encoded as JSON |
-| `page_id` | `id` of the published page it belongs to, or null |
+| `parent_id` | `id` of the published page it belongs to, or null |
 | `parent_uuid` | `uuid` of that page, or null |
 
 - The site MUST only insert. It MUST NOT change or delete a row, not even its own. A
   correction is a new submission.
 - It MUST NOT write to other tables.
-- It MUST take `page_id` and `parent_uuid` from a page it found in the store, never from
+- It MUST take `parent_id` and `parent_uuid` from a page it found in the store, never from
   the visitor without a check.
 - An insert that fails because the `id` exists SHOULD be tried again.
 - It MAY read its own submissions, for example to show an earlier answer. It MUST
@@ -554,7 +554,7 @@ each one whose `uuid` the CMS does not know:
 1. Create a draft with the same `uuid`, an `id` of its own, and the row's `name`,
    `slug`, window, `page_type`, `weight`, `lect` and `created_at`. A slug that is taken
    gets a number, see the core protocol, [4.1](cms-core-protocol.md#41-slug).
-2. Keep `parent_uuid`, and set `page_id` to the `id` of the draft that it names, or to null
+2. Keep `parent_uuid`, and set `parent_id` to the `id` of the draft that it names, or to null
    when there is none.
 3. Add a first version.
 4. Announce `submission`, and not `create`.
@@ -713,8 +713,8 @@ Window (10.1). `now` is in UTC. Each page has a stored copy. The test result
 ```
 
 Writing a page (8, 9). The parent page was already in the database, as the row with the
-`id` 31. Each store gives its own ids, so the numbers may differ, but `page_id` and
-`tag_id` must lead to the same rows. When the CMS keeps ids of its own in the snapshot,
+`id` 31. Each store gives its own ids, so the numbers may differ, but `parent_id`,
+`page_id` and `tag_id` must lead to the same rows. When the CMS keeps ids of its own in the snapshot,
 they must not appear in the store. Times that the store sets are left out, as are the ids
 of links:
 
@@ -738,17 +738,17 @@ of links:
     "pages": [{
       "id": 31, "uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "name": "Season 2026", "slug": "season-2026",
       "weight": 5, "start": null, "end": null, "timezone": null, "page_type": "season",
-      "lect": "{\"_type\":\"season\"}", "page_id": null, "parent_uuid": null, "creator": null, "editors": null
+      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null, "creator": null, "editors": null
     }, {
       "id": 57, "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
       "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong", "page_type": "event",
       "lect": "{\"_type\":\"event\",\"_pointers\":{\"venue\":\"5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\"},\"title\":{\"en\":\"Gala\"}}",
-      "page_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
+      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
     }],
     "page_tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "page_id": 57, "tag_id": 8, "weight": 1 }],
     "tags": [{
       "id": 8, "uuid": "9d2c7e10-6b3f-4a8c-9e21-7c5b4a392817", "name": "Design", "slug": "design", "weight": 5,
-      "taxonomy_slug": "track", "parent_tag": null, "parent_uuid": null, "lect": "{\"name\":{\"fr\":\"Conception\"}}"
+      "taxonomy_slug": "track", "parent_id": null, "parent_uuid": null, "lect": "{\"name\":{\"fr\":\"Conception\"}}"
     }]
   },
   "files": {
@@ -778,7 +778,7 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
   "row": {
     "name": "Response", "slug": "response-1777629600000", "page_type": "rsvp_response",
     "lect": "{\"_type\":\"rsvp_response\",\"status\":\"confirmed\"}",
-    "page_id": 57, "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
+    "parent_id": 57, "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
   },
   "draft": {
     "name": "Response", "slug": "response-1777629600000", "weight": 5, "page_type": "rsvp_response",
@@ -852,6 +852,7 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 
 It does not yet follow these points:
 
+- It still names the column `parent_id` as `page_id` in `pages` and `parent_tag` in `tags` (8.1).
 - A plugin target cannot be asked what it holds, so a withdrawal that it missed is not
   repeated by itself, but waits for an administrator (6).
 - It sends a pointer as it is when it holds an id that no page has, and not as an empty

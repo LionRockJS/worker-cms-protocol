@@ -181,7 +181,7 @@ CMS **可以**自行重複失敗的操作。在此之前：
 | 發佈頁面 | 先新增或取代 `tagCatalogue` 內的標籤，然後才處理連結 |
 | 建立或更改標籤 | 新增或取代該標籤 |
 | 更改分類的 slug，或刪除分類 | 取代其所有標籤 |
-| 刪除標籤 | 移除該標籤及其連結，其下層標籤的 `parent_tag` 及 `parent_uuid` 變為 null |
+| 刪除標籤 | 移除該標籤及其連結，其下層標籤的 `parent_id` 及 `parent_uuid` 變為 null |
 
 - 標籤的變更**建議**立即送達發佈庫，毋須重新發佈頁面。
 - 分類不會發佈。以標籤上的 `taxonomy_slug` 作為分組的鍵。
@@ -212,7 +212,7 @@ CMS **可以**自行重複失敗的操作。在此之前：
 | `start`、`end`、`timezone` | 文字或 null | 發佈時段 |
 | `page_type` | 文字或 null | null 表示 `default` |
 | `lect` | 文字或 null | 已縮減的 lect，以 JSON 編碼 |
-| `page_id` | 64 位元整數或 null | 上層頁面在此資料表中的 `id`，見第 8.2 節 |
+| `parent_id` | 64 位元整數或 null | 上層頁面在此資料表中的 `id`，見第 8.2 節 |
 | `parent_uuid` | 文字或 null | 上層頁面的 `uuid`，即使它不在發佈庫內 |
 | `creator`、`editors` | 整數、文字或 null | 某個 CMS 的使用者 id，在其他地方沒有意義。CMS **建議**把它們留為 null |
 
@@ -233,7 +233,7 @@ CMS **可以**自行重複失敗的操作。在此之前：
 | --- | --- | --- |
 | `id` | 64 位元整數，唯一 | 由此資料庫給予 |
 | `uuid`、`slug` | 文字，唯一 | 與 CMS 相同 |
-| `parent_tag` | 64 位元整數或 null | 上層標籤在此資料表中的 `id`，見第 8.2 節 |
+| `parent_id` | 64 位元整數或 null | 上層標籤在此資料表中的 `id`，見第 8.2 節 |
 | `parent_uuid` | 文字或 null | 上層標籤的 `uuid` |
 | `name`、`weight`、`taxonomy_slug`、`lect` | 與核心協定[第 9 節](cms-core-protocol.md#9-標籤與分類)相同 | `lect` 為文字，以 JSON 編碼 |
 | `created_at`、`updated_at` | 文字 | 與 `pages` 相同 |
@@ -248,7 +248,7 @@ CMS **可以**自行重複失敗的操作。在此之前：
 - CMS **必須**在同一交易內寫入頁面及其連結。
 - CMS **不得**更改或移除並非由它寫入的列。例外情況見下文，以及第 11.3 及 11.4 節。
 - CMS **必須**以 `uuid` 尋找頁面或標籤的列。已存在的列保留其 `id`，新的列則由資料庫給予 `id`。
-- `page_id` 是 `parent_uuid` 所指的列的 `id`，如沒有該列則為 null。CMS 加入頁面時，**必須**為以它作為上層頁面的列設定 `page_id`；移除頁面時，則把該值改回 null。這包括並非由它寫入的列。`parent_tag` 的運作方式相同。
+- `parent_id` 是 `parent_uuid` 所指的列的 `id`，如沒有該列則為 null。CMS 加入頁面時，**必須**為以它作為上層頁面的列設定 `parent_id`；移除頁面時，則把該值改回 null。這包括並非由它寫入的列。標籤的 `parent_id` 的運作方式相同。
 - 標籤的 `slug` 可能已被 `uuid` 不同的另一標籤佔用。此時 CMS **必須**把該目標視為失敗（第 5.2 節），並告知使用者哪兩個標籤互相衝突。如頁面的標籤無法寫入，該頁面亦**不得**寫入。
 - 在葉資料庫（第 8.3 節）中，所有標籤都來自該 CMS，因此它**可以**直接取代造成衝突的標籤。
 - 只有 CMS 會建立及更改資料表，網站**不得**如此。
@@ -331,9 +331,9 @@ CMS **可以**自行重複失敗的操作。在此之前：
 
 - **按 slug**：同時以類型及 slug 查找。兩個副本可能有相同的 slug，因為草稿可以改名，並在兩者尚未重新發佈之前，把舊 slug 讓給另一頁面。此時取最後寫入的一個。如資料庫中兩者的時間相同，則取 `id` 較大的一個，令每次讀取都找到同一頁面。
 - **列表**：先按 `weight`，再按 `name` 排序。某標籤的頁面則先按連結的權重排序。
-- **上層頁面與指標**：`page_id` 指向上層頁面，`parent_uuid` 則識別它。指標載有 `uuid`。其背後的頁面可能是草稿、已撤回、不在發佈時段內，或屬於網站不顯示的類型。這些情況一律視為沒有頁面。
+- **上層頁面與指標**：`parent_id` 指向上層頁面，`parent_uuid` 則識別它。指標載有 `uuid`。其背後的頁面可能是草稿、已撤回、不在發佈時段內，或屬於網站不顯示的類型。這些情況一律視為沒有頁面。
 - **指向單一頁面的連結**：網址或簽署連結**必須**以 `slug` 或 `uuid` 識別頁面，而非 `id`。單憑 `uuid` 不能證明訪客可以觀看該頁面。
-- **標籤**：`tag_id` 可能不指向任何標籤，`parent_tag` 亦可能不指向任何上層標籤。網站**不得**因此捨棄頁面。
+- **標籤**：`tag_id` 可能不指向任何標籤，標籤的 `parent_id` 亦可能不指向任何上層標籤。網站**不得**因此捨棄頁面。
 
 ### 10.3 顯示內容
 
@@ -372,12 +372,12 @@ CMS **可以**自行重複失敗的操作。在此之前：
 | `slug` | 符合 `^[a-z0-9-]+$` |
 | `page_type` | 一種提交內容類型，**不得**是網站會顯示的類型 |
 | `lect` | 有效的 lect，以 JSON 編碼 |
-| `page_id` | 所屬已發佈頁面的 `id`，或 null |
+| `parent_id` | 所屬已發佈頁面的 `id`，或 null |
 | `parent_uuid` | 該頁面的 `uuid`，或 null |
 
 - 網站**必須**只作插入。它**不得**更改或刪除任何列，即使是自己寫入的。更正即是一項新的提交內容。
 - 網站**不得**寫入其他資料表。
-- 網站**必須**從發佈庫中找到的頁面取得 `page_id` 及 `parent_uuid`，永遠不能未經檢查便採用訪客提供的值。
+- 網站**必須**從發佈庫中找到的頁面取得 `parent_id` 及 `parent_uuid`，永遠不能未經檢查便採用訪客提供的值。
 - 如因 `id` 已存在而插入失敗，**建議**重試。
 - 網站**可以**讀取自己的提交內容，例如用來顯示之前的答案。它**必須**預期受標示的欄位在匯入後會消失（第 11.3 節）。
 
@@ -394,7 +394,7 @@ CMS 會定期匯入提交內容，亦會在插件要求時匯入，見插件協�
 CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的列。對每個 `uuid` 未知的列：
 
 1. 建立一份草稿，沿用相同的 `uuid`，配以自己的 `id`，以及該列的 `name`、`slug`、發佈時段、`page_type`、`weight`、`lect` 及 `created_at`。如 slug 已被佔用，則加上數字，見核心協定[第 4.1 節](cms-core-protocol.md#41-slug)。
-2. 保留 `parent_uuid`，並把 `page_id` 設為它所指的草稿的 `id`；如沒有該草稿，則設為 null。
+2. 保留 `parent_uuid`，並把 `parent_id` 設為它所指的草稿的 `id`；如沒有該草稿，則設為 null。
 3. 新增第一個版本。
 4. 通報 `submission`，而非 `create`。
 
@@ -513,7 +513,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 ]
 ```
 
-寫入頁面（第 8 及 9 節）。上層頁面早已在資料庫中，即 `id` 為 31 的列。每個發佈庫自行給予 id，因此數字可以不同，但 `page_id` 及 `tag_id` 必須指向相同的列。若 CMS 在快照中保留自己的 id，這些 id 不得在發佈庫中出現。由發佈庫設定的時間，以及連結的 id，均已略去：
+寫入頁面（第 8 及 9 節）。上層頁面早已在資料庫中，即 `id` 為 31 的列。每個發佈庫自行給予 id，因此數字可以不同，但 `parent_id`、`page_id` 及 `tag_id` 必須指向相同的列。若 CMS 在快照中保留自己的 id，這些 id 不得在發佈庫中出現。由發佈庫設定的時間，以及連結的 id，均已略去：
 
 ```json
 {
@@ -535,17 +535,17 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
     "pages": [{
       "id": 31, "uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "name": "Season 2026", "slug": "season-2026",
       "weight": 5, "start": null, "end": null, "timezone": null, "page_type": "season",
-      "lect": "{\"_type\":\"season\"}", "page_id": null, "parent_uuid": null, "creator": null, "editors": null
+      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null, "creator": null, "editors": null
     }, {
       "id": 57, "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
       "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong", "page_type": "event",
       "lect": "{\"_type\":\"event\",\"_pointers\":{\"venue\":\"5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\"},\"title\":{\"en\":\"Gala\"}}",
-      "page_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
+      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
     }],
     "page_tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "page_id": 57, "tag_id": 8, "weight": 1 }],
     "tags": [{
       "id": 8, "uuid": "9d2c7e10-6b3f-4a8c-9e21-7c5b4a392817", "name": "Design", "slug": "design", "weight": 5,
-      "taxonomy_slug": "track", "parent_tag": null, "parent_uuid": null, "lect": "{\"name\":{\"fr\":\"Conception\"}}"
+      "taxonomy_slug": "track", "parent_id": null, "parent_uuid": null, "lect": "{\"name\":{\"fr\":\"Conception\"}}"
     }]
   },
   "files": {
@@ -573,7 +573,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
   "row": {
     "name": "Response", "slug": "response-1777629600000", "page_type": "rsvp_response",
     "lect": "{\"_type\":\"rsvp_response\",\"status\":\"confirmed\"}",
-    "page_id": 57, "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
+    "parent_id": 57, "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
   },
   "draft": {
     "name": "Response", "slug": "response-1777629600000", "weight": 5, "page_type": "rsvp_response",
@@ -640,6 +640,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 
 它尚未遵從以下各點：
 
+- 它仍把 `parent_id` 欄在 `pages` 命名為 `page_id`，在 `tags` 命名為 `parent_tag`（第 8.1 節）。
 - 無法查詢插件目標持有甚麼內容，因此插件目標所遺漏的撤回不會自動重複，而要等待管理員處理（第 6 節）。
 - 若指標持有的 id 沒有頁面使用，它會把指標原樣傳送，而不是傳送空字串（第 4 節）。
 - 除了提交內容類型的列外，它亦把每一列 `id` 為負數的列視為提交內容，不論其類型為何（第 11 節）。較舊的網站會寫入這樣的 `id`。
