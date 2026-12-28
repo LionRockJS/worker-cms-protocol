@@ -4,7 +4,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
@@ -727,6 +727,7 @@ Search (section 5). Each query runs over all pages. `result` lists the slugs in 
       "lect": {
         "_type": "event", "_pointers": { "venue": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11" }, "date": "2026-05-01",
         "title": { "en": "Spring charity gala", "fr": "Bal de printemps" },
+        "summary": { "en": "A full day of workshops on community events and volunteer training" },
         "speakers": [{ "_weight": 0, "name": { "en": "Ada Lovelace" } }, { "_weight": 1, "name": { "en": "Grace Hopper" } }],
         "days": [
           { "_weight": 0, "talks": [{ "_weight": 0, "title": { "en": "Opening" } }] },
@@ -755,7 +756,7 @@ Search (section 5). Each query runs over all pages. `result` lists the slugs in 
     { "case": "Quotation marks, a path without a language", "operator": "AND", "criteria": [{ "term": "\"yes\"", "path": "motto" }], "result": ["autumn-fair"] },
     { "case": "A backslash with the full path", "operator": "AND", "criteria": [{ "term": "c:\\fun", "path": "motto.en" }], "result": ["autumn-fair"] },
     { "case": "Not the form in JSON", "operator": "AND", "criteria": [{ "term": "\"en\"" }], "result": [] },
-    { "case": "A long term", "operator": "AND", "criteria": [{ "term": "ada lovelace grace hopper opening panel closing remarks" }], "result": ["spring-gala"] },
+    { "case": "A long term", "operator": "AND", "criteria": [{ "term": "a full day of workshops on community events and volunteer training" }], "result": ["spring-gala"] },
     { "case": "A pointer", "operator": "AND", "criteria": [{ "term": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11", "path": "_pointers.venue" }], "result": ["spring-gala"] },
     { "case": "A number", "operator": "AND", "criteria": [{ "term": "120", "path": "seats" }], "result": ["autumn-fair"] },
     { "case": "All tags of one criterion", "operator": "AND", "criteria": [{ "tags": [4, 9] }], "result": ["spring-gala"] },

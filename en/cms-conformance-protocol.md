@@ -2,7 +2,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md)
 
 Use this document to compare two implementations of the same role or to check
@@ -113,6 +113,7 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C14 | CMS with history | Save a version containing an unknown field, then add a different field and a nested key, change the name and tags, and restore the first version | Both additions disappear. The original unknown field survives. Current name, tags and access rules remain. One new version and one `update` event |
 | C15 | CMS with history | Save one speaker and no blocks. Add a speaker and a block, edit the original speaker, then restore the earlier version | Only the original speaker remains with the earlier values and `_id`. No `_blocks` key. One new version and one `update` event |
 | C16 | Reader | For both blocks and repeatable items, read four nonempty entries A, B, C, D with `_weight` values 1, absent, 0, absent respectively | Both display B, C, D, A. Missing weights count as 0 and ties preserve array order |
+| C17 | CMS | Give A and B equal numbers of permissions. Only B can publish. A otherwise has authority to manage accounts. Have A separately attempt to remove B and to change B's roles, email address and sign-in method | All four attempts are denied. B's account is unchanged |
 
 ## 4. Hosts and plugins
 
@@ -132,7 +133,7 @@ verify that it sends the required information and handles the stated outcome.
 | H09 | Service actions | Present user and service proof together, then use an expired service token alone | `400 acting_context_conflict`, then `401 invalid_service_token` |
 | H10 | Enrollment | Claim a fresh ticket twice concurrently | Exactly one claim succeeds. No second credential is returned |
 | H11 | Admin UI | Open an unapproved trusted UI, then replace approved asset bytes | Opaque sandbox until explicit trust approval. Changed asset receives `409` until reapproved |
-| H12 | Admin UI with publishing | Start a deletion from plugin HTML, cancel, then confirm a fresh request once | No change before confirmation. Proof cannot be reused or transferred to another selection |
+| H12 | Admin UI | Start a deletion from plugin HTML, cancel, then confirm a fresh request once | No change before confirmation. Proof cannot be reused or transferred to another selection |
 | H13 | Host and plugin | Simulate a redirect on an authenticated outbound call | No follow-up request carries credentials to the redirect destination |
 | H14 | Host | Read a record using a labelled field with default masking and no reveal approval, then save the unchanged mask | Original protected value survives where field protection is enabled. Apply Plugin §§8.5–8.8 |
 | H15 | Hooks | Repeat the same delivered operation, then deliver a new operation with the same page | One effect for the retry pair. The new operation is processed independently |
@@ -298,12 +299,16 @@ even when the admin search screen is absent.
 | F06 | Credits | Repeat an identical metered charge with the same charge id and authorized payer | One debit. Reuse for a different charge returns `409 charge_id_conflict` |
 | F07 | State | Give two plugins the same state key | Each sees only its own value |
 | F08 | Live editing | Revoke page access while a browser session is connected | No further snapshots or changes for that session |
-| F09 | Credits | Charge 5 units with a charge id. Refund 2, repeat that refund, then refund 4 more under a new refund id | The 2 units go back once, to the wallet that paid. The last refund answers `409 refund_exceeds_charge` |
+| F09 | Credits | Charge 5 units at one credit each with a charge id. Refund 2, repeat that refund, then refund 4 more under a new refund id | The paying wallet receives 2 credits once. The retry returns `duplicate: true`. The last refund answers `409 refund_exceeds_charge` |
 | F10 | Credits and service actions | Fund the plugin wallet. With only `page-create`, try a positive fee on create, copy and a mixed free and paid batch. Repeat with verified user proof instead | Each service request returns `401 acting_token_required` with no creation or debit. User requests succeed and debit the applicable fees once |
 | F11 | Credits and service actions | Create and copy with `page-create` alone, first with no price and then with a zero price | Both configurations permit the authorized work without a debit |
 | F12 | Credits | Omit `charge_id`, then send a malformed id. Charge with a valid id, retry as the same user, then reuse it as a different authorized user. Refund with the original `charge_id` and a fresh `refund_id` | Both invalid requests return `400 invalid_charge_id`. One debit, the same result on retry, `409 charge_id_conflict` for the other user and one refund to the original wallet |
 | F13 | Credits | Mix valid entries with fractional `default` and `per` entries. Try setting a fractional price and zero `per` | Drop only invalid entries. Reject invalid settings without rounding or changing valid prices |
 | F14 | Credits | Send fractional and zero quantities for quotes, charges, refunds and usage with otherwise valid inputs | Only zero usage succeeds. All others return `400 invalid_quantity` without changing balances or usage |
+| F15 | Credits | Call `POST /credits/plugin-grant` with a valid amount. In separate requests omit `grant_id`, use an empty string, include a space or use 101 ASCII letters | Each returns `400 invalid_grant_id`. The wallet is unchanged |
+| F16 | Credits | Start at 10 credits. Race two identical adjustments of −7 with the same fresh `grant_id` and distinct signed request ids. Restart, add 2 under a new id, then retry the original adjustment | One debit. Both initial responses report `plugin_balance: 3`, one with `duplicate: false` and one with `duplicate: true`. The retry reports `duplicate: true` and `plugin_balance: 3`. The actual balance stays 5 |
+| F17 | Credits | Apply a positive adjustment. Reuse its `grant_id` with a changed amount, a changed note or, where supported, another valid currency, one change at a time. Then repeat the original request | Each change returns `409 grant_conflict`. The original retry returns the first result with `duplicate: true`. Only the initial adjustment affects any balance |
+| F18 | Credits | Apply the same positive adjustment with the same `grant_id` under two registrations in one tenant and, where supported, under the same registration id in another tenant. Retry each request | Each tenant and registration pair gets one independent credit with `duplicate: false`. Each retry returns its own original result with `duplicate: true` |
 
 ## 7. Interoperability
 

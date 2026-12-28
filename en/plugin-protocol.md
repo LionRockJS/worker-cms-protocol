@@ -4,7 +4,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Reference host:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Reference plugin SDK:** `@lionrockjs/worker-cms-plugin`
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -1858,9 +1858,22 @@ refunded, currency }`, where `refunded` is the number of credits.
 prices that this plugin declares, so a plugin that fills it only waives its own fees. It
 takes `{ amount, currency?, grant_id, note? }`, where `amount` is a non-zero integer and
 `grant_id` matches `^[A-Za-z0-9._:-]{1,100}$`. It answers `{ ok, duplicate, currency,
-amount, plugin_balance }`, or `409 grant_conflict`. When a negative amount exceeds the
-balance it answers `402 { "error": "insufficient_credits", "balance": 10, "required": 50
-}`. Errors (400): `invalid_amount`, `invalid_grant_id`, `unknown_currency`.
+amount, plugin_balance }`.
+
+- The plugin MUST supply a fresh `grant_id` for each new adjustment and reuse it
+  for retries. A missing or malformed id returns `400 invalid_grant_id` before
+  any balance change. Scope the id to the tenant and registration.
+- Commit the adjustment and its result atomically. The first success returns
+  `duplicate: false`. An identical retry returns the original result, including
+  the original `plugin_balance`, with `duplicate: true`. Apply the adjustment
+  only once, even for concurrent requests or after a restart.
+- Reusing a committed id with a different `amount`, `currency` or `note` returns
+  `409 grant_conflict` without changing the wallet. Check for a retry or conflict
+  before testing the current balance.
+
+If a new adjustment would make the balance negative, the host returns
+`402 { "error": "insufficient_credits", "balance": 10, "required": 50 }`.
+Errors (400): `invalid_amount`, `invalid_grant_id`, `unknown_currency`.
 
 **`POST /credits/usage`** takes `{ key, quantity, user_id? }` with the current
 total for a recurring cost, not a delta. `quantity` is 0 to 1,000,000,000. Without
@@ -2777,8 +2790,9 @@ malformed ids return `400 invalid_operation`. Apply these rules to both routes:
 - After a `5xx` or a timeout on a write, the outcome is **unknown**. The write may
   have been committed. A plugin MUST check before it repeats a write that is not
   idempotent.
-- Reads, `tags/ensure`, `taxonomies/ensure`, charges with the same `charge_id`
-  and refunds with the same `refund_id` are safe to repeat with unchanged input.
+- Reads, `tags/ensure`, `taxonomies/ensure`, charges with the same `charge_id`,
+  refunds with the same `refund_id` and plugin wallet adjustments with the
+  same `grant_id` are safe to repeat with unchanged input.
 - For ordinary page updates (§9.7), `If-Match` checks the page. It cannot confirm
   which request made a change. After an uncertain outcome,
   the plugin MUST read the affected records again and compare all intended

@@ -2,7 +2,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 A host can recognize a plugin without giving it permission to publish. A user can

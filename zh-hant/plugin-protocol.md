@@ -4,7 +4,7 @@
 
 **版本：** 1（草案）
 **草案修訂號：** 1（[變更記錄](changelog.md)）
-**狀態：** 待發表草案
+**狀態：** 草案修訂號 1 已定稿
 **原文：** [英文版](../en/plugin-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考主機：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **參考插件 SDK：** `@lionrockjs/worker-cms-plugin`
@@ -1317,7 +1317,13 @@ ETag: "p7-vB2"
 - 由於只能退回已收取的點數，因此不需要使用者。主機**必須**在收費後至少 30 天內接受退款。其後**可以**回應 `unknown_charge`。
 - 錯誤：400 `invalid_charge_id`、`invalid_refund_id`、`invalid_quantity`；404 `unknown_charge`；409 `refund_id_conflict`、`refund_exceeds_charge`，以及錢包已不存在時的 `wallet_unavailable`。
 
-**`POST /credits/plugin-grant`** 調整插件自己的錢包。該錢包只支付此插件所宣告的價格，因此插件為它充值，只是豁免自己的收費。它接收 `{ amount, currency?, grant_id, note? }`，其中 `amount` 是非零整數，而 `grant_id` 須符合 `^[A-Za-z0-9._:-]{1,100}$`。它回應 `{ ok, duplicate, currency, amount, plugin_balance }` 或 `409 grant_conflict`。如負數金額超出結餘，則回應 `402 { "error": "insufficient_credits", "balance": 10, "required": 50 }`。錯誤（400）：`invalid_amount`、`invalid_grant_id`、`unknown_currency`。
+**`POST /credits/plugin-grant`** 調整插件自己的錢包。該錢包只支付此插件所宣告的價格，因此插件為它充值，只是豁免自己的收費。它接收 `{ amount, currency?, grant_id, note? }`，其中 `amount` 是非零整數，而 `grant_id` 須符合 `^[A-Za-z0-9._:-]{1,100}$`。它回應 `{ ok, duplicate, currency, amount, plugin_balance }`。
+
+- 插件每次作新調整時都**必須**提供新的 `grant_id`，重試時沿用同一 id。缺少 id 或格式錯誤時，須在更改結餘前回應 `400 invalid_grant_id`。id 的範圍限於該租戶及註冊。
+- 以原子方式一併提交錢包調整及其結果。首次成功時回應 `duplicate: false`。重試完全相同的請求時，回傳首次的結果，包括原來的 `plugin_balance`，並回應 `duplicate: true`。即使同時收到多個請求或重新啟動後再收到請求，亦只調整一次。
+- 沿用已提交的調整所用的 id，但更改 `amount`、`currency` 或 `note` 時，回應 `409 grant_conflict`，不更改錢包。檢查目前結餘前，先判斷請求是否屬於重試或有衝突。
+
+如新的調整會令結餘低於零，主機回應 `402 { "error": "insufficient_credits", "balance": 10, "required": 50 }`。錯誤（400）：`invalid_amount`、`invalid_grant_id`、`unknown_currency`。
 
 **`POST /credits/usage`** 接收 `{ key, quantity, user_id? }`，數量為經常性費用目前的總數，而非增減量。`quantity` 為 0 至 1,000,000,000。沒有 `user_id` 時適用於行事使用者，而經證明的行事使用者不可為他人回報。它回應 `{ ok, currency, subscription }`。錯誤（400）：`key_required`、`invalid_quantity`、`unknown_credit_key`、`not_recurring`、`user_required`、`unknown_user`、`acting_user_conflict`。錯誤（401）：`acting_token_required`。
 
@@ -1868,7 +1874,7 @@ JSON 範本按次序列出各 section：
 
 - 除 `429` 外，**不得**原封不動地重試得到 `4xx` 回應的請求。
 - 寫入時如遇 `5xx` 或逾時，結果是**不明**的。寫入可能已經生效。插件在重複不具冪等性的寫入之前，**必須**先檢查。
-- 輸入不變時，可安全重複讀取、`tags/ensure`、`taxonomies/ensure`、沿用 `charge_id` 的收費及沿用 `refund_id` 的退款。
+- 輸入不變時，可安全重複讀取、`tags/ensure`、`taxonomies/ensure`、沿用 `charge_id` 的收費、沿用 `refund_id` 的退款及沿用 `grant_id` 的插件錢包調整。
 - 一般頁面更新（9.7）的 `If-Match` 用於檢查頁面，無法確認是哪個請求作出變更。結果不明時，插件**必須**先重新讀取受影響的記錄並核對所有擬作變更，才可寫入。已套用的變更不得重做。如有同時進行的修改或結果不明而無法安全核對，須停止並交由人員審查。切勿盲目重播整個批次。對等端 PATCH 使用第 10.8 節的回執。
 - 重複 `PUT /state/:key` 前先核對期間有否其他寫入。重複刪除頁面前先核對所選記錄。下層頁面的選取條件可能配對到新記錄。
 - 不可盲目重複的有：沒有為每個頁面提供 `uuid` 的 `POST /pages` 及 `POST /pages/batch`、`POST /pages/duplicate`，以及 `POST /sequences/:key/next`。提供 `uuid` 時，如首次呼叫已建立頁面，重複呼叫會回應 `uuid_conflict`。在只認識 id 的主機上（9.12），`id` 及 `id_conflict` 亦然。

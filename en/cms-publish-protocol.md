@@ -2,7 +2,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 

@@ -8,3 +8,5 @@ revision changed for implementers. It is informative.
 
 Initial draft of version 1. It covers the core data model, publishing, optional features,
 plugins and replication, security and privacy, and the conformance tests for each role.
+
+Credit checks F15–F18 cover idempotent plugin wallet adjustments under Plugin §10.6.

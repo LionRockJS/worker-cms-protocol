@@ -2,7 +2,7 @@
 
 **Version:** 1 (draft)
 **Draft revision:** 1 ([changes](changelog.md))
-**Status:** Draft for publication
+**Status:** Draft revision 1 finalized
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
@@ -658,8 +658,8 @@ decide who sees what:
 - A new user without a stated role MUST be a `viewer`.
 - The permissions of the other three roles are defaults that an admin MAY change.
 - A user MUST NOT grant a permission they do not hold, including through a role or import.
-- A user MUST NOT remove a user who holds a permission that they do not hold, nor change
-  the roles, email address or sign-in of that user.
+- If user B holds any permission that user A lacks, A MUST NOT remove B or change
+  B's roles, email address or sign-in method.
 - A CMS MAY let admins define more roles.
 
 ### 11.3 Permissions
@@ -1022,7 +1022,7 @@ gives to an item without one is left out of `result`:
 - [ ] Accepts and keeps content under the language `mis` (10)
 - [ ] Has the roles `admin`, `editor`, `moderator` and `viewer` (11.2)
 - [ ] Always has at least one admin (11.2)
-- [ ] Protects users from someone with fewer permissions (11.2)
+- [ ] Blocks account removal and changes if the actor lacks any permission the other user holds (11.2)
 - [ ] Ignores plugin permissions named like its own (11.3)
 - [ ] Keeps page access out of the lect and applies it everywhere, if it has it (11.4)
 - [ ] Stores each page and its tags atomically, including its version when history is enabled (12.1, 12.2)

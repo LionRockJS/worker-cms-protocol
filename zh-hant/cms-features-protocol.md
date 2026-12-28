@@ -4,7 +4,7 @@
 
 **版本：** 1（草案）
 **草案修訂號：** 1（[變更記錄](changelog.md)）
-**狀態：** 待發表草案
+**狀態：** 草案修訂號 1 已定稿
 **原文：** [英文版](../en/cms-features-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 插件協定](plugin-protocol.md)、[CMS 安全協定](cms-security-protocol.md)、[CMS 符合性協定](cms-conformance-protocol.md)
@@ -548,6 +548,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
       "lect": {
         "_type": "event", "_pointers": { "venue": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11" }, "date": "2026-05-01",
         "title": { "en": "Spring charity gala", "fr": "Bal de printemps" },
+        "summary": { "en": "A full day of workshops on community events and volunteer training" },
         "speakers": [{ "_weight": 0, "name": { "en": "Ada Lovelace" } }, { "_weight": 1, "name": { "en": "Grace Hopper" } }],
         "days": [
           { "_weight": 0, "talks": [{ "_weight": 0, "title": { "en": "Opening" } }] },
@@ -576,7 +577,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
     { "case": "Quotation marks, a path without a language", "operator": "AND", "criteria": [{ "term": "\"yes\"", "path": "motto" }], "result": ["autumn-fair"] },
     { "case": "A backslash with the full path", "operator": "AND", "criteria": [{ "term": "c:\\fun", "path": "motto.en" }], "result": ["autumn-fair"] },
     { "case": "Not the form in JSON", "operator": "AND", "criteria": [{ "term": "\"en\"" }], "result": [] },
-    { "case": "A long term", "operator": "AND", "criteria": [{ "term": "ada lovelace grace hopper opening panel closing remarks" }], "result": ["spring-gala"] },
+    { "case": "A long term", "operator": "AND", "criteria": [{ "term": "a full day of workshops on community events and volunteer training" }], "result": ["spring-gala"] },
     { "case": "A pointer", "operator": "AND", "criteria": [{ "term": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11", "path": "_pointers.venue" }], "result": ["spring-gala"] },
     { "case": "A number", "operator": "AND", "criteria": [{ "term": "120", "path": "seats" }], "result": ["autumn-fair"] },
     { "case": "All tags of one criterion", "operator": "AND", "criteria": [{ "tags": [4, 9] }], "result": ["spring-gala"] },

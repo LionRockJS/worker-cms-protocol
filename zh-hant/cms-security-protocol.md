@@ -2,7 +2,7 @@
 
 **版本：** 1（草案）
 **草案修訂號：** 1（[變更記錄](changelog.md)）
-**狀態：** 待發表草案
+**狀態：** 草案修訂號 1 已定稿
 **原文：** [英文版](../en/cms-security-protocol.md)。如兩個版本有歧異，以英文版為準。
 **相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 功能協定](cms-features-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 插件協定](plugin-protocol.md)、[CMS 符合性協定](cms-conformance-protocol.md)
 
