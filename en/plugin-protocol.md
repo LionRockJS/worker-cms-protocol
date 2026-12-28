@@ -382,6 +382,10 @@ claim follows §7.3. A route that takes a user or a service grant answers
 the user's own permission ([Security §4](cms-security-protocol.md#4-acting-for-a-user)), except
 for a lookup (8.7).
 
+Without a user, no route reads, finds or changes a page with limited access. The page counts
+as not found, even where the table says that no user is needed (core protocol,
+[11.4](cms-core-protocol.md#114-page-access)).
+
 | Route under `/__cms` | Scope or approval | User or service grant |
 | --- | --- | --- |
 | `GET /protocol`, `/content-meta`, `/limits` | None | Not needed |
@@ -2233,7 +2237,8 @@ cannot remotely guarantee deletion of a copy already received by B.
 - Hooks are notifications. Delivery is asynchronous, best effort and unordered, except that
   `purge` is repeated, see below. A failure MUST NOT undo the change.
 - The payload carries no content. A plugin that needs the page reads it with
-  `GET /pages/:id`, which applies its approved scope.
+  `GET /pages/:id`, which applies its approved scope. For a page with limited access that
+  call needs a user (core protocol, [11.4](cms-core-protocol.md#114-page-access)).
 - A host MUST withhold access-restricted pages from plugins whose approved scope
   does not cover their type.
 - Plugins MUST be idempotent on `x-cms-operation-id`, SHOULD answer any `2xx`
@@ -2317,8 +2322,8 @@ does not confirm removal. Verify absence from the separate catalogue.
   `tagCatalogue` holds the *tags* themselves.
 - A target MUST find and link pages and tags by `uuid`.
 - Hosts MUST omit editing metadata under Publish §4. Targets reading older
-  snapshots MUST ignore all such metadata, including `creator`, `editors`,
-  draft `revision`, `_modifier` and `_updated_at`.
+  snapshots MUST ignore all such metadata, including draft `revision`,
+  `_modifier` and `_updated_at`.
   Plugins MUST NOT republish those fields or columns they do not recognize.
 - The host MUST apply the effective rules in §5.7 and all restrictions in
   [Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect) before sending,
@@ -2709,7 +2714,7 @@ Request body for `/__plugin/edit`:
     id: number | "", uuid: string,  // both empty for a new page
     name: string, slug: string, pageType: string,
     weight: number, start: string | null, end: string | null,
-    timezone: string | null, editors: string | null,
+    timezone: string | null,
     lect: string                  // JSON-encoded
   },
   versions: { id: number, created_at: string, action: string }[],
@@ -2728,11 +2733,9 @@ The form posts to `action` on the host. The host saves it. The plugin does not
 write the page itself.
 
 **Page fields:** `name`, `slug`, `weight`, `start`, `end`, `timezone`,
-`page_type`, `parent_id`, `editors`, `tag_ids` (repeated), `language`, `return_to`.
+`page_type`, `parent_id`, `tag_ids` (repeated), `language`, `return_to`.
 `action` selects an operation and is empty for a plain save, or `publish`.
 Apply the same checks and confirmation as 13.7 to a publish from this form.
-`editors` holds user ids separated by commas. It is only a label and grants no access. The
-limits of a page are in the core protocol, [11.4](cms-core-protocol.md#114-page-access).
 
 **Content fields:**
 
@@ -3218,6 +3221,8 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
   as `first_name`.
 - `batch-weight` (13.7) accepts 5000 updates. The delete action always returns to the
   admin home. It signs its notices for the user they were written for.
+- Its page forms (14) also carry `editors`, an older label that is not part of this
+  protocol. On a page without its own access policy, a save that leaves it out clears the label.
 - Its stylesheet is built with Tailwind and holds only the classes its own screens use.
 - Presence entries (13.9) end after 10 minutes without renewal. Long text is merged
   with Yjs, through the messages `text-sync` and `text-update`.

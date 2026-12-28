@@ -181,7 +181,8 @@ rules. Every applicable check must allow the action.
 | Change tags or taxonomies | `tag:write` or `taxonomy:write` respectively |
 | Read the audit log | `audit:read` and access to the named page |
 
-Equivalent local permissions are allowed under Core §11.3. For requests that
+Equivalent local permissions are allowed under Core §11.3. On a single page, page access can
+stand in for `content:read` or `content:write` (Core §11.4). For requests that
 combine actions, check all of them. Check each item of a batch before changing
 it. Preserve the route's existing transaction and per-item error rules.
 
@@ -220,7 +221,8 @@ host without service actions accepts only user proof for them, so a plugin with 
 form cannot create pages there. The table leaves other routes under their existing rules,
 including the import of submissions, lookup and state. [Plugin
 §4.8](plugin-protocol.md#48-what-each-route-needs) lists what each route needs. A service
-grant alone cannot authorize disclosure, a user charge or a change to host approvals.
+grant alone cannot authorize disclosure, a user charge or a change to host approvals. It
+does not reach pages with limited access (Core §11.4).
 `usage-report` only updates the amount of a subscription that a user has started (Plugin
 §10.6). For a protected scheduled read, also require the separate job, destination, type
 and class decisions in Plugin §8.8. A peer PATCH returning a synchronized copy requires

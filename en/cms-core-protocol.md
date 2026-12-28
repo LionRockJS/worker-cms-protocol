@@ -715,6 +715,13 @@ A CMS MAY limit a single page to certain people. If it does:
 - It MUST survive trash and restore.
 - It MUST NOT be sent to publish targets.
 - An `admin` keeps access to every page.
+- A plugin call without a verified user MUST NOT read, find, count, change, publish or
+  delete a limited page, even with a service grant. The page then counts as not found. A
+  call for a user needs that user's access to the page as well as the checks in
+  [Security §4](cms-security-protocol.md#4-acting-for-a-user).
+- Page access MAY also let a user read or edit that one page without `content:read` or
+  `content:write`. It MUST NOT replace any other permission. Publishing, deleting and
+  seeing masked values still need their own.
 
 Which events about a limited page reach a plugin is in the plugin protocol,
 [section 11](plugin-protocol.md#11-lifecycle-hooks).
@@ -1065,6 +1072,8 @@ gives to an item without one is left out of `result`:
     `page_edit_grants`. The older columns `creator` and `editors` of `pages` do not grant access.
     `creator` is the owner while a page has no policy, and `editors` suggests named editors when
     page access is turned on.
+  - Through the host API it shows such pages only to people with sub-accounts. For anyone else
+    a page with a policy counts as not found, even with a user token.
 - It has more permissions than 11.3 lists, for features such as credits, audit and
   regulated data. They are in `src/types.ts`.
 - A page under a record hold cannot be purged.

@@ -94,7 +94,7 @@
 
 - 頁面及標籤以 `uuid` 識別，見核心協定[第 4.4 節](cms-core-protocol.md#44-id-與-uuid)。`tags` 的每一項有連結的 `uuid`，並在 `tag_uuid` 載有標籤的 `uuid`。
 - 指標**必須**載有 uuid。如插件在草稿中留下 id，見插件協定[第 9.12 節](plugin-protocol.md#912-id-與-uuid)，CMS **必須**改為傳送該頁面的 `uuid`；如沒有頁面具有該 id，則傳送空字串。
-- 每次傳送前須略去頁面存取限制、版本歷史、草稿的 `revision`、`creator`、`editors` 及其他編輯中繼資料。須移除頁面及標籤 lect 各層的 `_modifier` 及 `_updated_at`，包括區塊及可重複欄位。單獨傳送標籤時亦然。任何欄位規則或批准均不得恢復這些值。插件協定第 12 節的傳送修訂號標頭與草稿修訂號分開處理。
+- 每次傳送前須略去頁面存取限制、頁面的擁有者及編輯者、版本歷史、草稿的 `revision` 及其他編輯中繼資料。須移除頁面及標籤 lect 各層的 `_modifier` 及 `_updated_at`，包括區塊及可重複欄位。單獨傳送標籤時亦然。任何欄位規則或批准均不得恢復這些值。插件協定第 12 節的傳送修訂號標頭與草稿修訂號分開處理。
 - 同一次發佈的所有目標**必須**得到相同的快照，插件協定[第 12.1 節](plugin-protocol.md#121-目標接收甚麼)對個別插件隱藏的部分除外。
 
 ### 4.1 縮減 lect
@@ -224,7 +224,6 @@ CMS **可以**自行重複失敗的操作。在此之前：
 | `lect` | 文字或 null | 已縮減的 lect，以 JSON 編碼 |
 | `parent_id` | 64 位元整數或 null | 上層頁面在此資料表中的 `id`，見第 8.2 節 |
 | `parent_uuid` | 文字或 null | 上層頁面的 `uuid`，即使它不在發佈庫內 |
-| `creator`、`editors` | 整數、文字或 null | 舊有欄位。它們不授予存取權，亦不記錄頁面的存取限制（核心協定[第 11.4 節](cms-core-protocol.md#114-頁面存取)）。發佈方在新增及取代時均**必須**寫入 null |
 
 `page_tags`：
 
@@ -563,12 +562,12 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
     "pages": [{
       "id": 31, "uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "name": "Season 2026", "slug": "season-2026",
       "weight": 5, "start": null, "end": null, "timezone": null, "page_type": "season",
-      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null, "creator": null, "editors": null
+      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null
     }, {
       "id": 57, "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
       "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong", "page_type": "event",
       "lect": "{\"_type\":\"event\",\"_pointers\":{\"venue\":\"5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\"},\"title\":{\"en\":\"Gala\"}}",
-      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
+      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25"
     }],
     "page_tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "page_id": 57, "tag_id": 8, "weight": 1 }],
     "tags": [{
@@ -669,6 +668,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 - `PUBLISH_TARGETS` 選擇發佈庫：`d1` 是資料庫，`r2` 是檔案。資料庫為 Cloudflare D1，即 SQLite。
 - 使用 `keep` 時，它亦會留下 `_draft` 鍵。
 - 它在 `pages` 及 `tags` 加入 `last_operation_id` 欄，並把相同的 id 加入頁面檔案的 metadata，以查明操作是否已送達。
+- 其 `pages` 資料表另有較舊的 `creator` 及 `editors` 欄。兩者不屬本協定，值一律留為 null。
 - 它每次執行最多匯入 8 項提交內容，並每天一次從第一列重新開始。這些項目以版本動作 `ingest-submission` 標記。使用者手動從發佈庫取回的頁面會標記為 `pull-published`，並以同樣方式處理。
 
 它尚未遵從以下各點：

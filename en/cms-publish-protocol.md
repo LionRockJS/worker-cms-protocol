@@ -110,8 +110,8 @@ moment. The JSON form and its fields are in the plugin protocol,
 - Pointers MUST hold uuids. When a plugin left an id in the draft, see the plugin protocol,
   [9.12](plugin-protocol.md#912-ids-and-uuids), the CMS MUST send the page's `uuid`
   instead, or an empty string when no page has that id.
-- Before any delivery, omit page access limits, version history, draft
-  `revision`, `creator`, `editors` and other editing metadata. Remove `_modifier`
+- Before any delivery, omit page access limits, the owner and editors of the page,
+  version history, draft `revision` and other editing metadata. Remove `_modifier`
   and `_updated_at` at every depth in page and tag lects, including blocks and
   repeatables. This also applies to separate tag deliveries. No field rule or
   approval can restore these values. Keep the delivery revision header in
@@ -343,7 +343,6 @@ several CMSs is in 8.3.
 | `lect` | text or null | The reduced lect, encoded as JSON |
 | `parent_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
 | `parent_uuid` | text or null | `uuid` of the parent page, also when it is not in the store |
-| `creator`, `editors` | integer, text, or null | Legacy columns. They grant no access and do not hold the limits of a page (core protocol, [11.4](cms-core-protocol.md#114-page-access)). Publishers MUST write null on insert and replacement |
 
 `page_tags`:
 
@@ -827,12 +826,12 @@ of links:
     "pages": [{
       "id": 31, "uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "name": "Season 2026", "slug": "season-2026",
       "weight": 5, "start": null, "end": null, "timezone": null, "page_type": "season",
-      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null, "creator": null, "editors": null
+      "lect": "{\"_type\":\"season\"}", "parent_id": null, "parent_uuid": null
     }, {
       "id": 57, "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
       "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong", "page_type": "event",
       "lect": "{\"_type\":\"event\",\"_pointers\":{\"venue\":\"5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\"},\"title\":{\"en\":\"Gala\"}}",
-      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25", "creator": null, "editors": null
+      "parent_id": 31, "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25"
     }],
     "page_tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "page_id": 57, "tag_id": 8, "weight": 1 }],
     "tags": [{
@@ -941,6 +940,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 - With `keep` it also leaves the key `_draft`.
 - It adds the column `last_operation_id` to `pages` and `tags`, and the same id to the
   metadata of a page file, to find out whether an operation arrived.
+- Its `pages` table also has the older columns `creator` and `editors`, which are not part of
+  this protocol. It leaves them null.
 - It imports up to 8 submissions per run and starts again from the first row once a day.
   The version action `ingest-submission` marks them. A page that a user pulls from the
   store by hand is marked `pull-published` and treated the same way.

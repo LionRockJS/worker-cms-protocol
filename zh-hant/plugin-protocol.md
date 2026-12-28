@@ -305,6 +305,8 @@
 
 下表每條路由均需要有效的簽署（4.7）。未經簽署的登記領取請求按第 7.3 節處理。需要使用者或服務授權的路由，在兩者皆無時回應 `401 acting_token_required`。收到使用者 token 時，除查找（8.7）外，主機亦會檢查使用者本身的權限（[安全協定第 4 節](cms-security-protocol.md#4-代使用者操作)）。
 
+沒有使用者時，任何路由均不會讀取、尋找或更改受限頁面。該頁面視為找不到，即使下表列明不需要使用者亦然（核心協定[第 11.4 節](cms-core-protocol.md#114-頁面存取)）。
+
 | `/__cms` 下的路由 | 範圍或批准 | 使用者或服務授權 |
 | --- | --- | --- |
 | `GET /protocol`、`/content-meta`、`/limits` | 無 | 不需要 |
@@ -1502,7 +1504,7 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
 - `pages` 載有最多 100 個條目。`page` 永遠是當中的第一個。如有 `pages`，插件**必須**處理它。
 - 背景工作的 `user` 為 null。
 - Hook 是通知。傳送是非同步的，會盡力而為，但不保證次序，而 `purge` 則會重複傳送，見下文。失敗**不得**撤銷有關變更。
-- 通知不載有內容。需要該頁面的插件以 `GET /pages/:id` 讀取，這會套用其已批准的範圍。
+- 通知不載有內容。需要該頁面的插件以 `GET /pages/:id` 讀取，這會套用其已批准的範圍。如屬受限頁面，該呼叫須有使用者（核心協定[第 11.4 節](cms-core-protocol.md#114-頁面存取)）。
 - 如插件的已批准範圍不涵蓋受存取限制頁面的類型，主機**必須**不向它提供該等頁面。
 - 插件**必須**按 `x-cms-operation-id` 保持冪等，**建議**盡快回應任何 `2xx`，並**建議**把較慢的工作放入佇列。
 - 在 hook 中寫入主機可能觸發另一個 hook。插件**必須**防止循環。
@@ -1555,7 +1557,7 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
 - **此處的 `page.lect` 是以 JSON 編碼的文字或 null**，與主機 API 不同，後者是物件。標籤中的 `lect` 亦然。
 - `tags` 是頁面的「連結」。其 `uuid` 識別該連結，`tag_uuid` 則識別標籤。`tagCatalogue` 載有「標籤」本身。
 - 目標**必須**以 `uuid` 尋找及連結頁面與標籤。
-- 主機**必須**按發佈協定第 4 節略去編輯中繼資料。目標讀取舊快照時**必須**忽略所有這類資料，包括 `creator`、`editors`、草稿的 `revision`、`_modifier` 及 `_updated_at`。插件**不得**重新發佈這些欄位或不認識的欄。
+- 主機**必須**按發佈協定第 4 節略去編輯中繼資料。目標讀取舊快照時**必須**忽略所有這類資料，包括草稿的 `revision`、`_modifier` 及 `_updated_at`。插件**不得**重新發佈這些欄位或不認識的欄。
 - 主機傳送前**必須**套用第 5.7 節的有效規則及[發佈協定第 4.1 節](cms-publish-protocol.md#41-縮減-lect)的所有限制，取消註冊後亦然。
 - 操作**必須**具冪等性。相同的 `x-cms-operation-id` 表示同一操作。`publish/page` 按 `uuid` 新增或更新，而移除未知的 `uuid` 亦視為成功。
 - 另行儲存標籤的目標**建議**實作 `publish/tags`。否則改名後的標籤會一直過時，直至其頁面再次發佈。
@@ -1803,7 +1805,7 @@ JSON 範本按次序列出各 section：
     id: number | "", uuid: string,  // both empty for a new page
     name: string, slug: string, pageType: string,
     weight: number, start: string | null, end: string | null,
-    timezone: string | null, editors: string | null,
+    timezone: string | null,
     lect: string                  // JSON-encoded
   },
   versions: { id: number, created_at: string, action: string }[],
@@ -1817,7 +1819,7 @@ JSON 範本按次序列出各 section：
 
 表單提交至主機上的 `action`。由主機儲存它。插件不會自行寫入該頁面。
 
-**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`parent_id`、`editors`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。`editors` 存放以逗號分隔的使用者 id，只作標籤用途，不授予存取權。頁面的存取限制見核心協定[第 11.4 節](cms-core-protocol.md#114-頁面存取)。
+**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`parent_id`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。
 
 **內容欄位**：
 
@@ -2185,6 +2187,7 @@ export default {
 - 發佈批准位於 Plugins 之下，在該插件的頁面類型畫面。
 - 在遮蔽聯絡資料之處，它亦遮蔽儲存在旁邊的姓名，例如 `first_name`。
 - `batch-weight`（13.7）接受 5000 項更新。刪除動作一律返回後台首頁。它為通知簽署，只供該通知所屬的使用者觀看。
+- 其頁面表單（14）另有 `editors`，這是較舊的標籤，不屬本協定。如頁面沒有自己的存取政策，儲存時略去它便會清除該標籤。
 - 其樣式表以 Tailwind 建立，只包含其自身畫面所用的 class。
 - 在線狀態條目（13.9）如 10 分鐘沒有續期便會終止。長文字以 Yjs 經 `text-sync` 及 `text-update` 訊息合併。
 - 它亦接受列於 `assets`、位於 `/assets/sections/` 之下的已編譯 section 範本。可移植的插件應提供 Liquid section。
