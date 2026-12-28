@@ -3,7 +3,7 @@
 **Version:** 1 (draft)
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
-**Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md)
+**Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 This document specifies how a content management system (CMS) makes pages public,
 the store that holds the published copies, and how public sites read that store
@@ -71,9 +71,13 @@ This document does not cover:
 
 ## 3. Conformance
 
+Each participant MUST follow the [CMS Security Protocol](cms-security-protocol.md)
+for its role and enabled features. Use the [CMS Conformance Protocol](cms-conformance-protocol.md)
+to test and report the parts implemented. Optional modules remain optional.
+
 | Role | Follows | OPTIONAL parts |
 | --- | --- | --- |
-| CMS | 4 to 7, and 8 or 9 | The other store form, several CMSs (8.3), submissions (11), encrypted values (12) |
+| CMS | 4 to 7, and 8 or 9 | The other store form, several CMSs (8.3–8.4), submissions (11), encrypted values (12) |
 | Site that reads | 8 or 9, and 10 | Encrypted values (12) |
 | Site that writes | 8 and 11 | |
 
@@ -110,36 +114,78 @@ moment. The JSON form and its fields are in the plugin protocol,
 
 A CMS MUST reduce the lect before it leaves for any target, in this order:
 
-1. **Field rule.** Apply the `publishLect` rule of the page type, if it has one.
+1. **Field rule.** Apply every applicable `publishLect` rule, including retained
+   restrictions. Keep only fields permitted by every rule.
    `keep` leaves only the named top-level keys, and `drop` removes the named ones.
    The name `link` also covers `link__url` and every other key that starts with `link__`.
-   When both are given, `keep` wins. With `keep`, `_type` and `_pointers` stay as
+   When both are given in one rule, `keep` wins. With `keep`, `_type` and `_pointers` stay as
    well. No other key does, so `_blocks` MUST be named to be published.
-2. **Privacy labels.** Remove each field that `sensitiveFields` labels, unless its
-   type publishes encrypted values and the class is `pii`. Then its value stays
-   encrypted (section 12). An `spi` or `phi` field is removed in every case, and
-   a readable value of a labelled field MUST NOT be sent.
+2. **Privacy labels.** Remove each field the effective `sensitiveFields` policy
+   labels, unless the type publishes encrypted values and the only applicable
+   class is `pii`. Then the value stays encrypted (section 12). Always remove
+   `spi` and `phi`. A readable value of a labelled field MUST NOT be sent.
 
-The second step comes last so that no field rule can bring a private field back. A
-type without rule or labels is sent whole.
+The second step comes last so that no field rule can bring a private field back.
+Apply [Plugin §5.7](plugin-protocol.md#57-content-types) and the following
+limits to every target. A type may send its whole lect only if the CMS knows
+that no rule, label or retained publication restriction limits it. If policy
+is unknown, refuse the page under §5.1.
 
-The rules come from the plugin that owns the type, see the plugin protocol,
-[5.7](plugin-protocol.md#57-content-types), or from the CMS itself. That section also
-says what applies while the plugin is away.
+**Changes to the published fields.** Removing a plugin, clearing a label or
+changing a field rule MUST NOT by itself expand what leaves the CMS. Preserve
+the previous publication limits separately from editable privacy labels.
+Until a separate decision, apply both the previous limits and the current
+rules. Omit a field if its previous protection cannot be reproduced safely.
+Keep exclusions for future fields too, for example when an allowlist is removed.
+
+- To expand publication, an administrator with `content:publish` MUST review
+  and confirm the exact tenant, type, policy revision, fields, representation
+  and destinations under [Security §6](cms-security-protocol.md#6-admin-actions).
+  Show what would become visible. Reject stale approvals. A decision for one
+  destination MUST NOT widen another. If destinations differ, use the common
+  permitted subset for the shared snapshot under §4.
+- Approval changes the permitted scope only. It MUST NOT trigger delivery,
+  override current labels or bypass §5. Check the limits on manual, automatic,
+  queued and retry paths. Cancel stale deliveries under §5.3.
+- When tighter rules affect live copies, the CMS MUST promptly replace them
+  with an authorized, reduced snapshot or withdraw them under §6. Invalidate
+  affected caches and track unconfirmed cleanup until complete.
+
+For example, after an administrator clears the retained `guest.email` label,
+the next publish still omits an email previously stripped. Releasing that
+field requires a separate decision and an authorized publication.
 
 A page's `name` and `slug` are not reduced. They are public, so personal data does
 not belong in them.
 
 ## 5. Publishing
 
-Publishing is always a decision of a user who may do it, or of a plugin with
-approval. A save MUST NOT publish, except for a type listed in a plugin's
-`autoPublishTypes` when the page is already published.
+Publishing requires a permitted user or an authorized service. A plugin call
+also needs write scope and `publish:trigger`. Saving a draft MUST NOT publish it
+for the first time. An already live page MAY be republished on save only if
+all of the following hold:
+
+- Its owner declares the type in `autoPublishTypes` and an admin separately
+  approved that type for automatic publication (Plugin §6.3).
+- The user may publish the page, or the service has `page-publish` for it.
+- For a plugin call the calling plugin also has the publishing rights above.
+
+Otherwise a permitted ordinary save changes only the draft. Explicit attempts
+to publish without authority MUST be refused.
+
+A [peer replication](plugin-protocol.md#108-cms-peer-replication) write MUST
+save only a draft, even when the type has automatic republication enabled.
+B MUST keep replicas private. Publication or onward delivery of replica
+content requires separate source authorization and local approval. Apply
+§§4–6 in full to any subsequent publication. Replication grants never relax
+the filtering of PII, SPI or PHI, or permit delivery of publish keys to a plugin.
 
 ### 5.1 What cannot be published
 
 A CMS MUST refuse the whole page, and send nothing to any target, when:
 
+- its window is invalid under [Core §4.2](cms-core-protocol.md#42-publication-window),
+  in which case the reason is `invalid_publication_window`, or
 - its page type is a submission type (11), because the original is already in the store;
 - the rules of its page type are not known (4.1); or
 - its type or one of its tags is classified as health data, if the CMS has such a
@@ -167,19 +213,24 @@ announce `publish`.
 ### 5.3 Trying again
 
 A target can store the page and still fail to answer. Every operation MUST therefore
-be safe to repeat, and a CMS SHOULD give each one an id that it keeps on a repeat.
+be safe to repeat. A CMS MUST give each operation an id that it keeps on a
+repeat. A plugin target also checks the page revision in [Plugin §12](plugin-protocol.md#12-publish-targets).
+For other stores the CMS MUST serialize writes or enforce equivalent ordering.
 
 A CMS MAY repeat a failed operation by itself. Before it does:
 
-- It MUST check everything in 5.1 again, and that the user may still publish.
+- It MUST check everything in 5.1 again, including current user or service
+  authority and target approval. If the approved content or policy changed,
+  cancel the old publish and require a fresh authorized operation.
 - It MUST NOT overwrite the result of a later operation on the same page.
-- If the draft was saved since, it SHOULD leave the page to the user. The draft can
-  hold unfinished text that nobody decided to publish.
+- It MUST NOT substitute a newer draft in a retry. A withdrawal is cleanup
+  under section 6 and does not need a fresh grant to publish.
 
 ## 6. Withdrawing
 
-Withdrawing removes the copy with its links and keys from every target. It takes only
-the `uuid`.
+Withdrawing removes the copy with its links and keys from every target. The
+page is identified by `uuid`. A plugin delivery also has operation and revision
+headers (Plugin §12).
 
 - It MUST be sent to every target, also to one that may no longer receive the page
   type.
@@ -191,7 +242,15 @@ the `uuid`.
   [12.7](cms-core-protocol.md#127-events).
 - Files that the page shows stay where they are.
 
-Moving a page to trash withdraws it, see the core protocol,
+For each target keep a durable record of the latest intended state and the
+outstanding operation. Report `pending` while confirmation is missing and
+`complete` only after every required removal is confirmed. The CMS MUST retry
+transient failures with backoff. For a permanent refusal, alert an administrator
+and resume after correction. Never send new content to regain removal access.
+An authorized later publication after restoration supersedes an older withdrawal
+for that destination only. Never retry a superseded operation.
+
+Moving a page to trash withdraws it on all deletion routes, see the core protocol,
 [12.4](cms-core-protocol.md#124-trash). A withdrawal can fail, so a page in trash can
 still have a copy. A CMS MUST NOT purge such a page and forget about it: it has to keep
 the `uuid` and repeat the withdrawal until it succeeds.
@@ -295,6 +354,9 @@ several CMSs is in 8.3.
 
 ### 8.3 Several CMSs
 
+Apply the administrative boundary in [§8.4](#84-administrative-control-and-replication)
+before granting access to another CMS's working database.
+
 *OPTIONAL.* A CMS can publish into several databases. Each of them is one of these:
 
 - a **leaf**, which sites use; or
@@ -328,6 +390,28 @@ This is why both share one table: there is no second table to keep in step.
   them alone, except that it imports the submissions among them (11.3).
 - A submission goes up from its leaf to every CMS above it. It never goes to another
   branch.
+
+### 8.4 Administrative control and replication
+
+The shared working database in §8.3 is permitted only when one administrative
+authority controls both CMSs, their storage permissions and their operators.
+A MUST NOT have direct access to an independently administered B's working
+database. For such a deployment use an approved plugin target for filtered
+snapshots, or [Plugin §10.8](plugin-protocol.md#108-cms-peer-replication)
+for private editable copies. An installation MAY support either or both.
+Keep their credentials, approvals, copies and revision counters separate.
+
+| Event | Published snapshot | Private replica |
+| --- | --- | --- |
+| A saves a draft | Apply §5 | Notify B. B reads the authorized record |
+| B saves a local edit | No upstream write under this protocol | B pushes a conditional PATCH to A |
+| A withdraws publication | Remove the snapshot under §6 | Recheck access. Withdrawal alone does not delete a draft |
+| A trashes the source | Withdraw all published copies | Stop writes and invalidate the replica |
+| A revokes replication | No change to independent publication rights | Stop sync and apply the retention decision |
+
+A publish hook or `publish/remove` is never proof of current draft access.
+A submission under §11 is a separate new record. Replicas MUST NOT use the
+submission path to update an existing record.
 
 ## 9. Published files
 
@@ -365,7 +449,7 @@ only one kind of site shows behind a signed link, such as the guests of an event
   the next plugin brings a new one.
 - A site MUST check the window of a page on each read, see the core protocol,
   [4.2](cms-core-protocol.md#42-publication-window). A page that is `scheduled` or
-  `ended` MUST look the same as one that does not exist.
+  `ended`, or has an invalid window, MUST look the same as one that does not exist.
 - A site MUST NOT show `creator`, `editors` or the lect keys `_modifier` and
   `_updated_at`.
 
@@ -396,9 +480,11 @@ only one kind of site shows behind a signed link, such as the guests of an event
 
 ### 10.4 Caching
 
-Nothing tells a site that a page was withdrawn, and a window can end at any minute. A
-site SHOULD therefore keep pages in caches for minutes at most, unless something clears
-the cache on a `publish` and `unpublish` event.
+A cache hit MUST respect the same visibility checks as a fresh read. A cached
+decision MUST expire no later than the next window boundary. Invalidate on
+confirmed withdrawal or revalidate before serving. Where a site receives no
+reliable invalidation, it MUST check the current store for withdrawal before
+serving a cached page. Apply this to lists, search and feeds too.
 
 ## 11. Submissions
 
@@ -480,10 +566,11 @@ each one whose `uuid` the CMS does not know:
   copy whose page is gone, a submission whose type is missing from the list, or a draft of
   another CMS (8.3). The CMS MUST NOT withdraw it unless it knows that it published it. In
   a leaf it SHOULD show the types of these rows to an administrator.
-- The row stays in the store as it was written. The one exception is a type with
-  privacy labels: once the draft is stored, the CMS MUST replace the row's lect with
-  the reduced one (4.1). Until then the store holds what the visitor sent. This does not
-  apply to a draft of another CMS (8.3).
+- The row stays in the store as written unless the type has privacy labels
+  or retained publication restrictions. In either case, once the draft is
+  stored, the CMS MUST replace the row's lect with the reduced one (4.1).
+  Until then the store holds what the visitor sent. This does not apply to a
+  draft of another CMS (8.3).
 
 ### 11.4 Afterwards
 
@@ -545,7 +632,9 @@ those sites share as a secret: HKDF with SHA-256, an empty salt, the info text
 
 ## 13. Versioning and extension
 
-This is version 1.
+This is version 1. Deployments using an earlier draft MUST review shared
+working database access against §8.4 and remove cross-operator access before
+using §8.3. Snapshot formats remain unchanged. Replication is optional.
 
 - New optional columns, tables and file fields MAY be added within a version. Sites
   MUST ignore what they do not know.
@@ -621,7 +710,8 @@ Reducing the lect (4.1):
 ]
 ```
 
-Window (10.1). `now` is in UTC, and every page is published:
+Window (10.1). `now` is in UTC. Each page has a stored copy. The test result
+`invalid` means refuse publication and hide any existing copy:
 
 ```json
 [
@@ -635,7 +725,8 @@ Window (10.1). `now` is in UTC, and every page is published:
   { "case": "An offset in the value wins", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T10:00Z", "end": null, "timezone": "Asia/Hong_Kong", "status": "live" },
   { "case": "A date alone starts at 00:00", "now": "2026-05-01T00:00:00Z", "start": "2026-05-01", "end": null, "timezone": null, "status": "live" },
   { "case": "The end is checked first", "now": "2026-05-01T10:00:00Z", "start": "2026-06-01T00:00", "end": "2026-04-01T00:00", "timezone": null, "status": "ended" },
-  { "case": "An unreadable bound is ignored", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "live" }
+  { "case": "An unreadable bound hides the page", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" }
 ]
 ```
 
@@ -736,6 +827,7 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 
 - [ ] Sends uuids in pointers, parents and tag links (4)
 - [ ] Reduces the lect as in the test vectors, privacy labels last (4.1)
+- [ ] Keeps prior publication limits after a policy clear until separately approved (4.1)
 - [ ] Refuses submissions and types whose rules are not known (5.1)
 - [ ] Reports failed targets, and a page that no target may receive (5.2)
 - [ ] Replaces a copy completely and by `uuid` (5.2)
@@ -747,6 +839,8 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - [ ] Finds rows by `uuid` and never changes their `id` (8.2)
 - [ ] Links pages and tags to a parent that arrives later (8.2)
 - [ ] Refuses a taken tag slug (8.2)
+- [ ] Verifies common administrative control before sharing a working database (8.4)
+- [ ] Keeps replication private and does not republish a peer edit on save (5)
 - [ ] Leaves the drafts of another CMS alone (8.3)
 - [ ] Imports from every database it publishes into (11.3)
 - [ ] Keeps a list of submission types, and never publishes pages of them (11)
@@ -764,7 +858,7 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - [ ] Names pages by `slug` or `uuid` in addresses and signed links (10.2)
 - [ ] Copes with shared slugs and with links that lead nowhere (10.2)
 - [ ] Escapes content, and adds the CMS's origin to media paths (10.3)
-- [ ] Keeps caches short (10.4)
+- [ ] Rechecks visibility on cache hits and honors withdrawal (10.4)
 - [ ] Never shows an encrypted value (12)
 
 **Site that writes**

@@ -5,7 +5,7 @@
 **Version:** 1 (draft)
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
-**Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md)
+**Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 This document specifies the optional features of a content management system (CMS)
 that other software can notice: media files, search, interface languages, credits,
@@ -72,6 +72,10 @@ These need no fixed rules, because no other software can tell the difference:
 - the design of the admin screens.
 
 ## 3. Conformance
+
+Each participant MUST follow the [CMS Security Protocol](cms-security-protocol.md)
+for its role and enabled features. Use the [CMS Conformance Protocol](cms-conformance-protocol.md)
+to test and report the parts implemented. Optional modules remain optional.
 
 Sections 4 to 10 are each OPTIONAL. A CMS conforms to a section when it follows all
 of it, apart from the parts marked OPTIONAL there.
@@ -423,14 +427,21 @@ recorded in the ledger. Entries and balances of users stay.
 
 ## 8. Background work
 
-A CMS MAY answer the user first and do long work later.
+A CMS MAY answer the user first and do long work later. For an unattended
+service job, the grant in Security §5 takes the place of the user check in
+8.1. A replay of a user's action in 8.2 always retains its user.
 
 ### 8.1 Rules for all work
 
 - The work MUST be stored before the user is told that it will be done.
 - When it starts, the CMS MUST check again that the user is still enabled and still has
   the permission. When it does not, it stops and changes nothing more.
-- Two workers MUST NOT do the same work.
+- The CMS MUST recheck permissions and applicable page access before each
+  affected change. Stop work that is no longer authorized. A scheduled service
+  action needs a current grant under [Security §5](cms-security-protocol.md#5-service-actions).
+  A worker MUST NOT turn a refused user job into a service job.
+- Two workers MUST NOT do the same work. A retry keeps the operation id.
+  Store job identifiers and input without credentials or confirmation proof.
 
 ### 8.2 Actions of plugins
 
@@ -446,7 +457,8 @@ The later request has the same method, path, query, `Content-Type` and body, and
 - `x-cms-background-job: 1`;
 - `x-cms-operation-id`, which stays the same if the request is sent again;
 - an `x-cms-user` made at that moment, with the user's present permissions and a new
-  acting token. The CMS MUST NOT store a token with the work.
+  acting token bound to this user and job. It cannot prove a live browser
+  session. The CMS MUST NOT store a token with the work.
 
 A status from 200 to 399 means done. After any other answer, or none, the CMS cannot know
 what the plugin did. It MUST NOT send the request again under another id, and SHOULD
@@ -529,7 +541,12 @@ An import adds and changes. It MUST NOT delete anything that is not in the file.
   they are.
 - A role never gets a permission that this CMS does not know. The user MUST be told
   about permissions that were left out. `admin` MUST NOT change.
-- A CMS SHOULD show what will change before it imports.
+- Before importing any changes to roles, plugin registration or configuration,
+  or system settings, the CMS MUST preview the affected items and changes in
+  authority, including re-enabling plugins. Require confirmation under
+  [Security §6](cms-security-protocol.md#6-admin-actions) before applying the
+  import. If the proposal or affected settings change, repeat the preview.
+  Declining it changes nothing. Other imports SHOULD also offer a preview.
 
 ## 10. Audit log
 
@@ -564,7 +581,10 @@ as in the plugin protocol, [10.7](plugin-protocol.md#107-audit-and-holds).
   by `id`.
 - No one can change or delete an event through the CMS, admins included. Old events
   leave only by the rule in `retention_class`.
-- Reading the log needs `audit:read`, and is itself an event.
+- Reading the log needs `audit:read`, and is itself an event. Plugin calls
+  also need the separate approval in [Plugin §10.7](plugin-protocol.md#107-audit-and-holds).
+- Record the security events required by [Security §8](cms-security-protocol.md#8-limits-and-records).
+  In `acting_via` name the plugin when known. A service action has no user.
 
 ### 10.2 Archive
 
@@ -892,7 +912,7 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 **Settings file**
 
 - [ ] Exports no secrets, ids, trust or approvals (9.2, 9.3)
-- [ ] Imports in the fixed order and deletes nothing (9.4)
+- [ ] Confirms privileged changes, imports in the fixed order and deletes nothing (9.4)
 - [ ] Reports what it skipped (9.4)
 
 **Audit log**

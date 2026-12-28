@@ -3,7 +3,7 @@
 **Version:** 1 (draft)
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
-**Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md)
+**Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 This document specifies the content model of a content management system (CMS) and
 the rules that change it: pages, structured content, content types, tags,
@@ -72,6 +72,10 @@ depend on. It does not cover:
 
 ## 3. Conformance
 
+Each participant MUST follow the [CMS Security Protocol](cms-security-protocol.md)
+for its role and enabled features. Use the [CMS Conformance Protocol](cms-conformance-protocol.md)
+to test and report the parts implemented. Optional modules remain optional.
+
 A CMS conforms if it follows sections 4 to 12. These parts are OPTIONAL:
 
 | Part | Section | Without it |
@@ -119,6 +123,7 @@ document alone does not make plugins work.
 | `page_id` | `id` of the parent page, or null, see 4.3 |
 | `parent_uuid` | `uuid` of the parent page, or null, see 4.3 |
 | `created_at`, `updated_at` | Set by the CMS |
+| `revision` | Server-managed draft revision. Required for replicated records under §4.5, otherwise optional |
 | `lect` | Structured content, see section 5 |
 
 The page's `name` is for editors and lists. A title for visitors belongs in the
@@ -144,9 +149,14 @@ space, the seconds MAY be present, and the time MAY be left out, which means
 `timezone`.
 
 `timezone` is an IANA name such as `Asia/Hong_Kong`, or an offset such as `+0800`.
-When it is missing or not known, the time is read as UTC.
+When it is missing, the time is read as UTC. A bound with its own offset does
+not need the separate time zone. An unreadable non-null bound, an unknown zone
+needed to resolve it, or an ambiguous or nonexistent local time without an
+explicit offset makes the window invalid. A CMS MUST refuse a change that sets
+an invalid window and MUST NOT publish a page with one. A reader MUST hide an
+existing invalid window until it is corrected.
 
-The status of a page follows from the window, in this order:
+For a valid window, the status of a page follows in this order:
 
 | Status | When |
 | --- | --- |
@@ -155,7 +165,7 @@ The status of a page follows from the window, in this order:
 | `scheduled` | `start` is later than now |
 | `live` | Otherwise |
 
-A bound that is null or cannot be read is ignored. The window does not publish
+A null bound is open. The window does not publish
 anything by itself. A site that shows published pages MUST check it on each read.
 
 ### 4.3 Parent
@@ -193,6 +203,42 @@ Every page and every tag has two names:
   based on time (version 7) tells when the page was made.
 - A `uuid` is a name and not a secret. It MUST NOT take the place of a permission check or
   a signature.
+
+### 4.5 Editable replicas
+
+In [Plugin §10.8](plugin-protocol.md#108-cms-peer-replication), CMS A owns
+the source record. CMS B keeps a private working copy. B MUST bind each copy
+to the authenticated source tenant, registration and source UUID. A matching
+UUID alone MUST NOT overwrite an unrelated local page. A local edit remains
+pending until A accepts it. B MUST retain A's classifications and enforce its
+own local permissions as well. The more restrictive rule applies.
+
+A MUST assign each replicated draft a positive integer `revision` no greater
+than 9007199254740991. Advance it atomically on every committed modification
+including tag links, trash and restore. Never reuse a number for the same source
+UUID, even after restore or purge. Reject changes before exhaustion would cause
+reuse. A local version history is optional. This counter is independent of
+publication delivery order, timestamps and the HTTP validator in Plugin §10.8.
+
+B MUST store source identity, last accepted source revision, validator, baseline
+for pending edits, changed paths and sync status outside the editable lect.
+An implementation can use its own schema. For example, these are selected fields
+after an offline edit. The baseline and validator are omitted from this excerpt.
+
+```json
+{
+  "source_cms": "https://a.example.test",
+  "source_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d",
+  "source_revision": 15,
+  "sync_status": "pending",
+  "modified_fields": ["attendance", "checkin_at"]
+}
+```
+
+Neither a content edit nor a version restore may change the source binding,
+replication permissions or policy. B MUST exclude private synchronization
+metadata from published content and enforce the same protection on baselines,
+queues and history as on the source fields.
 
 ## 5. Lect
 
@@ -509,7 +555,7 @@ decide who sees what:
   and MUST NOT let the last admin lose the role.
 - A new user without a stated role MUST be a `viewer`.
 - The permissions of the other three roles are defaults that an admin MAY change.
-- A user SHOULD NOT be able to grant a permission they do not hold.
+- A user MUST NOT grant a permission they do not hold, including through a role or import.
 - A CMS MAY let admins define more roles.
 
 ### 11.3 Permissions
@@ -530,7 +576,20 @@ refer to them:
 | `users:manage`, `roles:manage` | Changing users and their roles, and changing roles |
 | `plugin:manage` | Registering and configuring plugins |
 | `menu:manage` | Changing system settings |
-| `pii:reveal` | Seeing personal data that is masked for others |
+| `pii:reveal` | Seeing ordinary personal data (`pii`) |
+| `spi:reveal` | Seeing sensitive personal information (`spi`) |
+| `phi:reveal` | Seeing protected health information (`phi`) |
+
+Under Plugin §8.8 each class requires its own permission. No class implies another.
+Apply the matching plugin approval and current user or service checks in
+[Plugin §8.8](plugin-protocol.md#88-seeing-real-contact-details).
+A disclosure permission alone grants no write, publication or replication right.
+A CMS without a required class permission MUST deny that disclosure.
+
+Changing the publication window requires `content:publish` in addition to any
+permission needed for the edit. An ordinary save MUST NOT republish unless the
+conditions in [Publish §5](cms-publish-protocol.md#5-publishing) hold. A host
+MUST check permission again before execution, including on deferred work.
 
 A CMS MAY add more. A plugin's own permissions start with its id, see the plugin
 protocol, [5.5](plugin-protocol.md#55-permissions). A CMS MUST ignore a plugin
@@ -565,7 +624,8 @@ Which events about a limited page reach a plugin is in the plugin protocol,
 ```
 
 Publishing copies a draft to one or more targets. It does not change the draft,
-and a later save does not change the published copy. The rules are in the
+and a later save changes the published copy only under the approved automatic
+publication rule. The rules are in the
 [publish protocol](cms-publish-protocol.md).
 
 ### 12.1 Create
@@ -583,6 +643,10 @@ Two people can save the same page. A CMS SHOULD notice that the page changed sin
 it was read, and MUST do so when a plugin sends `if_lect`, see the plugin protocol,
 [9.7](plugin-protocol.md#97-updates).
 
+For a peer update the host MUST compare the strong validator and persist the
+change, incremented revision and operation receipt in one atomic operation
+under Plugin §10.8. A rejected edit MUST leave the source unchanged.
+
 ### 12.3 Versions
 
 - Each save adds a version with the complete lect as stored, a time and a short
@@ -599,10 +663,11 @@ it was read, and MUST do so when a plugin sends `if_lect`, see the plugin protoc
 Deleting a page moves it to trash with its versions and tag links. A trashed page
 MUST NOT appear in lists, lookups or searches of drafts.
 
-- The CMS MUST withdraw the published copy as well. The one exception is the
-  bulk route in the plugin protocol, [9.9](plugin-protocol.md#99-deletion).
-- The move MUST be stored before the published copy is withdrawn. A failed
-  withdrawal MUST NOT bring the page back, and the CMS SHOULD report it.
+- Single, batch and child deletions MUST all withdraw published copies. See
+  [Plugin §9.9](plugin-protocol.md#99-deletion).
+- Record the move and any outstanding withdrawals together before contacting
+  targets. A failed withdrawal MUST NOT undo the move. The CMS MUST report it
+  and retry as in [Publish §6](cms-publish-protocol.md#6-withdrawing).
 - Child pages stay where they are. Their `page_id` then matches no page (4.3).
 
 ### 12.5 Restore
@@ -620,7 +685,7 @@ Restoring moves a page back to drafts.
 
 A purge deletes a trashed page for good, with its versions, tag links and page
 access. It also deletes the trashed pages below it. It MUST NOT touch pages that
-are not in trash.
+are not in trash. A purge MUST preserve outstanding withdrawal records.
 
 ### 12.7 Events
 
@@ -643,7 +708,9 @@ A CMS announces changes to plugins as in the plugin protocol,
 
 ## 13. Versioning and extension
 
-This is version 1. Version 1 of the plugin protocol uses it.
+This is version 1. Section 4.5 applies to implementations of the optional
+replication module. For compatibility with earlier v1 drafts, follow
+[Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 - New optional fields, reserved keys, permissions and field types MAY be added
   within a version. Readers MUST ignore what they do not know, and a CMS MUST keep
@@ -786,7 +853,7 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 - [ ] Links a page to a parent that arrives later (4.3)
 - [ ] Writes pointers as uuids (5.1)
 - [ ] Makes taken slugs unique instead of refusing them (4.1)
-- [ ] Works out the status from the window and its time zone (4.2)
+- [ ] Rejects invalid windows and computes the status of valid windows (4.2)
 - [ ] Removes unsafe keys and scalar array members, and keeps unknown fields (5.1)
 - [ ] Seeds and merges as in the test vectors (6.2, 7)
 - [ ] Builds the effective types in the stated order (8.1)
@@ -798,7 +865,7 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 - [ ] Ignores plugin permissions named like its own (11.3)
 - [ ] Keeps page access out of the lect and applies it everywhere, if it has it (11.4)
 - [ ] Stores a page, its tags and its version together (12.1, 12.2)
-- [ ] Withdraws the published copy when a page is deleted (12.4)
+- [ ] Tracks withdrawals on single, batch and child deletions (12.4)
 - [ ] Restores a page under its old id (12.5)
 
 **Reader**

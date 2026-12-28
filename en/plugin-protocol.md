@@ -6,6 +6,7 @@
 **Status:** Draft for publication
 **Reference host:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Reference plugin SDK:** `@lionrockjs/worker-cms-plugin`
+**Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 This document specifies how a content management system (the *host*) and an
 independently deployed extension (a *plugin*) discover, authenticate and call
@@ -28,6 +29,7 @@ features are in the [CMS Features Protocol](cms-features-protocol.md).
 8. [Content model](#8-content-model)
 9. [Host API: core](#9-host-api-core)
 10. [Host API: optional modules](#10-host-api-optional-modules)
+    - [CMS peer replication](#108-cms-peer-replication)
 11. [Lifecycle hooks](#11-lifecycle-hooks)
 12. [Publish targets](#12-publish-targets)
 13. [Admin UI](#13-admin-ui)
@@ -93,6 +95,10 @@ is granted. Declaring something never grants it.
 
 ## 3. Conformance
 
+Each participant MUST follow the [CMS Security Protocol](cms-security-protocol.md)
+for its role and enabled features. Use the [CMS Conformance Protocol](cms-conformance-protocol.md)
+to test and report the parts implemented. Optional modules remain optional.
+
 An implementation conforms to **Core** and to any set of the optional modules.
 
 | Module | Host provides | Plugin provides | Section |
@@ -100,6 +106,7 @@ An implementation conforms to **Core** and to any set of the optional modules.
 | **Core** | Registration, approvals, authentication, page and tag API | Manifest, secret checks | 4, 5, 6, 8, 9, 15 |
 | Enrollment | Ticket issue and claim endpoint | Enroll and revoke endpoints | 7 |
 | Hooks | Event delivery | Hook endpoints | 11 |
+| Replication | Scoped reads and conditional updates | Private replica and queued push | 10.8 |
 | Publishing | Publish fan-out, publish API | Publish endpoints | 12, 10.1 |
 | Admin UI | Admin proxy, navigation, sanitizing, shared pages and assets | Admin routes and templates | 13 |
 | Editor views | Delegated edit, create and read views | View endpoints | 14 |
@@ -114,7 +121,9 @@ Rules:
 
 - A host that omits an optional module MUST answer that module's routes with
   `404`. It MUST still accept a manifest that declares the module's fields and
-  ignore them.
+  ignore them. Explicit `requiresSecurity` requirements still apply (5.2).
+  Replication uses existing routes. A request for peer registration MUST
+  stay inactive when §10.8 is unsupported. Never treat it as a normal plugin.
 - A plugin MUST treat `404` on an optional module's collection route as "not
   supported" and either degrade or report the missing module clearly.
 - A plugin MUST declare only the features it implements.
@@ -127,12 +136,13 @@ Rules:
 - All calls MUST use HTTPS. A host MAY allow `http://localhost` for development.
 - The plugin's base URL is registered by an admin. A host MUST reject URLs that
   resolve to loopback, private, link-local or otherwise internal addresses,
-  except where its operator has explicitly allowed one. It SHOULD check at
-  registration and again on every call.
+  except where its operator has explicitly allowed one. It MUST check at
+  registration and enforce this policy on every connection, as in
+  [Security §3](cms-security-protocol.md#3-connections-and-tenants).
 - The host MUST NOT follow redirects on calls to a plugin, and the plugin MUST NOT
   follow redirects on calls to the host. Both carry the pairwise secret, and a
   redirect would hand it to another origin.
-- The host SHOULD time out plugin calls. 15 seconds is RECOMMENDED.
+- The host MUST time out plugin calls. 15 seconds is RECOMMENDED.
 - The plugin MUST call the host at its canonical origin. A host MAY answer a
   request on any other origin with `308` (GET, HEAD) or `404` (all other
   methods).
@@ -160,6 +170,7 @@ in the `x-plugin-secret` header.
 | `x-cms-user` | Admin and view calls | JSON, see 4.4 |
 | `x-cms-ui-locale` | Admin calls | Locale code of the admin interface |
 | `x-cms-operation-id` | Hooks, publish calls and replayed work | Idempotency key. The same operation keeps its id on retry |
+| `x-cms-page-revision` | Publish page and remove page | Increasing revision for the page at this target (12) |
 | `x-cms-background-job` | Replayed admin work | `1` when no person is waiting for the response |
 
 The plugin MUST resolve the tenant and the secret from the **same** stored
@@ -203,7 +214,7 @@ Every other `/__plugin/*` route MUST require it.
 | `role` | Comma-separated role names. Every host has `admin`, `editor`, `moderator` and `viewer`, see core protocol [11.2](cms-core-protocol.md#112-roles) |
 | `permissions` | Only the permissions **this plugin** declared and this user holds |
 | `pii_reveal` | Whether the user may see protected fields on the host. It grants the plugin nothing by itself, see 8.8 |
-| `acting_token` | OPTIONAL proof of this user's request, see 4.6 |
+| `acting_token` | REQUIRED proof on signed-in admin and view calls, see 4.6 |
 
 A plugin MUST trust this header only after the secret check, and MUST enforce
 its own permissions from `permissions`. The host has authorized entry to the
@@ -215,7 +226,10 @@ plugin, not each action inside it.
 | --- | --- | --- |
 | `x-plugin-id` | Yes | The manifest `id` |
 | `x-plugin-secret` | Yes | The pairwise secret |
-| `x-acting-user-token` | No | The `acting_token` from the request being served |
+| `x-acting-user-token` | For user actions | The `acting_token` from the request being served |
+| `x-cms-service-token` | For unattended actions under Security §5, §§8.8 and 10.8 | Host-issued, scoped service credential |
+| `If-Match` | For a peer PATCH | Strong validator from the source GET (§10.8) |
+| `x-cms-operation-id` | For a peer PATCH | Unique logical edit id, unchanged on retry (§10.8) |
 | `x-acting-user-id` | No | A user id. An unverified claim, see 4.6 |
 | `x-mask-style` | No | `partial` asks for partial masks instead of `***`, see 8.5 |
 
@@ -232,15 +246,21 @@ Host API routes MUST NOT use cookies.
 
 ### 4.6 Acting for a user
 
-When a plugin calls the host because a signed-in user asked for it, it SHOULD
+When a plugin calls the host because a signed-in user asked for it, it MUST
 return that user's `acting_token` as `x-acting-user-token`. This lets the host
 attribute a change with proof, decide what a search may match (8.6), and charge
 that user (10.6).
 
 - The token is opaque. A plugin MUST NOT parse, store or log it.
 - The host MUST bind the token to the tenant, the plugin, the user and a short
-  lifetime. 15 minutes is RECOMMENDED. It SHOULD bind it to the session and
-  re-check that the user is still enabled.
+  lifetime. 15 minutes is RECOMMENDED. For interactive work it MUST bind it
+  to the live session. At execution, recheck current roles, user status and
+  applicable page access. For host replay see [Features §8.2](cms-features-protocol.md#82-actions-of-plugins).
+- Apply [Security §4](cms-security-protocol.md#4-acting-for-a-user) on user
+  calls. Unattended updates, deletion, publication and retention holds require
+  the separate authorization in [Security §5](cms-security-protocol.md#5-service-actions).
+  Never accept a service token in place of required user proof. See §§8.8
+  and 10.8 for scheduled reads and the separate disclosure checks.
 - `x-acting-user-id` alone is the plugin's own claim. A host MUST record it as
   unverified and MAY refuse it. It MUST NOT charge anyone on that claim.
 - Work a plugin hands to its own queue or background task, but finishes while the
@@ -251,7 +271,10 @@ that user (10.6).
 | --- | --- | --- |
 | 401 | `invalid_acting_token` | Expired, malformed or bound to something else |
 | 400 | `acting_user_conflict` | The token and `x-acting-user-id` disagree |
-| 401 | `acting_token_required` | The host needs proof for this user |
+| 401 | `acting_token_required` | Required proof is absent |
+| 400 | `acting_context_conflict` | Both service and user credentials or claims |
+| 401 | `invalid_service_token` | Invalid, expired, revoked or mismatched service proof |
+| 403 | `forbidden_service_action`, `forbidden_user_action` | The caller lacks authority for this operation |
 
 ## 5. Manifest
 
@@ -265,6 +288,7 @@ seconds is RECOMMENDED).
   "name": "Events",
   "version": "1.4.0",
   "protocolVersion": 1,
+  "requiresSecurity": ["tenant-isolation", "acting-user-required"],
   "trustLevel": "trusted-ui",
   "autoTenant": true,
   "hooks": ["publish", "delete"],
@@ -282,7 +306,8 @@ seconds is RECOMMENDED).
 }
 ```
 
-A host MUST ignore fields it does not recognize.
+A host MUST ignore fields it does not recognize. Unknown requirements in
+the recognized `requiresSecurity` array follow Security §2.
 
 ### 5.1 Identity fields
 
@@ -300,11 +325,14 @@ All are OPTIONAL.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `requiresSecurity` | string[] | Required host controls. Missing requirements block activation, see [Security §2](cms-security-protocol.md#2-security-requirements) |
 | `trustLevel` | string | `server-only`, `sandboxed-ui` or `trusted-ui`, see 5.3 |
-| `capabilities` | string[] | Extra powers needing their own approval. Defined: `taxonomy:create`, `publish:trigger`, `identity:email` (8.9), and `lookup:` (8.7) or `reveal:` (8.8) followed by a page type. `reveal:*` asks for any type |
+| `capabilities` | string[] | Extra powers needing their own approval. Defined: `taxonomy:create`, `publish:trigger`, `audit:read`, `holds:place` (10.7), `identity:email` (8.9), `lookup:` (8.7), `reveal:`, `reveal-spi:`, `reveal-phi:` (8.8) and `replicate:` (10.8) followed by a page type. Only `reveal:*` may request multiple types for review |
 | `hooks` | string[] | Any of `create`, `submission`, `update`, `publish`, `unpublish`, `delete` |
+| `replication` | boolean | Requests peer registration under §10.8. Default false. No authority by itself |
 | `publishTarget` | boolean | Receives publish traffic, see section 12 |
-| `autoPublishTypes` | string[] | Owned types the host republishes on save once they are live |
+| `pageRevisions` | boolean | Supports ordered publication and removal in section 12. Required for new page deliveries |
+| `autoPublishTypes` | string[] | Owned types proposed for republication on save once live. Separate approval per type (6.3) |
 | `autoTenant` | boolean | Supports enrollment, see section 7 |
 | `tenantVars` | string[] | Names of plugin settings an admin can set per tenant, see 5.8 |
 | `nav` | object[] | Admin navigation, see 5.4 |
@@ -433,20 +461,35 @@ silently.
 class MUST refuse the manifest, so a plugin SHOULD use `spi` only once its hosts
 support it, and `phi` until then.
 
-A manifest is only there while the plugin answers, and the plugin can change it at
-any time. Neither may expose data, so a host MUST keep its own copy of
-`publishLect` and `sensitiveFields` for each owned type:
+The host MUST keep the last accepted `publishLect` and `sensitiveFields` for
+each tenant and owned type separately from host rules. Use that copy while the
+plugin is disabled, unreachable or no longer declares the type. If the host
+cannot establish the applicable policy, refuse publication and replication
+and withhold affected values. A missing copy is not an empty declaration.
 
-- While the plugin is unreachable or disabled, or if it stops declaring the type,
-  the host MUST apply the copy.
-- If the host has no copy for a type the plugin may write, and cannot tell whether
-  the plugin owns it, it MUST refuse to publish pages of that type.
-- A label that is added or made stricter takes effect at once.
-- A label that is removed or made weaker MUST NOT take effect until an admin
-  approves it (6.3). Weaker means a class later to
-  earlier in the order `pii`, `spi`, `phi`, or `strip` to `ciphertext`.
+**Combining rules.** The host MUST enforce mandatory host policy, the accepted
+plugin rules and host administrator restrictions together. An administrator
+MAY add protected paths or tighten rules at any time. A manifest refresh MUST
+NOT overwrite host restrictions. For each field, including repeatable paths:
 
-A change to `publishLect` takes effect without approval.
+- Protect every path covered by any source. Intersect permitted search modes
+  and publication fields across sources. Within one rule, `keep` wins when both
+  lists are present. A `keep` cannot reinstate a field another rule
+  excludes. Where publication modes differ, `strip` wins.
+- Use the class order `pii`, `spi`, `phi` for detecting a downgrade. Never use
+  this order to grant disclosure. If classes conflict, enforce every applicable
+  restriction and require all applicable grants under §8.8. Withhold the value
+  where the combined policy cannot be enforced or represented safely. A
+  class change that admits new readers also requires downgrade approval.
+- Apply additions and tighter restrictions immediately, including the tighter
+  parts of a mixed change. Keep the existing protection for any removed label,
+  lower class, newly permitted search mode or change from `strip` to
+  `ciphertext` until approved under §6.3. Review any change that expands
+  publication separately under [Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect).
+
+For example, if the plugin labels `guest.email` as personal with exact search,
+the host may disable search. Removing that host restriction requires review
+while data remains. It cannot remove the plugin's label.
 
 ### 5.8 Tenant variables
 
@@ -469,7 +512,8 @@ MUST match `^[A-Za-z0-9][A-Za-z0-9._-]*$`.
 
 ### 5.10 Validation
 
-An invalid identity field, protocol version, trust level, blueprint key, sensitive field, tenant
+An invalid identity field, protocol version, `requiresSecurity` array, `replication`
+flag, trust level, blueprint key, sensitive field, tenant
 variable, file prefix, or a declared collection of the wrong JSON type makes the
 whole manifest invalid. The host MUST NOT run a plugin whose manifest is
 invalid. Malformed entries inside `permissions`, `limits` and `credits` are
@@ -481,7 +525,10 @@ dropped one by one.
 
 An admin registers a plugin by base URL. The host fetches the manifest, shows
 the admin what it requests, creates a pairwise secret, and stores the
-registration. A new registration SHOULD start disabled.
+registration. A new registration MUST start disabled. The host MUST check
+`requiresSecurity` before enabling it and on each refresh. Unknown requirements
+block activation. Setup, discovery and authenticated cleanup remain available
+as described in [Security §2](cms-security-protocol.md#2-security-requirements).
 
 ### 6.2 Identity
 
@@ -505,27 +552,47 @@ another.
 | `assets` entry | Serving those exact bytes to browsers |
 | `filePrefixes` entry | Exclusive use of that prefix and everything below it |
 | `capabilities` entry | That capability |
+| `autoPublishTypes` entry | Automatic republication for this owned type under Publish §5 |
+| Service grant | Only the actions, records and lifetime approved under Security §5 |
+| CMS peer pairing | Bind a verified CMS to its own registration (§10.8). No data access by itself |
+| `replicate:<type>` | Keep private copies of approved records for this type. Requires pairing and read scope |
+| Each reveal class and type | Only the named class under §8.8. No automatic disclosure through replication |
 | `publishTarget`, for one page type or all | Receiving published pages of that type, see 12.1 |
 | `publishTarget`, for contact details | Receiving emails and phone numbers unmasked, see 12.1 |
 | `trusted-ui` | Rendering inside the admin interface |
-| Weaker or missing `sensitiveFields` labels, for one type | Protecting those fields less, see 5.7 |
+| Weaker field protection for one type | Only the reviewed policy change under §5.7 and Security §6.1 |
+| Wider publication for one type | Only the reviewed fields and destinations under Publish §4.1 |
 
 - The effective write scope is the approved owned types plus approved
   `writeTypes`. The effective read scope adds approved `readTypes`.
 - Access MUST stop when either the approval or the declaration is removed.
 - A plugin MUST NOT redefine a type owned by the host or another plugin.
 - Two plugins MUST NOT hold equal or nested file prefixes.
-- Unregistering a plugin MUST remove its approvals and stored state. That includes
-  the rules kept under 5.7, so the host no longer limits what is published for its
-  page types. Its submission types (5.7) are the exception and stay as they are.
-- An approval of weaker labels MUST cover only the declaration the admin was shown.
-  If the manifest has changed since, the host MUST refuse it.
+- Unregistering a plugin MUST revoke its access and approvals and remove its
+  credentials and plugin-owned state. Preserve the effective §5.7 rules
+  under host control, submission types, decision history and pending cleanup.
+  Suspend affected replication if the policy cannot be verified.
+- Keep records and rules by default. After unregistration, an administrator
+  MAY keep the data and edit or clear retained plugin rules under
+  [Security §6.1](cms-security-protocol.md#61-managing-privacy-rules).
+  Clearing MUST NOT remove mandatory or independently configured host rules,
+  change submission status, delete data or authorize wider publication.
+  Disabling a plugin or losing contact with it never enables this procedure.
+- An administrator MAY separately request deletion under normal deletion,
+  retention and withdrawal rules. Require the applicable permissions and
+  confirmation. Keep protection until cleanup is verified before using the
+  empty-type procedure. Unregistration alone authorizes neither action.
+- Reinstallation or transfer of a type MUST require fresh verification of the
+  owner and new approvals. A matching id or type name grants no access.
+  Reconcile the manifest with retained and host rules before enabling access.
+  Apply Security §6.1 to any weakening. Reject approval of a changed manifest.
 - A plugin MUST NOT be able to submit a decision itself. Its pages share the host's
   origin, so a form in their HTML arrives with the admin's session and passes a
   same-origin check. The host MUST require proof that the request came from its own
   approval page, such as a token bound to the session, and MUST NOT put that token
   on any page that shows plugin HTML. This applies to every route that registers,
-  approves or configures a plugin.
+  approves or configures a plugin. Apply the confirmation requirements in
+  [Security §6](cms-security-protocol.md#6-admin-actions) as well.
 
 A request outside the approved scope MUST answer `403`:
 
@@ -697,10 +764,9 @@ plugin MUST send the complete array.
 
 ### 8.5 Masked values
 
-A host MAY mask personal data in API responses. The default mask is `***`, which
-no plugin can mistake for a value. An admin can let a plugin see the real values
-of a page type, see 8.8. When a page is masked, `name` and `slug` can
-be masked as well.
+For page API responses a host MUST mask personal data unless §8.8 permits
+disclosure. The default mask is `***`. Include personal data in `name` and
+`slug` in this check. Public snapshot rules in §12 remain separate.
 
 A plugin that shows records to people can send `x-mask-style: partial` to tell
 them apart. A host that does not support partial masks ignores the header and
@@ -743,11 +809,10 @@ Which pages a search returns says something about them. If a plugin could search
 a value it is shown as `***`, it could work the value out one character at a
 time. So a filter or search on a masked value is itself a disclosure.
 
-A *labelled field* is one declared in `sensitiveFields` (5.7) for the page type,
-by the plugin that owns the type or by the host's own configuration. The label
-decides, not the name of the field: a field called `email` without a label is not
-covered, and one called `badge` with a label is. `GET /content-meta` lists the
-labelled fields of each type as `sensitive_fields`.
+A *labelled field* is one covered by the effective `sensitiveFields` policy in
+§5.7, including host and retained rules. Labels follow the declared paths.
+An unlabelled `email` still receives the masking and search protections below.
+`GET /content-meta` lists the labelled fields of each type as `sensitive_fields`.
 
 A host that supports `sensitiveFields` MUST apply these rules:
 
@@ -759,20 +824,32 @@ A host that supports `sensitiveFields` MUST apply these rules:
 | `sort` on a labelled field | Ignored, as an unknown value is |
 
 A *permitted user* is one the host has confirmed from `x-acting-user-token`, whose
-session is still live, and whose own role allows them to see personal data. The
+session is still live, and whose role allows the specific class under §8.8.
+For a labelled search the plugin also needs the matching reveal approval. The
 host MUST NOT accept `x-acting-user-id`, a statement by the plugin, or the token of
 a background job instead. Owning the page type is no exception.
 
-- A refused request answers `403 { "error": "masked_field", "field": "email" }`. A
-  search across several types is refused when any of them labels the field.
+- A refused request answers `403 { "error": "masked_field", "field": "email" }`.
+  Refuse a direct field search across types if any requested type disallows
+  the match.
 - Results are masked as in any other read (8.5, 8.8).
 - The host SHOULD limit how many of these searches one user can make through one
   plugin, answering `429 sensitive_search_limited`. It SHOULD log each one, without
   the search text.
 
-A host MAY mask more than the labelled fields (8.5). Those other values can still
-be searched, so a plugin with read access to the type **can work them out** by
-guessing. A plugin that owns a page type SHOULD label every personal field in it.
+Apply these rules to masked fields even when they have no label. A direct
+filter or search on a masked email MUST return `403 masked_field`. Exclude
+masked values from free text, parent paths, sorting and totals. Apply the same
+checks to batch requests. Knowing an address, including through `identity:email`,
+does not grant permission to match it. The only exception for matching an
+address the caller cannot read is the separately approved lookup in §8.7.
+
+For a labelled field also check the effective search mode (§5.7). A permitted
+user still needs `exact` for equality or `ngram` for substring matching.
+`exact+ngram` allows both. With `none`, exclude the value from general search
+and refuse a direct filter or search. Check every applicable class. An owner
+MUST classify personal fields before enabling replication. Unknown policy
+blocks the affected type.
 
 ### 8.7 Looking up an email address
 
@@ -802,9 +879,10 @@ It answers the ids of up to 100 pages that hold the address, or an empty list:
   one, a pattern, a range or several values.
 - The host MUST also match addresses it stored before the field was labelled, or
   refuse the lookup until it can.
-- `fields` names 1 to 8 labelled fields of class `pii` and kind `email` that allow
-  exact search. The host MUST refuse any other field. Phone and identity numbers are
-  short enough to try one after another.
+- `fields` names 1 to 8 labelled fields of kind `email` whose only effective
+  class is `pii` and whose effective search mode allows exact matching.
+  Reject the entire request with `400 invalid_fields` if any path is ineligible,
+  including an unlabelled email or a path also protected as `spi` or `phi`.
 - The host MUST return only ids, lowest first, and their uuids (9.12), not which field
   matched. Pages read by id stay masked. Several pages can hold one address, and the
   lowest id is not always the oldest page. Which page to use is the plugin's choice.
@@ -826,42 +904,42 @@ Errors: 400 `invalid_body`, `page_type_required`, `invalid_fields`,
 
 ### 8.8 Seeing real contact details
 
-Some plugins cannot work with masked values. One that emails guests needs their
-addresses. Such a plugin requests `reveal:` followed by a page type, for example
-`reveal:guest`, in `capabilities`.
+A host MUST decide disclosure separately for each page type and class.
+Require read scope, current page access, explicit admin approval of the
+corresponding capability and the matching actor authority. For `guest`:
 
-- The plugin needs read scope for the type **and** the approved capability. The host
-  MUST NOT infer it from read or write access, or from owning the type.
-- A plugin that works on any page type, such as an exporter, MAY request `reveal:*`.
-  The host then offers each page type for approval. It MUST NOT offer or accept an
-  approval of `reveal:*` itself, so every type stays a separate decision.
-- `reveal:*` was added after version 1 was first published. A host that does not know
-  it offers nothing, and the values stay masked.
-- For an approved type the host sends names, emails, phone numbers and labelled
-  fields of class `pii` as they are stored, in every page response. Fields of class
-  `phi` MUST stay masked.
-- Fields of class `spi` need more than the approval. The host sends them only when
-  `x-acting-user-token` proves a user who holds `pii:reveal` **and** names their
-  session. For a background task they MUST stay masked, also when it names a user.
-- When a request names an acting user, the host MUST also check that user. It sends
-  real values only when `x-acting-user-token` proves the user and they hold
-  `pii:reveal`. `x-acting-user-id` alone is not proof, so the values stay masked.
-- A request that names no user is a background task or a public page. The approval
-  alone decides.
-- A plugin that sends real values without a user, for example on a schedule, MUST make
-  sure someone who holds `pii:reveal` chose what is sent and where. Otherwise a user
-  who may not see the values can have them delivered.
-- A plugin MUST send the acting user's token on every call it makes for a signed-in
-  user. A host cannot detect a plugin that leaves it out, so the approval is a
-  decision to trust the plugin with the data. The host SHOULD say so where an admin
-  approves it.
-- A plugin can be refused at any time: the approval can be revoked, and another user
-  may not hold the permission. It MUST still handle masked values as 8.5 says, and
-  MUST NOT treat two masked records as the same person.
-- `x-mask-style: partial` still masks the values. A plugin can use it where it does
-  not need the real ones.
-- The host MUST log each reveal with the plugin, the user if there is one, and the
-  pages, without the values.
+| Fields | Plugin capability | Live user permission |
+| --- | --- | --- |
+| Ordinary personal data, including personal names, emails and phone numbers | `reveal:guest` | `pii:reveal` |
+| Sensitive personal information | `reveal-spi:guest` | `spi:reveal` |
+| Protected health information | `reveal-phi:guest` | `phi:reveal` |
+
+- Substitute the exact page type for `guest`. `reveal:*` requests a list
+  of ordinary PII decisions. Never grant a wildcard. No approval implies
+  another class, even when the plugin owns the type. Explicit SPI or PHI
+  labels take precedence over the ordinary treatment of contact details.
+- Verify an interactive user's live session under §4.6. A public request,
+  claimed user id, missing proof or host replay cannot reveal protected
+  values. Mask each unauthorized value under §8.5. Never treat a partial
+  mask as authorization. The signed-in user's own address follows §8.9.
+- For unattended work require a distinct, expiring service identity under
+  [Security §5](cms-security-protocol.md#5-service-actions). This module
+  extends the action list with `page-read` for scheduled page reads. Require
+  the action for the route, a separate administrator-approved disclosure
+  decision for that job, destination, type and each class, and the matching
+  plugin grants. A service token alone confers no disclosure. Limit unattended
+  SPI and PHI to paired replication under §10.8. Never convert a refused user
+  request into a scheduled job.
+- A host that cannot protect or classify a requested type MUST withhold
+  protected values and refuse its replication. Never return raw protected
+  values in nested objects, list results, hook payloads or mutation responses
+  outside the same checks. Respect the narrower route-specific rules.
+- Record grants, denials and every disclosure with tenant, registration,
+  actor or job, type, class, page UUID and outcome. Exclude values and secrets.
+  Check current grants again at execution. A plugin MUST tolerate revocation
+  and MUST NOT identify people by matching masked values.
+- Access to process values for an approved task does not authorize keeping
+  a synchronized CMS copy. That requires §10.8.
 
 ### 8.9 Knowing who is signed in
 
@@ -880,9 +958,11 @@ for example the approver named in a rule. Such a plugin requests `identity:email
   `***`, and MUST NOT store it as an owner, approver or recipient.
 - When a rule depends on who someone is, and either side is masked, the plugin MUST
   refuse the action. An example is a rule that nobody approves their own request.
-- A signed-in user without `pii:reveal` reads their own address as `***` in a page. A
-  plugin that knows the address can ask which pages hold it, with `field_key` and
-  `field_values` on `GET /pages`, if the field is not labelled (5.7).
+- A signed-in user's address may still be masked in a page. To find pages by
+  that masked address, a plugin MUST use [§8.7](#87-looking-up-an-email-address)
+  with read scope and a separate `lookup:<type>` approval. If lookup is
+  unsupported, refused or fails, the result is unknown. The plugin MUST NOT
+  fall back to list filters, search or a different field.
 
 ## 9. Host API: core
 
@@ -909,6 +989,10 @@ page or tag, its `uuid` can be used, see 9.12.
 | `GET /content-meta` | Types, languages, taxonomies, paths |
 | `POST /tags/ensure` | Find or create tags |
 | `POST /taxonomies/ensure` | Find or create taxonomies |
+
+On a peer registration apply [§10.8](#108-cms-peer-replication) to the
+entire request, including selection and response. It narrows the routes
+and write scope below. It cannot be bypassed by omitting a request header.
 
 ### 9.1 `GET /pages`
 
@@ -1028,6 +1112,7 @@ Errors: 400 `invalid_body`, `invalid_criteria`, `page_type_required`; 403
 
 Answers `{ "page": Page }`. Here `tags` is a list of tag **ids**. Accepts
 `include_live_status=1`. Errors: 400 `invalid_id`, 404 `not_found`.
+For a peer GET see §10.8 for the additional `replica` member and validator.
 
 ### 9.5 `POST /pages`
 
@@ -1047,7 +1132,7 @@ number as `id` instead.
 
 | Status | `error` |
 | --- | --- |
-| 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_page_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid` |
+| 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_page_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid`, `invalid_publication_window` |
 | 401 | `acting_token_required` (the page has a price, see 10.6) |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
@@ -1094,6 +1179,10 @@ most 100 entries and answers `{ updated, errors, count }`. Item errors:
 `invalid_item`, `invalid_id`, `duplicate_id`, `invalid_lect`, `not_found`,
 `forbidden_page_type`.
 
+Peer updates MUST use the single-page PATCH with `If-Match` under §10.8.
+The existing `if_lect` comparison and `409 version_conflict` remain available
+to ordinary plugins. A peer MUST NOT downgrade to an unconditional update.
+
 ### 9.8 `POST /pages/duplicate`
 
 Copies all pages of one type that share a parent or a pointer.
@@ -1124,15 +1213,21 @@ Copies are charged like new pages, with the same `401` and `402` answers (9.5).
 
 Deletes move pages to trash, from which an admin can restore them.
 
-- `DELETE /pages/:id` answers `{ "ok": true, "id": 1201 }`. It also withdraws the
-  published copy.
+- `DELETE /pages/:id` answers `{ "ok": true, "id": 1201, "withdrawal": "complete" }`
+  when withdrawal is confirmed.
 - `DELETE /pages/batch` takes `{ "ids": [...] }`, at most 100, and answers
-  `{ "ok": true, "trashed": 2 }`.
+  `{ "ok": true, "trashed": 2, "withdrawal": "complete" }`.
 - `DELETE /pages/children` takes `page_type` with either `parent_page_id` or
   `pointer_key` and `pointer_value`, both strings. It answers
-  `{ "trashed": 1000, "done": false }` and handles at most 1000 pages per call.
-  Repeat the same request until `done`. It does not withdraw published copies.
+  `{ "trashed": 1000, "done": false, "withdrawal": "pending" }` and handles at most 1000 pages per call.
+  Repeat the same request until `done`. Each trashed page is withdrawn too.
   Selector errors are the same as in 9.8.
+
+All three routes MUST record outstanding withdrawals with the move to trash
+([Publish §6](cms-publish-protocol.md#6-withdrawing)). On success return
+`"withdrawal": "pending"` if any required removal for this call is unconfirmed,
+or `"withdrawal": "complete"` otherwise. A `done` flag describes selection
+progress only. Never repeat a deletion to retry a withdrawal.
 
 ### 9.10 `GET /content-meta`
 
@@ -1180,9 +1275,9 @@ approved capability `taxonomy:create`; otherwise the host answers
 
 The `id` of a page or tag belongs inside the host's database, see core protocol
 [4.4](cms-core-protocol.md#44-id-and-uuid). Plugins name pages and tags by `uuid`. Ids came
-first, so version 1 supports both, and the examples in this document still show ids.
+first, so ordinary registrations support both, and the examples in this document still show ids.
 
-This section is OPTIONAL for a host in version 1, and RECOMMENDED. A host that follows it
+UUID support is REQUIRED for replication and RECOMMENDED otherwise. A host that follows it
 lists `uuids` in `/protocol` (16.2). On any other host only ids work.
 
 **Requests.** Wherever a page or tag id is expected, in a path, a query, a header or a body,
@@ -1247,7 +1342,7 @@ are.
 
 Item errors: `invalid_id`, `duplicate_id`, `not_found`, `forbidden_page_type`,
 `no_publish_targets`, `publish_failed`, `submission_publish_refused`,
-`regulated_publish_refused`, `publish_rules_unavailable`. The last one means that
+`regulated_publish_refused`, `invalid_publication_window`, `publish_rules_unavailable`. The last one means that
 the plugin that owns the type is away and its rules are not known (5.7), so it can
 work later. `failed_targets` names destinations that did not confirm. Others may
 have succeeded.
@@ -1482,12 +1577,19 @@ its own interface.
 The response is `{ recorded, errors }`. Item errors include `not_found` and
 `forbidden_page_type`.
 
-**`GET /audit/events?page_id=&limit=&before=`** answers `{ events: [...], next }`,
+**`GET /audit/events?page_id=&limit=&before=`** needs the plugin's approved
+`audit:read` capability, read scope on the page and a verified user with
+`audit:read` and page access. The host MUST record the read (Features §10).
+The route answers `{ events: [...], next }`,
 newest first and at most 200 at a time. Each event has `seq`, `event_id`,
 `occurred_at`, `action`, `event_class`, `outcome`, `actor_user_id`, `actor_name`,
 `actor_email` and `detail`. The two actor display fields MAY always be null.
 
 **`POST /holds`** keeps pages from being permanently erased before a date.
+It needs a separate `holds:place` approval and write scope for each page.
+Require a verified user with the host's retention-management permission
+(admin only if none is defined) or an authorized `place-hold` service.
+Both routes return `403 forbidden_capability` for a missing plugin approval.
 
 ```json
 { "holds": [{ "page_id": 1201, "keep_until": "2033-12-31", "reason": "Tax record" }] }
@@ -1497,6 +1599,242 @@ At most 100 distinct pages, with `reason` of 1 to 500 characters. The response i
 `{ holds: [{ page_id, status, keep_until? }] }`, where `status` is `placed`,
 `extended`, `unchanged`, `held_by_other`, `not_found` or `forbidden_page_type`. A
 plugin can lengthen a hold but MUST NOT be able to shorten one.
+
+### 10.8 CMS peer replication
+
+*Optional module: `replication`, Plugin v1.* CMS A runs the host API and
+owns the original. CMS B registers as a peer using the plugin interface.
+A sends notifications. B reads authorized drafts, stores private copies and
+pushes its local edits to A. A never polls B. No reverse registration, direct
+database access or additional HTTP routes are required.
+
+#### Pairing and discovery
+
+A **CMS peer** is a registration that both operators have explicitly paired.
+An ordinary plugin cannot acquire this role through a manifest change,
+`trusted-ui`, enrollment or a successful call to a discovery endpoint.
+
+1. The administrators verify the other operator, canonical HTTPS origins,
+   tenant, registration id, record selection, purposes and retention terms
+   through an independently trusted channel. Both MUST record their approval.
+   Configure a dedicated pairwise secret under §4, distinct from any other
+   registration. Pairing may use the existing enrollment mechanism or secure
+   operator provisioning. B MUST verify the configured host and A MUST verify
+   the configured receiver before enabling content exchange.
+2. A records the peer role locally. Require an explicit type list, read scope
+   and `replicate:<type>` for each type. `contentTypes.writeTypes` includes
+   read scope. It enables write-back only on the approved selection. Never
+   grant a wildcard for replication. Require `replication: true`, `uuids: true`,
+   `trustLevel: "server-only"` and subscriptions to all six hooks in §11.
+   Reject a grant to an ordinary plugin. Removing a prerequisite suspends sync.
+   A change of identity, origin or administrative operator suspends the
+   relationship until both sides verify it again.
+3. Both implementations MUST support v1, `uuids`, `hooks` and `replication`.
+   B MUST verify the six controls below in A's authenticated
+   `GET /__cms/protocol` (§16.2). A MUST verify that B explicitly requests
+   `replica-class-sets` in `requiresSecurity` and MUST enforce all six controls
+   even if B omits another requirement. Check again on refresh. If either side
+   lacks support, suspend replication before exchanging data. Never fall back
+   to a single class, public snapshots or shared storage.
+
+Example manifest for B. This requests editable guest copies with ordinary PII.
+It provides no SPI or PHI approval.
+
+```json
+{
+  "id": "cms-b",
+  "name": "Event operations",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "trustLevel": "server-only",
+  "replication": true,
+  "uuids": true,
+  "requiresSecurity": [
+    "tenant-isolation", "acting-user-required", "scoped-service-identity",
+    "field-level-protection", "audit-log", "replica-class-sets"
+  ],
+  "hooks": ["create", "submission", "update", "publish", "unpublish", "delete"],
+  "contentTypes": { "writeTypes": ["guest"] },
+  "capabilities": ["replicate:guest", "reveal:guest"]
+}
+```
+
+#### Scope and authorization
+
+Use §4.5 on every call. For the peer credential allow only discovery,
+`GET /__cms/content-meta`, `GET /__cms/pages`, `GET /__cms/pages/:uuid`
+and `PATCH /__cms/pages/:uuid`. Restrict lists, counts, metadata, notifications,
+reads and writes to the approved tenant, types, page access and selection.
+No create, delete, batch mutation, publish or onward replication follows from
+the peer grant. Use a separate registration for other roles.
+
+For an interactive operation on behalf of an A user, require A's live proof
+and permissions under §4.6. B's own user tokens cannot act as A's tokens.
+For an independently authorized synchronization job, require a current
+`x-cms-service-token` under [Security §5](cms-security-protocol.md#5-service-actions)
+with `page-read` (§8.8) for data reads, and `page-update` for PATCH.
+Require both for a write that returns a synchronized copy. B MUST check its
+local editor's rights when accepting an edit and again before pushing it.
+Record the local actor at B and the authenticated job at A. Never queue tokens
+or retry a denied interactive action using a job.
+
+Before returning data or committing an edit, A MUST check the current pairing,
+replication approval, record access, type scope, class approvals and actor
+authority. B MUST apply equivalent protection to its copy. Intersect both
+sides' grants and preserve the source classifications. For a path covered
+by several classes, every applicable row below MUST pass. If any required
+grant is absent, mask the value on reads and refuse changes to it. B MUST
+combine the source and local restrictions without discarding either set.
+No administrator maintains a list of editable fields.
+
+| Change to a replicated lect | Required in addition to valid replication and actor scope |
+| --- | --- |
+| Ordinary editable value | Approved `writeTypes` for this type |
+| Personal value | Write plus `reveal:<type>` and the PII authority in §8.8 |
+| Sensitive personal value | Write plus `reveal-spi:<type>` and the SPI authority in §8.8 |
+| Health value | Write plus `reveal-phi:<type>` and the PHI authority in §8.8 |
+| Identity, policy, system metadata or publication state | Never writable by replication |
+
+For the first version of this module only partial `lect` edits are supported.
+Reject other body keys except `version_action`. Validate the resulting change
+after the §8.4 merge, including deletions, nulls, arrays, localized values and
+parent replacements. Reject the entire edit with `403 forbidden_field` if it
+changes a protected path without authority, changes a system field, or
+contains an unrecognized field outside the agreed schema. Unchanged masks
+preserve stored values (§8.5). Never persist a mask as a replacement. If B
+cannot safely merge a partially visible collection it MUST leave it unchanged.
+A MUST reject any operation that could move a protected value to another
+item by reindexing a partially visible array. Check every affected path,
+even when its value would remain unchanged at the same index.
+
+#### Initial copy and subsequent reads
+
+1. B lists approved UUIDs with `GET /__cms/pages?page_type=guest&fields=uuid`
+   and follows §9.1 pagination. Allow only `page_type`, `fields=uuid`,
+   `limit` and `offset` on peer lists. Return only UUIDs and pagination data.
+   Use UUIDs across systems, never local ids.
+   A MUST apply selection before counting or paginating.
+2. B fetches each source with `GET /__cms/pages/:uuid`. A returns the authorized
+   `page` with its [draft revision](cms-core-protocol.md#45-editable-replicas),
+   a strong `ETag` header and a sibling `replica` object. Both members below
+   are REQUIRED on successful single-page peer GET and PATCH responses.
+
+   - `classes` maps every protected lect path (§5.7 syntax) to a nonempty
+     array of distinct class names, including on withheld paths. Use the
+     union of all applicable source classes in the order `pii`, `spi`, `phi`.
+     A single class is still an array. Use `{}` when no path is protected.
+     This format applies to the effective replica policy only. A single
+     manifest declaration in §5.7 still uses a scalar `class`.
+   - `masked` lists the withheld lect paths, each present in `classes`.
+     Use `[]` when nothing is withheld. A masked repeatable path covers every
+     matching item. Use full masks only. B MUST leave withheld values
+     unavailable, including masked top-level contact details under §8.8.
+     A withheld value cannot become an editable default.
+
+   A MUST refuse the affected transfer if it cannot produce the complete
+   policy. B MUST reject a missing or malformed map, an unknown class, a
+   detected omission or any policy it cannot enforce. Suspend use and
+   write-back of that record until a valid fresh read. Never replace a valid
+   baseline with the rejected response. A MUST return
+   `Cache-Control: private, no-store` on both routes. B keeps its authorized application copy under the agreed
+   retention policy.
+3. The validator MUST change with the source revision, representation,
+   applicable policy or mask set. B MUST store it verbatim with its authorized
+   baseline. B MUST NOT infer classifications from field names, copy unknown
+   policy as public, or use the publication header `x-cms-page-revision`.
+   If policy cannot be determined, stop the affected sync and restrict local
+   access until it is resolved.
+4. Apply §11 to every entry in a hook. A sends identifiers only for the
+   approved selection and omits user details by sending `user: null` to
+   peers. Treat each hook as a hint to re-read the current state. A save can
+   send only `publish`. A withdrawal alone does not delete a draft. Never
+   overwrite pending edits or generate a new outbound edit from a refresh.
+
+In this guest response B may read the email. The identity number also
+requires SPI approval. The medical note requires both SPI and PHI approval.
+
+```json
+{
+  "classes": {
+    "email": ["pii"],
+    "id_no": ["pii", "spi"],
+    "visits[*].note": ["spi", "phi"]
+  },
+  "masked": ["id_no", "visits[*].note"]
+}
+```
+
+#### Pushing an edit
+
+B MUST persist the pending change with its base validator before reporting
+it queued. Send only the changed values, subject to §8.4. Example request
+with authentication headers omitted:
+
+```http
+PATCH /__cms/pages/0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d HTTP/1.1
+Host: a.example.test
+Content-Type: application/json
+If-Match: "guest-15-v3"
+x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
+
+{"lect":{"attendance":true,"checkin_at":"2026-12-28T08:30:00Z"}}
+```
+
+- Use a fresh UUID for each logical edit. Require one strong
+  [If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1)
+  value. Missing precondition returns `428 precondition_required`. Reject
+  weak, wildcard, multiple or malformed validators with `400 invalid_precondition`
+  and missing or malformed operation ids with `400 invalid_operation`.
+- Authenticate and recheck current scope before consulting operation receipts.
+  Bind the receipt to tenant, registration and operation id. Record the source
+  UUID, actor or job, base validator and exact request identity securely.
+  A conflicting reuse returns `409 operation_conflict`. For an authorized
+  exact retry of a committed edit, skip the mutation and return the current
+  authorized representation. Never replay stored sensitive response bodies.
+- For a new operation compare and write atomically under Core §12.2. A stale
+  validator returns `412 precondition_failed` without changes. On success,
+  commit the draft, revision, receipt and audit event together. Respond
+  `200` with the same authorized shape and fresh validator as the GET.
+  Use the validator for the current authorized GET representation. Keep
+  responses out of shared caches.
+  Never republish automatically. B updates its baseline, acknowledges only
+  this edit and preserves later pending edits.
+- On timeout or transient failure apply §15.3 with bounded backoff. Reuse
+  the same id, base and body. Keep receipts at least through the agreed retry
+  period. After that period reconcile by reading before sending anything else.
+  Serialize writes per source record. A repeated hook or a successful refresh
+  MUST NOT cause another PATCH.
+
+#### Conflicts, reconciliation and termination
+
+On `412`, fetch the current authorized copy and compare it with the stored
+baseline and local edits. Retain remote changes to untouched paths. A matching
+result needs no write. Retry disjoint edits with the new validator and a new
+operation id only if the baseline is complete for the affected paths and
+authority is unchanged. Treat overlapping edits, arrays without stable identity,
+hidden dependencies and incompatible schema changes as conflicts requiring
+review. Never choose a winner by wall clock.
+
+Periodically reconcile the full authorized selection, including after restart
+or disconnection. Repeat unstable scans and recheck individual UUIDs missing
+from a list. Never infer deletion from a missing hook or a single list page.
+On a delete hint suspend writes until verified. On confirmed deletion, access
+loss or an inaccessible source, block local use and outbound writes. Never
+recreate a missing source. Separate transient failures from verified erasure.
+
+On revocation A MUST immediately deny affected operations. B MUST stop affected
+jobs and quarantine inaccessible data on notice or loss of valid authority.
+Bound offline use by an agreed expiry. After expiry require fresh authorization
+before use. Remove unauthorized copies, pending values, history and derived data
+under the agreed retention schedule, isolating any required holds. Re-pairing
+does not revive old queued writes. Publication withdrawal follows Publish §6
+independently. Further distribution requires separate source and local approval.
+
+Both sides MUST audit pairing, grants, access, pushes, conflicts, retries,
+revocations and disposal with tenant, registration, UUID where applicable,
+actor or job, operation id where applicable and outcome. Keep field values,
+request bodies and credentials out of logs. A can revoke future access but
+cannot remotely guarantee deletion of a copy already received by B.
 
 ## 11. Lifecycle hooks
 
@@ -1568,13 +1906,36 @@ in the [CMS Publish Protocol](cms-publish-protocol.md).
   9.12.
 - `page` MAY contain further host columns, such as `creator` and `editors`.
   Plugins MUST NOT republish columns they do not recognize.
-- The host MUST apply `publishLect` and `sensitiveFields` before sending, also when
-  the plugin that declared them cannot be reached (5.7).
+- The host MUST apply the effective rules in §5.7 and all restrictions in
+  [Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect) before sending,
+  including after unregistration.
 - Operations MUST be idempotent. The same `x-cms-operation-id` means the same
   operation. `publish/page` is an upsert by `uuid`, and removing an unknown
   `uuid` succeeds.
 - A target that stores tags separately SHOULD implement `publish/tags`.
   Otherwise a renamed tag stays stale until its pages are published again.
+
+A conforming target MUST declare `pageRevisions: true` in its manifest. The
+host MUST check this before sending a new page. A missing or false value
+means the target has not confirmed support. Report it as unavailable for new
+page deliveries. Continue authenticated removals for previous targets and
+track unconfirmed outcomes under Publish §6. During an upgrade, stop earlier
+senders, drain old deliveries and keep the latest revision across restarts.
+
+For `publish/page` and `publish/remove`, the host MUST send
+`x-cms-page-revision` as a decimal integer from 1 to 9007199254740991 without
+leading zeros. It increases on every new operation for the same tenant, target
+and page UUID, including removal. Retries keep the same revision, operation id
+and payload. Gaps are allowed. Never reset the counter on trash or restore.
+
+The target MUST update the page and its latest revision and operation id
+atomically. Keep this receipt after removal. Apply a higher revision, even
+when the first operation seen is a removal. Return `204` without a change
+for a lower revision or an exact repeat of the current operation. For an
+equal revision with conflicting id or body return `409 revision_conflict`.
+Missing or invalid revision or operation id returns `400 invalid_operation`.
+An operation id reused with different contents is invalid. The target MUST
+NOT make an older publication visible again.
 
 ### 12.1 What a target receives
 
@@ -1620,7 +1981,9 @@ The host maps `/admin/plugins/<id>/<rest>?<query>` to
 | JavaScript | Sends it as `text/plain`. Scripts come only from approved assets (5.6) |
 | SVG, XHTML, XML, an unknown type or none | Sends it with a policy that blocks scripts, such as `default-src 'none'; sandbox`. It still works as an image or a download |
 
-- Redirects from the plugin SHOULD be paths under `/admin/plugins/<id>/`.
+- Accept a browser redirect only if the parsed destination is on the canonical
+  host origin under `/admin/plugins/<id>/` for this plugin. Reject other
+  destinations. The server never follows the redirect (4.1).
 
 ### 13.2 Response modes
 
@@ -1759,8 +2122,10 @@ MUST NOT rely on them.
 - The host MUST check the user's own permission on every action and answer `403` or
   `404` without it. `x-cms-user` lists only the plugin's permissions, so a plugin
   cannot know in advance whether the user may publish.
-- The host MUST refuse an action that does not come from its own origin. A plain
-  form or a same-origin `fetch` is enough.
+- The host MUST refuse an action that does not come from its own origin.
+  A plugin form or same-origin `fetch` can start a publish, unpublish or
+  deletion. The host MUST obtain confirmation as in [Security §6](cms-security-protocol.md#6-admin-actions)
+  before committing it. The success column describes the confirmed action.
 - These actions act as the signed-in user, not as the plugin. Work that the plugin
   does itself belongs on the host API (section 9).
 - A host without publishing or search answers those paths with `404`.
@@ -1852,6 +2217,8 @@ when it leaves. The host takes the user from the session, never from the body, a
 drops entries that are not renewed.
 
 `GET /admin/api/sync/<id>` opens a WebSocket. The host MUST check its `Origin`.
+Recheck current page access before returning snapshots or relaying changes.
+An edit requires write permission. Revocation MUST stop further access.
 Messages are JSON, `path` is the name of a form field, and receivers MUST ignore
 types they do not know:
 
@@ -1918,6 +2285,7 @@ write the page itself.
 **Page fields:** `name`, `slug`, `weight`, `start`, `end`, `timezone`,
 `page_type`, `page_id`, `editors`, `tag_ids` (repeated), `language`, `return_to`.
 `action` selects an operation and is empty for a plain save, or `publish`.
+Apply the same checks and confirmation as 13.7 to a publish from this form.
 
 **Content fields:**
 
@@ -1959,6 +2327,7 @@ treat an unknown code according to its status.
 | 413 | `batch_too_large` with `max` | Too many items |
 | 503 | `service_mutation_unavailable`, `audit_unavailable` | The host could not complete or record the work |
 | 503 | `regulated_writes_unavailable` | Writes are paused by host policy |
+| 503 | `security_control_unavailable` | A required control became unavailable |
 
 ### 15.2 Minimum limits
 
@@ -1983,13 +2352,28 @@ portable plugin MUST NOT exceed them.
   have been committed. A plugin MUST check before it repeats a write that is not
   idempotent.
 - Safe to repeat: reads, `tags/ensure`, `taxonomies/ensure`, `PUT /state/:key`,
-  `DELETE`, a charge with a `charge_id`, and an update with `if_lect`.
+  a charge with a `charge_id`, and an update with `if_lect`. Before repeating
+  a delete, verify the intended records. A child selector can match new rows.
 - Not safe to repeat blindly: `POST /pages` without an `id`, `POST
   /pages/duplicate`, and `POST /sequences/:key/next`.
 
 ## 16. Versioning and extension
 
-This is protocol version 1. The rules for evolving it are:
+This is protocol version 1. Earlier drafts also report version 1. Check
+the negotiated modules and security controls before enabling optional
+features. A version number alone does not establish support for §8.8 or §10.8.
+
+- Bind the negotiated version to the registration. A version change MUST
+  suspend access pending fresh review.
+- When upgrading from an earlier draft, review existing disclosure approvals
+  under §8.8. Never infer SPI, PHI or replication access from `reveal:`.
+  Suspend access to affected types if either participant cannot enforce the
+  current class rules.
+- Require explicit pairing and authenticated discovery under §10.8. If the
+  host lacks `replication` or any required control, the peer MUST keep
+  replication disabled even when both sides report version 1.
+
+The rules for evolving this version are:
 
 - New optional fields, headers, error codes, routes and modules MAY be added
   within a version. Receivers MUST ignore fields and headers they do not know.
@@ -2014,14 +2398,24 @@ version the plugin speaks. A missing field means 1.
 `GET /__cms/protocol` needs the headers in 4.5 and answers:
 
 ```json
-{ "version": 1, "modules": ["core", "hooks", "state"] }
+{
+  "version": 1,
+  "modules": ["core", "hooks", "uuids", "replication"],
+  "security": {
+    "version": 1,
+    "capabilities": [
+      "tenant-isolation", "acting-user-required", "scoped-service-identity",
+      "field-level-protection", "audit-log", "replica-class-sets"
+    ]
+  }
+}
 ```
 
 `version` is the highest version the host supports. `modules` lists what this
 deployment can serve now. Names defined by this version:
 
 `core`, `enrollment`, `hooks`, `publishing`, `admin-ui`, `editor-views`, `state`,
-`sequences`, `files`, `limits`, `credits`, `audit-holds`, and `uuids` for hosts that follow
+`sequences`, `files`, `limits`, `credits`, `audit-holds`, `replication` (§10.8), and `uuids` for hosts that follow
 9.12.
 
 - A host MUST list a module only if it implements it, and MUST always list
@@ -2030,14 +2424,18 @@ deployment can serve now. Names defined by this version:
   about which prefixes this plugin may use.
 - Plugins MUST ignore names they do not know.
 - Hosts that predate this route answer `404`. A plugin MUST then assume version 1
-  and treat the modules as unknown, not absent.
+  and treat the modules as unknown, not absent. This supplies no evidence
+  of a required security control.
+- `security` is REQUIRED in this draft. Check capabilities separately from
+  modules and approvals under [Security §2](cms-security-protocol.md#2-security-requirements).
+  A plugin MUST NOT proceed with work that requires an unverified control.
 
 ## 17. Security considerations
 
 **For hosts**
 
 - *Server-side request forgery.* Plugin URLs are admin input. Apply 4.1 on every
-  call, including after DNS resolution where possible.
+  connection, including the destination used after DNS resolution.
 - *Least privilege.* Check declared **and** approved scope on every request.
 - *Identity takeover.* Without the binding in 6.2, a plugin could adopt another
   plugin's approvals by serving its id.
@@ -2085,8 +2483,11 @@ harm. Hosts SHOULD make that plain at the moment of approval.
 
 ## Appendix A: minimal plugin
 
-A complete server-only plugin, in standard web APIs. It labels each new event by
-reading and updating it through the host API.
+A single-tenant example illustrates authentication, discovery and an unattended
+update. The deployment supplies a current service credential from its secret
+store and a durable `runOnce` adapter. The adapter serializes retries by tenant,
+plugin and operation id, records successful work and reconciles uncertain writes
+before retrying. Its storage implementation is outside this example.
 
 ```js
 const MANIFEST = {
@@ -2094,6 +2495,7 @@ const MANIFEST = {
   name: 'Labeler',
   version: '1.0.0',
   protocolVersion: 1,
+  requiresSecurity: ['scoped-service-identity'],
   trustLevel: 'server-only',
   hooks: ['create'],
   contentTypes: { writeTypes: ['event'] },
@@ -2120,21 +2522,37 @@ export default {
       return new Response('forbidden', { status: 403 });
     }
 
+    const tenant = request.headers.get('x-cms-tenant') ?? env.CMS_URL;
+    if (tenant !== env.CMS_URL) return new Response(null, { status: 403 });
+    const op = request.headers.get('x-cms-operation-id');
+    if (!op) return new Response(null, { status: 400 });
     const headers = {
       'content-type': 'application/json',
       'x-plugin-id': MANIFEST.id,
       'x-plugin-secret': env.PLUGIN_SECRET,
     };
-    const { pages } = await request.json();
-    for (const { id, page_type: type } of pages) {
+    const offer = await fetch(`${tenant}/__cms/protocol`, {
+      headers, redirect: 'manual', signal: AbortSignal.timeout(15000)
+    });
+    if (!offer.ok) return new Response(null, { status: 503 });
+    const { version, security } = await offer.json();
+    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
+        security?.version !== 1 || !Array.isArray(security.capabilities) ||
+        !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
+        !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
+    const { pages, page } = await request.json();
+    for (const { id, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
-      const response = await fetch(`${env.CMS_URL}/__cms/pages/${id}`, {
-        method: 'PATCH',
-        headers,
-        redirect: 'manual',
-        body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
+      if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
+      await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
+        const response = await fetch(`${tenant}/__cms/pages/${id}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'x-cms-service-token': env.SERVICE_TOKEN },
+          redirect: 'manual', signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
+        });
+        if (!response.ok) throw new Error('update failed');
       });
-      if (!response.ok) return new Response('update failed', { status: 502 });
     }
     return new Response(null, { status: 204 });
   },
@@ -2143,7 +2561,8 @@ export default {
 
 To run it: deploy it, register its URL on the host, store the generated secret as
 `PLUGIN_SECRET` and the host's canonical origin as `CMS_URL`, approve write
-access to `event`, then enable it. It subscribes only to `create`, so its own
+access to `event`, provision a `page-update` grant for the intended events as
+`SERVICE_TOKEN`, then enable it. It subscribes only to `create`, so its own
 update cannot trigger it again.
 
 ## Appendix B: implementation checklists
@@ -2155,6 +2574,9 @@ update cannot trigger it again.
 - [ ] Creates one secret per plugin and compares it in constant time (4.2)
 - [ ] Binds manifest ids and takes changed ids offline (6.2)
 - [ ] Stores approvals and checks them on every request (6.3)
+- [ ] Enforces required controls on activation, refresh and execution (16.2)
+- [ ] Distinguishes user proof from scoped service authority (4.6)
+- [ ] Tracks outstanding withdrawals for every deletion route (9.9)
 - [ ] Accepts an approval only with proof that plugin pages never receive (6.3)
 - [ ] Charges only users proven by an acting token (10.6), if it has credits
 - [ ] Refuses plugins that need an unsupported version and serves `/protocol` (16)
@@ -2162,18 +2584,34 @@ update cannot trigger it again.
 - [ ] Accepts and gives uuids wherever it uses ids, if it lists `uuids` (9.12)
 - [ ] Follows the core protocol, including its test vectors (8)
 - [ ] Preserves stored values when a mask is written back (8.5)
-- [ ] Refuses filters and searches that would give away labelled fields (8.6)
+- [ ] Excludes masked fields from filters and searches even without labels (8.6)
+- [ ] Never treats `identity:email` as `lookup:<type>` (8.7–8.9)
 - [ ] Offers email lookup only with its own approval, a limit and a log, if at all (8.7)
-- [ ] Shows real contact details only with an approval per type, and only to users who may see them (8.8)
+- [ ] Checks type, class and user or job authority on each disclosure (8.8)
 - [ ] Sends a user's email to a plugin only with its approval, and never one that users share (8.9)
 - [ ] Runs no plugin script that was not approved, whatever its type or path (13.1, 13.4)
 - [ ] Keeps its CSP nonce out of plugin templates and HTML (13.3)
 - [ ] Serves the host pages, actions, icons and shared templates that plugin pages use, if it has the admin UI (13.7, 13.8)
 - [ ] Ignores a `return_to` outside its admin, and query text it did not write itself (13.7)
-- [ ] Publishes by its own copy of a plugin's rules, and refuses types without one (5.7)
-- [ ] Weakens or removes a privacy label only after an admin approves it (5.7)
+- [ ] Uses the effective host policy and refuses publication when it is unknown (5.7)
+- [ ] Preserves host restrictions across refresh, unregistration and reinstall (5.7, 6.3)
+- [ ] Checks separate authority for clearing rules and expanding publication (Security §6.1, Publish §4.1)
 - [ ] Sends publish targets only approved page types, with contact details masked (12.1)
 - [ ] Answers `404` for modules it lacks (3)
+
+**CMS peer replication (optional, §10.8)**
+
+Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for each supported direction.
+
+- [ ] Negotiates `replica-class-sets` and checks all source and local classes on reads and writes.
+- [ ] An ordinary registration cannot gain replication by changing a manifest. A v1 host without the replication module cannot enable peer sync.
+- [ ] The same UUID under a different tenant gives no access. Losing a required control suspends work.
+- [ ] An ordinary PII approval leaves SPI and PHI masked. Replacing a parent object cannot clear a hidden field.
+- [ ] An offline change commits once after a lost response. Reusing the operation id for different content fails.
+- [ ] A stale validator never overwrites a concurrent edit. Test independent and overlapping edits.
+- [ ] Missed, repeated and reversed hooks converge without echo writes. Test a save which sends only `publish`.
+- [ ] A live source stays unchanged publicly after write-back. Withdrawal, deletion and revocation have distinct outcomes.
+- [ ] After revocation queued edits cannot run, even after restart. No sensitive values appear in logs.
 
 **Core plugin**
 
@@ -2183,6 +2621,8 @@ update cannot trigger it again.
 - [ ] Enrolls only listed origins and never returns a setting (7.2, 7.4)
 - [ ] Does not follow redirects from the host (4.1)
 - [ ] Returns `acting_token` when it serves a signed-in user (4.6)
+- [ ] Checks required security controls for each tenant (16.2)
+- [ ] Rejects stale page writes after withdrawal when acting as a target (12)
 - [ ] Handles `forbidden_page_type` and missing modules clearly (3, 6.3)
 - [ ] Inspects per-item `errors` in `200` batch responses (9.6)
 - [ ] Names pages and tags by uuid on a host that lists `uuids` (9.12)
@@ -2219,7 +2659,8 @@ update cannot trigger it again.
 - It allows 300 email lookups (8.7) an hour for each plugin, and another 300 for each
   signed-in user of it.
 - It masks emails, phones and the names beside them by the name of the field, and
-  labelled fields by their label. Only labelled fields are kept out of searches.
+  labelled fields by their label. Its exclusion of only labelled fields from
+  searches falls short of §8.6 for other masked values.
   Form settings are not masked by name: those that start with `label_`, such as
   `label_email`, and the switch `require_email`.
 - Publishing approvals are under Plugins, on the plugin's page types screen.
