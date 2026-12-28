@@ -337,7 +337,7 @@ several CMSs is in 8.3.
 | `id` | 64-bit integer, unique | Given by this database. It says nothing about the `id` in the CMS |
 | `uuid` | text, unique | `uuid` of the page |
 | `created_at` | text | When the row was first written |
-| `updated_at` | text | When the row was last written |
+| `updated_at` | text | When the page itself was last written, see 8.2 |
 | `name`, `slug` | text | Published copies use the reduced snapshot (§4.1). See §11 for submissions. `slug` is **not** unique here |
 | `weight` | number | Sort order |
 | `start`, `end`, `timezone` | text or null | Publication window |
@@ -387,6 +387,8 @@ several CMSs is in 8.3.
   When the CMS adds a page, it MUST set `parent_id` on the rows that name it as their
   parent, and when it removes the page, back to null. This includes rows that it did not
   write. The `parent_id` of a tag works the same way.
+- Setting or clearing `parent_id` on those other rows MUST NOT change their `updated_at`.
+  Otherwise an older copy could look like the one that was written last (10.2).
 - A tag with another `uuid` can already have the `slug` of the tag. The CMS MUST then count
   the target as failed (5.2) and tell the user which two tags are in conflict. A page
   whose tag cannot be written MUST NOT be written either.
@@ -954,6 +956,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 It does not yet follow these points:
 
 - It still names the column `parent_id` as `page_id` in `pages` and `parent_tag` in `tags` (8.1).
+- When it sets or clears the parent of other rows, their `updated_at` changes too (8.2). A site
+  can then find the older of two copies that share a slug.
 - A plugin target cannot be asked what it holds, so a withdrawal that it missed is not
   repeated by itself, but waits for an administrator (6).
 - It sends a pointer as it is when it holds an id that no page has, and not as an empty
