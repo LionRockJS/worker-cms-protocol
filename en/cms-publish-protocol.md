@@ -343,7 +343,7 @@ several CMSs is in 8.3.
 | `lect` | text or null | The reduced lect, encoded as JSON |
 | `parent_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
 | `parent_uuid` | text or null | `uuid` of the parent page, also when it is not in the store |
-| `creator`, `editors` | integer, text, or null | Legacy columns. Publishers MUST write null on insert and replacement |
+| `creator`, `editors` | integer, text, or null | Legacy columns. They grant no access and do not hold the limits of a page (core protocol, [11.4](cms-core-protocol.md#114-page-access)). Publishers MUST write null on insert and replacement |
 
 `page_tags`:
 

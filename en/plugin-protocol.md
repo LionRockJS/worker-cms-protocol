@@ -388,7 +388,7 @@ for a lookup (8.7).
 | `GET /pages`, `GET /pages/:id`, `POST /pages/list-batch`, `/pages/search` | Read scope | Not needed for masked values. Real values and searches of labelled fields as in 8.6 and 8.8 |
 | `POST /pages/lookup` | Read scope and `lookup:<type>` | Not needed (8.7) |
 | `POST /pages`, `/pages/batch`, `/pages/duplicate` | Write scope | User, or `page-create` only if no positive fee applies (10.6) |
-| `PUT`, `PATCH /pages/:id`, `PATCH /pages/batch` | Write scope | User, or `page-update` |
+| `PUT`, `PATCH /pages/:id`, `PATCH /pages/batch` | Write scope | User, or `page-update`. A service also needs `page-publish` to change the publication window or republish automatically ([Security §5](cms-security-protocol.md#5-service-actions)) |
 | All deletions of pages (9.9) | Write scope | User, or `page-delete` |
 | `POST /pages/publish`, `/pages/unpublish` | Write scope and `publish:trigger` | User, or `page-publish` |
 | `POST /tags/ensure` | A taxonomy the plugin may use (9.11) | Not needed |
@@ -2731,6 +2731,8 @@ write the page itself.
 `page_type`, `parent_id`, `editors`, `tag_ids` (repeated), `language`, `return_to`.
 `action` selects an operation and is empty for a plain save, or `publish`.
 Apply the same checks and confirmation as 13.7 to a publish from this form.
+`editors` holds user ids separated by commas. It is only a label and grants no access. The
+limits of a page are in the core protocol, [11.4](cms-core-protocol.md#114-page-access).
 
 **Content fields:**
 
@@ -3240,6 +3242,11 @@ It does not yet follow these points:
   (5.3).
 - It answers a charge that names no user with `400 acting_user_required` instead of
   `401 acting_token_required` (10.6).
+- It accepts a charge without a `charge_id`, so a retry of that charge can bill twice (10.6).
+- It does not answer `409 grant_conflict` when a repeated wallet adjustment differs only in its
+  `note` (10.6).
+- It sends no `ETag` for a page and ignores `If-Match` (9.4, 9.7). An update can send `if_lect`
+  instead, which has to equal the stored lect.
 - It has no service grants (Security §5). It lets a plugin create, copy, upload and report
   usage without a user.
 - It lets anyone with `plugin:manage` approve access to personal data (6.3).

@@ -1050,8 +1050,21 @@ gives to an item without one is left out of `result`:
 - It seeds again on every save from the editor and on every plugin update that
   carries a lect.
 - Its page access (11.4) is described in
-  [page-access.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/page-access.md). A page
-  that a signed-in user creates starts out private to that user.
+  [page-access.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/page-access.md). It works
+  like Unix file permissions:
+  - A page has an owner, optionally one role as its group, and a mode of three digits: for the
+    owner, for users with the group's role, and for all other signed-in users. `0` is no access,
+    `4` is read, and `6` is read and edit. Only the first of these that fits a user counts.
+  - Named editors can always read and edit the page, whatever its mode. They do not need the
+    group's role.
+  - Publishing and deleting also need `content:publish` or `content:delete`. Only the owner and
+    an `admin` can change the access.
+  - A page that a signed-in user creates starts with mode `600`, private to that user. A page
+    without a policy follows the permissions of 11.3.
+  - The policy and the named editors are in the tables `page_access_policies` and
+    `page_edit_grants`. The older columns `creator` and `editors` of `pages` do not grant access.
+    `creator` is the owner while a page has no policy, and `editors` suggests named editors when
+    page access is turned on.
 - It has more permissions than 11.3 lists, for features such as credits, audit and
   regulated data. They are in `src/types.ts`.
 - A page under a record hold cannot be purged.

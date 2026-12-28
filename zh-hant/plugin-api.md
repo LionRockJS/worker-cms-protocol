@@ -10,15 +10,15 @@
 
 ## 驗證與批准
 
-呼叫 `/__cms` 時，請傳送 `x-plugin-id: <manifest id>` 及 `x-plugin-secret: <registration secret>`，並使用所連接 CMS 的標準網址。主機會找出已啟用且獲批准的插件註冊，核對該項註冊專用的密鑰。主機不接受以舊有環境變數 `PLUGIN_SECRET` 的值驗證傳入請求。此 API 使用插件憑證驗證身分，不使用瀏覽器工作階段。
+呼叫 `/__cms` 時，請傳送 `x-plugin-id: <manifest id>` 及 `x-plugin-secret: <registration secret>`，並使用所連接 CMS 的正規網址。主機會找出已啟用且獲批准的插件註冊，核對該項註冊專用的密鑰。主機不接受以舊有環境變數 `PLUGIN_SECRET` 的值驗證傳入請求。此 API 使用插件憑證驗證身分，不使用瀏覽器工作階段。
 
 插件可寫入透過 `contentTypes.blueprint` 擁有的類型，以及已在 `contentTypes.writeTypes` 宣告並獲管理員批准的類型。讀取範圍亦包括已獲批准的 `contentTypes.readTypes`。宣告的委派範圍須在 **Plugins → plugin → Page types** 獲批准後才生效。已獲批准的 `*` 授權存取各個具體類型。切勿把 `*` 當作頁面的 `page_type` 傳送。
 
 `x-acting-user-id` 可用來記錄操作歸屬哪名使用者，但不能指定由誰支付點數。收費須提供由主機簽署的 `x-acting-user-token`，否則呼叫回應 `401 acting_token_required`。這適用於按量收費、須付費的頁面建立、批次建立及複製，以及開始按月訂閱。`x-acting-user-id` 不能驗證使用者身分，亦不會授予該使用者的權限。受保護的變更記錄會識別已通過憑證驗證的插件，另行記錄插件聲稱的使用者身分。
 
-自動連接使用 `autoTenant: true`、插件的登記及撤銷處理程序，以及 `POST /__cms/tenant/claim`。領取憑證時毋須以密鑰驗證，但須提供綁定至該插件、有效期為五分鐘的一次性登記票證。主機回傳租戶身分、CMS 網址及配對密鑰。可選的 `tenantVars` 列出管理員可按租戶覆寫的插件環境變數名稱。主機永遠看不到變數值，設定畫面只顯示哪些變數已設定。由 SDK 0.5.0 起，只有營運者在 `TENANT_ENROLL_ORIGINS` 列出的新來源才可向插件登記。
+自動連接使用 `autoTenant: true`、插件的登記及撤銷處理程序，以及 `POST /__cms/tenant/claim`。領取憑證時毋須以密鑰驗證，但須提供綁定至該插件、有效期為五分鐘的一次性登記票據。主機回傳租戶身分、CMS 網址及配對密鑰。可選的 `tenantVars` 列出管理員可按租戶覆寫的插件環境變數名稱。主機永遠看不到變數值，設定畫面只顯示哪些變數已設定。由 SDK 0.5.0 起，只有營運者在 `TENANT_ENROLL_ORIGINS` 列出的新 origin才可向插件登記。
 
-插件會自行向主機指定的標準來源呼叫領取端點。因此，插件的執行環境必須能透過 HTTPS 連到該來源，且憑證須受公眾信任。只有 `localhost` 可使用明文 `http`。部署於 Cloudflare 的插件無法連到只供區域網絡使用的網址，例如 `https://cms.local`。此時領取會失敗，後台會顯示「The plugin refused the enrollment」（插件拒絕登記）。插件其後呼叫 CMS 時亦須能連到該來源。請為這類主機提供公開網址，例如透過 Cloudflare Tunnel，詳見 [Raspberry Pi 指南](https://github.com/LionRockJS/worker-cms/blob/main/docs/install/raspberry-pi.md#public-address-with-a-cloudflare-tunnel)。
+插件會自行向主機指定的正規 origin 呼叫領取端點。因此，插件的執行環境必須能透過 HTTPS 連到該 origin，且憑證須受公眾信任。只有 `localhost` 可使用明文 `http`。部署於 Cloudflare 的插件無法連到只供區域網絡使用的網址，例如 `https://cms.local`。此時領取會失敗，後台會顯示「The plugin refused the enrollment」（插件拒絕登記）。插件其後呼叫 CMS 時亦須能連到該 origin。請為這類主機提供公開網址，例如透過 Cloudflare Tunnel，詳見 [Raspberry Pi 指南](https://github.com/LionRockJS/worker-cms/blob/main/docs/install/raspberry-pi.md#public-address-with-a-cloudflare-tunnel)。
 
 ## 內置編輯器的指令碼
 
@@ -41,11 +41,10 @@
 以下所有路徑均相對於 `/__cms`。JSON 請求應傳送 `Content-Type: application/json`。以 PUT 上載檔案時，直接傳送物件的原始內容。
 
 | 方法及路徑 | 功能 |
-
 | --- | --- |
 | `GET /pages` | 列出指定類型的頁面，必須提供 `page_type`。支援 `limit`、`offset`、文字查詢 `q`、上層頁面 `page_id`，以及指標、純量、範圍、ID 或 slug 篩選。可用 `fields` 選擇回傳欄位，亦可設定 `include_tags=1`、`include_live_status=1` 及 `count=0`。 |
 | `POST /pages/list-batch` | 主體為 `{ queries: [...] }`。一次查詢多份各有識別鍵的類型清單，每項包含 `key`、`page_type`、`limit`、`sort`、`order`。可按純量、範圍或 ID 篩選，亦可透過 `group_by` 按分類分組。 |
-| `POST /pages/search` | 以結構化條件跨可讀取的類型搜尋，支援 AND／OR 配對、排序、分頁及可選的 `include_tags: true`。`sort` 接受頁面欄位或未加密的 blueprint 路徑（`position[*].organization_name` 按第一列排序，空值置後）。只有已登入、具有 `pii:reveal` 權限並以 `x-acting-user-token` 證明身分的使用者，才會配對受標示欄位，見[搜尋受標示欄位](#搜尋受標示欄位)。設定 `sealed: false` 一律排除這些欄位。回應列明實際使用的 `sealed` 值。以 `GET /content-meta` 取得可搜尋路徑。 |
+| `POST /pages/search` | 以結構化條件跨可讀取的類型搜尋，支援 AND／OR 配對、排序、分頁及可選的 `include_tags: true`。`sort` 接受頁面欄位或未加密的 blueprint 路徑（`position[*].organization_name` 按第一列排序，空值置後）。只有已登入、具有 `pii:reveal` 權限並以 `x-acting-user-token` 證明身分的使用者，才會配對已標示欄位，見[搜尋已標示欄位](#搜尋已標示欄位)。設定 `sealed: false` 一律排除這些欄位。回應列明實際使用的 `sealed` 值。以 `GET /content-meta` 取得可搜尋路徑。 |
 | `POST /pages/lookup` | 主體為 `{ page_type, fields, value }`。回傳載有完全相符電郵地址的頁面的 `ids`，見[查找電郵地址](#查找電郵地址)。 |
 | `GET /pages/:id` | 讀取範圍內的草稿頁面，當中的 `lect` 已解析。 |
 | `POST /pages` | 建立頁面，必須提供 `page_type`。支援名稱、slug、結構化 `lect`、上層頁面、排程、權重及標籤 ID。 |
@@ -72,13 +71,13 @@
 | `HEAD /files?key=...` | 只讀取物件的中繼資料，不讀取內容。 |
 | `PUT /files?key=...` | 把物件寫入主機 `MEDIA_BUCKET` 中已獲批准的前綴。沒有提供刪除檔案的端點。 |
 
-### 搜尋受標示欄位
+### 搜尋已標示欄位
 
 如欄位已在頁面類型的 `sensitiveFields` 中宣告（在 CMS 設定或擁有該類型的插件 manifest 內），插件看到的值會是 `***`。在 manifest 移除標示或降低保護程度，須經管理員批准才會生效。插件不得透過搜尋結果包含哪些頁面來推斷欄位值。
 
-- 如 `field_key` 或搜尋 `path` 指向受標示欄位，須提供已登入且具有 `pii:reveal` 權限的使用者的 `x-acting-user-token`，否則回應 `403 masked_field`。背景工作、提供 `x-acting-user-id` 或擁有該類型均不足以符合要求。
-- 如 `range_key` 指向受標示欄位，任何人都會收到 `403 masked_field`。`sort` 會忽略該欄位。
-- 任何人都可使用自由文字搜尋（`q` 或沒有 `path` 的條件），但只有上述使用者的搜尋才會涵蓋受標示欄位。
+- 如 `field_key` 或搜尋 `path` 指向已標示欄位，須提供已登入且具有 `pii:reveal` 權限的使用者的 `x-acting-user-token`，否則回應 `403 masked_field`。背景工作、提供 `x-acting-user-id` 或擁有該類型均不足以符合要求。
+- 如 `range_key` 指向已標示欄位，任何人都會收到 `403 masked_field`。`sort` 會忽略該欄位。
+- 任何人都可使用自由文字搜尋（`q` 或沒有 `path` 的條件），但只有上述使用者的搜尋才會涵蓋已標示欄位。
 - 每名使用者在每個插件每小時可作 600 次這類搜尋，超出後回應 `429 sensitive_search_limited`。每次均以 `plugin.sensitive-search` 記入審計記錄，不記錄搜尋文字。
 
 搜尋結果與其他讀取結果一樣會被遮蔽。規則按標示套用，與欄位名稱無關。未標示的電郵地址或電話號碼仍會顯示為 `***`，但可供搜尋。如須限制搜尋，請加上標示。`GET /content-meta` 在 `sensitive_fields` 列出標示。標示欄位時亦會將其加密，詳見[欄位加密](https://github.com/LionRockJS/worker-cms/blob/main/docs/field-encryption.md)。
@@ -126,7 +125,6 @@
 ## 請求及儲存限制
 
 | 操作或資源 | 限制及行為 |
-
 | --- | --- |
 | 一般請求主體 | 除下列例外，限 25 MiB。按串流實際傳送的位元組計算，超出時回應 HTTP 413 `body_too_large`。 |
 | 領取登記憑證的請求主體 | 4 KiB。 |
@@ -158,7 +156,6 @@ manifest 的 `limits` 可宣告頁面配額，範圍包括 `total`、`per_parent
 啟用可選的 `credits` 功能後，會加入以下端點。
 
 | 方法及路徑 | 功能及限制 |
-
 | --- | --- |
 | `GET /credits` | 取得已宣告且生效的價格及結餘。 |
 | `GET /credits/quote` | 按已宣告的鍵及數量報價，數量為 1–1,000,000。 |
@@ -171,16 +168,15 @@ manifest 的 `limits` 可宣告頁面配額，範圍包括 `total`、`per_parent
 
 宣告為 `plugin_only: true` 的費用只可從插件自己的錢包支付（見 `POST /credits/plugin-grant`），不會從會員結餘或共用點數池扣除。錢包結餘不足時回應 402，並在 `credit` 資料中列出 `plugin_only: true`。`GET /credits` 及 `GET /credits/quote` 均會回傳此標記。報價的 `affordable` 只考慮插件錢包的結餘。
 
-主機在建立頁面的流程中處理 `page_create` 收費，插件不應重複收費。主機會定期掃描用量，為週期性項目結算。價格及貨幣由主機設定決定，插件請求不能指定。詳見[點數路由](https://github.com/LionRockJS/worker-cms/blob/main/src/features/credits/routes/contributor-api.ts)。
+主機在建立頁面的流程中處理 `page_create` 收費，插件不應重複收費。主機會定期掃描用量，為經常性費用結算。價格及貨幣由主機設定決定，插件請求不能指定。詳見[點數路由](https://github.com/LionRockJS/worker-cms/blob/main/src/features/credits/routes/contributor-api.ts)。
 
 ## CMS 與插件的整合
 
 | Manifest 能力 | 主機行為及限制 |
-
 | --- | --- |
 | Manifest 及租戶探索 | 透過 `GET /__plugin/manifest` 取得 manifest，支援自動登記租戶及輪換或撤銷憑證。插件 ID 須符合 `^[a-z][a-z0-9-]{0,63}$`。 |
 | 內容類型及欄位 | 提供 blueprint、可重用區塊、分類設定、發佈時的 lect 欄位選取規則及欄位片段。 |
-| 瀏覽器信任級別 | `server-only` 沒有瀏覽器介面。`sandboxed-ui` 使用來源不透明的 iframe，不可宣告自訂編輯或讀取檢視。`trusted-ui` 允許在 CMS 來源使用獲批的資源及檢視。舊版 manifest 預設為 `trusted-ui`。 |
+| 瀏覽器信任級別 | `server-only` 沒有瀏覽器介面。`sandboxed-ui` 使用 origin 不透明的 iframe，不可宣告自訂編輯或讀取檢視。`trusted-ui` 允許在 CMS 的 origin 使用獲批的資源及檢視。舊版 manifest 預設為 `trusted-ui`。 |
 | 後台導覽及權限 | 在 `/admin/plugins/<id>` 下代理已驗證的 `/__plugin/admin/...` 請求，並列出可指派給角色的有效插件權限。 |
 | 自訂編輯及讀取檢視 | `newViews`、`editViews`、`readViews` 會取代已宣告類型的相應主機檢視。 |
 | 生命週期 hook | 已宣告的 `create`、`submission`、`update`、`publish`、`unpublish`、`delete` 通知會送往插件的 hook 處理程序。這些通知以非同步方式傳送，不構成跨 Workers 的交易。插件收到哪些頁面取決於以下規則。<br>• 沒有個別頁面存取政策的頁面會送往所有訂閱者。<br>• 如已啟用政策，只會送往在 manifest 宣告該頁面類型（透過 blueprint、`readTypes` 或 `writeTypes`）**且**獲管理員批准存取該類型的插件。所有在後台建立的頁面均有此政策（只限擁有人，模式 600）。<br>• 個別頁面的模式位元只決定使用者可看到甚麼，不影響插件會收到甚麼。<br>• 不獲傳送的頁面會連同插件及事件記錄下來，絕不送出。 |
@@ -196,6 +192,6 @@ manifest 的 `limits` 可宣告頁面配額，範圍包括 `total`、`per_parent
 
 常見錯誤包括輸入格式錯誤時的 400、密鑰錯誤時的 403 `forbidden`、類型未獲批准時的 403 `forbidden_page_type`、頁面或狀態不存在時的 404、更新前置條件不成立時的 409 `version_conflict`，以及大小或批次超出限制時的 413。存取檔案時可能收到 403 `file_storage_not_enabled` 或 `file_storage_not_approved`。沒有儲存桶時會收到 501 `file_storage_unavailable`。
 
-可選功能及部署政策可能限制可用的操作。受規管模式目前會暫停業務資料變更、提交內容匯入及週期性收費。即使操作已獲授權，審計或分級失敗亦可能令操作被拒絕。詳見[受規管模式設定](https://github.com/LionRockJS/worker-cms/blob/main/docs/audit/runbooks/regulated-profile.md)。
+可選功能及部署政策可能限制可用的操作。受規管模式目前會暫停業務資料變更、提交內容匯入及經常性收費。即使操作已獲授權，審計或分級失敗亦可能令操作被拒絕。詳見[受規管模式設定](https://github.com/LionRockJS/worker-cms/blob/main/docs/audit/runbooks/regulated-profile.md)。
 
 主機狀態以不透明的 JSON 儲存由主機管理的設定及關聯。切勿用它儲存憑證，請把憑證存於插件 Worker 的密鑰設定。取消插件註冊時會移除狀態，但會刻意保留序號計數器，以免重用號碼。此 API 不允許執行任意 SQL，亦不提供對其他插件資料或檔案前綴的無限制存取。
