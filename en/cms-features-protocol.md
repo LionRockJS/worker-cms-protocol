@@ -311,7 +311,7 @@ the core protocol, [section 10](cms-core-protocol.md#10-languages). Plugins get 
 ### 6.1 Locales
 
 A locale has a code as in the core protocol, a writing direction `ltr` or `rtl`, and
-OPTIONALLY another locale to fall back to. A CMS MUST have the texts of `en`, because
+an OPTIONAL fallback locale. A CMS MUST have the texts of `en`, because
 plugins rely on them for what they have not translated. An admin MAY switch `en` off as a
 choice for users.
 
