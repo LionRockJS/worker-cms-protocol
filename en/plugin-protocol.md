@@ -1510,6 +1510,11 @@ Copies are charged like new pages, with the same `401` and `402` answers (9.5).
 
 ### 9.9 Deletion
 
+When trash is disabled (Core §12.4), all routes below, including the POST
+aliases, MUST reject otherwise valid and authorized requests with
+`503 service_mutation_unavailable`. No page moves or withdrawals occur.
+The success responses below apply when trash is enabled.
+
 Deletes move pages to trash, from which an admin can restore them.
 
 - `DELETE /pages/:id` answers `{ "ok": true, "id": 1201, "withdrawal": "complete" }`

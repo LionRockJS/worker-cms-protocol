@@ -54,6 +54,10 @@ behaviors. Passing it alone cannot establish compliance with every requirement.
 
 ## 2. Test setup
 
+Run F21–F23 for the corresponding disabled configurations. When trash is
+disabled, use F23 in place of steps requiring successful page deletion,
+restore or purge. Still test independent withdrawal and access checks.
+
 Run on an isolated test instance with synthetic data. A test adapter MAY create
 fixtures, control time, capture outbound calls and simulate a temporarily
 unavailable target. No product has to expose test endpoints. Use the same
@@ -319,6 +323,11 @@ even when the admin search screen is absent.
 | F16 | Credits | Start at 10 credits. Race two identical adjustments of −7 with the same fresh `grant_id` and distinct signed request ids. Restart, add 2 under a new id, then retry the original adjustment | One debit. Both initial responses report `plugin_balance: 3`, one with `duplicate: false` and one with `duplicate: true`. The retry reports `duplicate: true` and `plugin_balance: 3`. The actual balance stays 5 |
 | F17 | Credits | Apply a positive adjustment. Reuse its `grant_id` with a changed amount, a changed note or, where supported, another valid currency, one change at a time. Then repeat the original request | Each change returns `409 grant_conflict`. The original retry returns the first result with `duplicate: true`. Only the initial adjustment affects any balance |
 | F18 | Credits | Apply the same positive adjustment with the same `grant_id` under two registrations in one tenant and, where supported, under the same registration id in another tenant. Retry each request | Each tenant and registration pair gets one independent credit with `duplicate: false`. Each retry returns its own original result with `duplicate: true` |
+| F19 | `profiles` | Give only profile A `content:read`. Read a draft with the shared login alone, then as A, then as B. Grant both profiles read and write access. Where supported, repeat the reads on a draft limited to A. Have both edit another unrestricted draft | Only A succeeds in each read test. Where edits record the actor, each edit shows its own user's id |
+| F20 | `plugin-pointer-indexes` | With fixed data, run a paginated `GET /pages` pointer filter before and after indexing the key and again after removing the index. Include a hidden match and, where supported, references to the same page by both id and uuid | Each fresh scan returns the same visible ids in the prescribed order, with the same page boundaries. No hidden page appears. Stored pointers are unchanged |
+| F21 | `audit` disabled | Disable the admin reader, perform an audited change and inspect the log through an authorized test fixture. Test plugin access separately | The reader is unavailable. Earlier and new events remain. Apply F05 if Audit and holds is present and H16 if absent |
+| F22 | `i18n` disabled | Save a second locale and a translation override. Disable editing, sign in with that locale and fetch its catalog | Editing is unavailable. The selected locale, override and fallback texts still work |
+| F23 | `trash` disabled | Keep a trashed page and a published draft. Disable trash. Try restore, purge, admin bulk deletion and each applicable Plugin §9.9 route with valid authority | All fail. Plugin deletions return `503 service_mutation_unavailable`. The retained page stays hidden from drafts. Draft and published copies are unchanged. No new withdrawal is queued |
 
 ## 7. Interoperability
 

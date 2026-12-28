@@ -89,6 +89,7 @@ A CMS conforms if it follows sections 4 to 12. These parts are OPTIONAL:
 | Custom roles | 11.2 | Only the four standard roles exist |
 | Page access | 11.4 | Roles alone decide who can read and change a page |
 | Version history | 12.3 | A save cannot be undone, and `If-Match` still works |
+| Trash | 12.4–12.6 | Refuse page deletion, restore and purge. Keep existing trash records |
 
 A reader conforms if it follows sections 4 to 6 and 10.
 
@@ -798,6 +799,14 @@ This section applies only when the CMS keeps version history.
   as well.
 
 ### 12.4 Trash
+
+With `trash` disabled, the CMS MUST refuse single, batch, child and bulk page
+deletions, including plugin requests (§9.9 of the plugin protocol). It MUST NOT
+delete pages permanently instead, change drafts or start withdrawals for
+these requests. Restore and purge are unavailable. Existing trash stays out
+of draft results and outstanding withdrawals still require retries.
+
+The following operations through §12.6 apply when trash is enabled.
 
 Deleting a page moves it to trash with its versions and tag links. A trashed page
 MUST NOT appear in lists, lookups or searches of drafts.

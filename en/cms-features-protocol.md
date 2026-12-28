@@ -9,7 +9,8 @@
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
 This document specifies the optional features of a content management system (CMS)
-that other software can notice: media files, search, interface languages, credits,
+that affect other software. It covers shared-login profiles, plugin pointer
+indexes, media files, search, interface languages, credits,
 background work, the settings file and the audit log. It is written so that a
 developer can build any of them in any language, and plugins, websites and settings
 from another CMS still work. Each chapter stands alone. A CMS can offer one of these
@@ -68,13 +69,33 @@ Some features already have their rules in another protocol. This table says wher
 | Background work | Section 8 |
 | Moving settings between CMSs | Section 9 |
 | Audit log | Section 10, with the plugin protocol, [10.7](plugin-protocol.md#107-audit-and-holds) |
+| Shared-login profiles (`profiles`) | Section 2.1 |
+| Plugin pointer indexes (`plugin-pointer-indexes`) | Section 2.2 |
 
-These need no fixed rules, because no other software can tell the difference:
+Both features are OPTIONAL. The CMS chooses how people sign in, how it stores
+indexes and caches, and how it designs its admin screens.
 
-- how people sign in, and whether several people share one login. Each of them is a
-  separate user with an `id` of their own;
-- database indexes and caches;
-- the design of the admin screens.
+### 2.1 Shared-login profiles
+
+When several people share a login, each profile MUST be a separate user with
+its own stable `id` (Core §11). The shared login alone MUST NOT authorize an
+action on behalf of a profile. First verify which profile the person may use.
+
+For each user action, check the active user's permissions and page access.
+Use that user's `id` wherever the protocol identifies the acting user, including
+in plugin requests and audit events. Switching profiles MUST NOT carry over
+the previous user's authority. Without profiles, a login identifies one user.
+
+### 2.2 Plugin pointer indexes
+
+A plugin uses the same pointer filters whether or not the CMS indexes a key.
+For the same data, request and caller, an index MUST preserve the matches,
+access checks, ordering and pagination specified in Plugin §§9.1 and 9.12,
+including matching both `id` and `uuid` forms where required.
+
+Adding, rebuilding or removing an index MUST NOT change stored pointers or
+make a supported filter unavailable. A plugin need not discover which keys
+are indexed.
 
 ## 3. Conformance
 
@@ -82,18 +103,22 @@ Each participant MUST follow the [CMS Security Protocol](cms-security-protocol.m
 for its role and enabled features. Use the [CMS Conformance Protocol](cms-conformance-protocol.md)
 to test and report the parts implemented. Optional modules remain optional.
 
-Sections 4 to 10 are each OPTIONAL. A CMS conforms to a section when it follows all
+Sections 2.1, 2.2 and 4 to 10 are each OPTIONAL. A CMS conforms to a section when it follows all
 of it, apart from the parts marked OPTIONAL there.
 
-| Section | Without it |
+The rules for disabled controls apply even when their editing or review
+screens are absent. A CMS that omits interface languages entirely still
+serves its single language at the catalog address.
+
+| Section | When absent or disabled |
 | --- | --- |
 | Media (4) | `/media/` answers `404`. Editors can still type the address of a picture elsewhere |
 | Search (5) | Its screens answer `404`. Plugins can still search, which is part of the plugin protocol's Core |
-| Interface languages (6) | The admin is in one language. The catalog address still answers it |
+| Interface languages (6) | Disabling `i18n` removes locale and translation editing. Locale selection and the catalog still work |
 | Credits (7) | Every plugin action is free, and the credit routes answer `404` |
 | Background work (8) | Long work runs while the user waits |
 | Settings file (9) | Settings are entered again by hand |
-| Audit log (10) | The plugin protocol's audit routes answer `404` |
+| Audit log (10) | Disabling `audit` removes the admin log reader. Recording continues. Plugin access depends on Plugin §10.7 |
 
 These permissions belong to this document. They add to the list in the core protocol,
 [11.3](cms-core-protocol.md#113-permissions):
@@ -303,6 +328,10 @@ notice the result, so:
   the numbers it reports.
 
 ## 6. Interface languages
+
+With `i18n` disabled, the CMS MUST still apply §§6.1–6.3 to existing locale
+settings, saved translations and bundled catalogs. A CMS with no additional
+locales can serve just `en`.
 
 The language of the admin's interface is separate from the language of the content, see
 the core protocol, [section 10](cms-core-protocol.md#10-languages). Plugins get it as
@@ -588,6 +617,11 @@ An import adds and changes. It MUST NOT delete anything that is not in the file.
   Declining it changes nothing. Other imports SHOULD also offer a preview.
 
 ## 10. Audit log
+
+Disabling the admin reader (`audit`) MUST NOT stop required event recording,
+erase existing events or change retention duties. The host independently
+chooses whether to offer the Audit and holds module (Plugin §10.7). If it
+omits that module, its routes answer `404` under Plugin §3.
 
 An audit log tells who did what and when. A plugin adds entries and reads those of a page
 as in the plugin protocol, [10.7](plugin-protocol.md#107-audit-and-holds).
@@ -973,6 +1007,11 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 - [ ] Keeps content and personal data out of events, and makes the fingerprint with a key (10.1)
 - [ ] Keeps every event readable for at least 90 days (10.1)
 - [ ] Deletes events only after their segment was read back (10.2)
+
+**Profiles and pointer indexes**
+
+- [ ] Checks access and identifies the actor separately for each profile (2.1)
+- [ ] Preserves pointer query results with and without indexes (2.2)
 
 ## Appendix C: reference CMS notes
 
