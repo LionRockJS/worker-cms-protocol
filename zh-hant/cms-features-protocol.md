@@ -3,6 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **版本：** 1（草案）
+**草案修訂號：** 2（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-features-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -33,6 +34,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 頁面、lect、標籤、blueprint 及其他內容用語，定義見[核心協定](cms-core-protocol.md#1-慣例)。JSON 以 UTF-8 編碼。「管理員」指擁有 `admin` 角色的使用者。
 
@@ -319,6 +322,8 @@ CMS 可就插件的動作向使用者收費。Manifest 條目及 API 路由載�
 
 如已收費而其後工作確定失敗，CMS **必須**把點數退回原先付款的錢包。如無法確定工作是否已完成，則**不得**自行退款，而要向管理員回報。
 
+插件如已收費而其後工作失敗，由它自己以 `POST /credits/refund` 退回點數（插件協定[第 10.6 節](plugin-protocol.md#106-點數)）。同一項收費的所有退款合計**不得**超過該項收費，CMS 自行作出的退款亦計算在內。每次退款都是一項帳本記錄，並指明該項收費。
+
 ### 7.6 經常性費用
 
 插件回報使用者正在使用的數量，CMS 則每月收費一次。收費為 `ceil(units / per) * price`。
@@ -484,7 +489,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 
 - 同一版本內**可以**加入新的可選欄位、檔案類型、部分及錯誤代碼。程式**必須**忽略不認識的內容。
 - 審計事件的新欄位放在行尾。較舊的區段維持不變。
-- 移除本文件任何內容，或改變其意思，均需要新版本。
+- 移除本文件任何內容，或改變其意思，均需要新版本。版本 1 仍屬草案期間，只需新的草案修訂號，見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 ## 12. 安全考慮
 
@@ -755,7 +760,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 - [ ] 依次嘗試插件、使用者及共用錢包，並且不拆分（7.3）
 - [ ] 只為擁有 `credits:spend-shared` 的使用者動用共用錢包（7.3）
 - [ ] 未付全額便不建立頁面（7.4）
-- [ ] 向付款的錢包退款（7.5）
+- [ ] 向付款的錢包退款，並且永不超過該項收費（7.5）
 - [ ] 按測試向量收取經常性費用（7.6）
 
 **背景工作**
@@ -781,7 +786,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
-- 每項功能是 `src/features` 內的一個資料夾，在 `cms.features.json` 啟用。設定檔功能在 `src/core/config-transfer`。測試向量在 `test/cms-features-protocol.test.ts` 對它執行。
+- 每項功能是 `src/features` 內的一個資料夾，在 `cms.features.json` 啟用。設定檔功能在 `src/core/config-transfer`。測試向量在 `test/cms-features-protocol.test.ts` 對它執行。這些向量取自其 `docs` 資料夾內的本文件副本，該副本可能較舊。
 - 一次上載可有 10 個檔案，每個 25 MiB。`MAX_UPLOAD_MB` 可更改大小。
 - 它亦為自己的畫面，在 `/media-preview/<key>` 提供圖片的小型 WebP 版本。私有檔案在 `/admin/media/<key>`，並需要 `media:regulated`。
 - 它每 5 分鐘收取經常性費用，每次最多 25 項。如插件沒有回應，一小時後再試。
@@ -792,6 +797,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 它尚未遵從以下各點：
 
 - 它容許每個使用者以共用錢包付款（第 7.3 節）。
+- 它沒有供插件退還收費的路由（第 7.5 節）。
 - 其 `query_fingerprint` 是一般的 SHA-256，截短至 24 個十六進制字元（第 10.1 節）。
 
 <!-- {% endraw %} -->

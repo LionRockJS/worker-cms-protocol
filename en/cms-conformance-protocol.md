@@ -1,6 +1,7 @@
 # CMS Conformance Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md)
 
@@ -27,9 +28,13 @@ implementing a CMS. A publisher can be tested without installing an admin UI.
 MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL
 have the meanings in RFC 2119 and RFC 8174 when written in capitals.
 
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
+
 Name each role, its supported modules, store forms and security capabilities.
-A claim covers one build and configuration. Include the revision of these
-drafts because earlier drafts also identify themselves as version 1.
+A claim covers one build and configuration. Include the draft revision at the top
+of this document because earlier drafts also identify themselves as version 1.
 
 | Role in a report | Contract | Required checks when applicable |
 | --- | --- | --- |
@@ -99,6 +104,7 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C05 | CMS | Writer changes the end time without publication rights | Change refused, original window retained |
 | C06 | CMS and reader | Use the value `<b>Gala</b>` in a plain-text title | A displaying reader treats the value as text. A storage-only implementation preserves it as data |
 | C07 | CMS | A user attempts to grant a permission they lack through a role | No new permission is granted |
+| C08 | CMS | Save three items without `_id` and read them back. Send only the `_id` of the third and the first, in that order | Each item got an `_id`. Both remain complete, in the new order, and the second is gone |
 
 ## 4. Hosts and plugins
 
@@ -128,6 +134,12 @@ verify that it sends the required information and handles the stated outcome.
 | H28 | Host | Create a page with a valid signature and neither user nor service proof. Repeat with a `page-create` grant for another type, then for the right type | `401 acting_token_required`, `403 forbidden_service_action`, then created |
 | H29 | Admin UI | From an approved script, open and submit the confirmation of a role change | No change without the further proof of Security §6 |
 | H30 | Host | Approve `reveal:event` as an administrator with `plugin:manage` and without `pii:reveal` | Refused. No grant |
+| H31 | Host | Label the name of `event` with `pageName`. Create a page named `Jane Example`, then read, search and publish it | The slug is random. The name is masked, not found by a search, and sent to every target as `event` |
+| H32 | Host and plugin | Purge a page while a plugin that keeps a copy of it is away. Restart the host, then the plugin | The notice is repeated under one operation id until the plugin confirms it. The copy is gone. The host shows the open notice in the meantime |
+| H33 | Enrollment | Rotate the secret. Use the new one at once and the old one after eleven minutes. Rotate again and revoke | Accepted, then refused. After the revocation both secrets are refused at once |
+| H34 | Files | Delete an uploaded file twice with a proven user, then once with neither user nor service proof | The first two calls succeed and the file is gone. The third answers `401 acting_token_required` |
+| H35 | Host | Read a type with `cursor` in steps of one page while another page is saved. Then change only a weight and read with the first `as_of` as `updated_since` | Every page comes exactly once. The second read holds both changed pages |
+| H36 | Host with publishing | Withdraw the live fixture with `POST /pages/unpublish`, first as a user without `content:publish`, then with it, then again | Refused, then withdrawn with the draft unchanged, then `not_published` |
 
 ### 4.1 Host privacy decisions
 
@@ -204,6 +216,8 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P13 | Publisher | After P12, approve release of `contact` for all destinations and then explicitly publish with current authority and no other restrictions | Approval sends nothing. Only the fresh publication includes the field |
 | P14 | Publisher | Start with an unlabelled, published synthetic field. Add a strip rule while one destination is offline | Replace or withdraw affected copies, invalidate caches and track cleanup through recovery |
 | P15 | Publisher | Publish the labelled `contact`, approve it as public and publish again, then change its class to `spi` | Left out, then sent readable, then removed from the live copies. Never sent encrypted |
+| P16 | Publisher with plugin targets | Publish and withdraw a page. Restore the publisher from a backup made before both, with the publication still queued | The queued publication is refused with `stale_revision` and not repeated by itself. An administrator is told. A new authorized publication gets a revision above `latest` and succeeds |
+| P17 | File publisher and reader | List pages from the index alone, one of them after its `end`. Then withdraw another | The first is hidden. The second is confirmed as withdrawn only when its file and its entry are gone |
 
 ### 5.1 Revision sequence
 
@@ -211,15 +225,16 @@ Use a fresh fixture page at one target. A `page` row sends the complete
 snapshot of Plugin §12 for that UUID. A `remove` row sends only the UUID in
 the body. Map `op` and `revision` to the `x-cms-operation-id` and
 `x-cms-page-revision` headers. Reuse the original bytes on repeats. Restart
-the receiver after the second row. The status `2xx` accepts any success code.
+the receiver after the second row. The status `2xx` accepts any success code. A row with
+`error` states the code in the answer, which also holds `latest`.
 
 ```json
 [
   { "route": "page",   "op": "p7", "revision": "7", "status": "2xx", "stored": true,  "latest": 7 },
   { "route": "remove", "op": "r8", "revision": "8", "status": "2xx", "stored": false, "latest": 8 },
-  { "route": "page",   "op": "p7", "revision": "7", "status": "204", "stored": false, "latest": 8 },
+  { "route": "page",   "op": "p7", "revision": "7", "status": "409", "error": "stale_revision", "stored": false, "latest": 8 },
   { "route": "remove", "op": "r8", "revision": "8", "status": "204", "stored": false, "latest": 8 },
-  { "route": "page",   "op": "p8", "revision": "8", "status": "409", "stored": false, "latest": 8 },
+  { "route": "page",   "op": "p8", "revision": "8", "status": "409", "error": "revision_conflict", "stored": false, "latest": 8 },
   { "route": "page",   "op": "p9", "revision": "9", "status": "2xx", "stored": true,  "latest": 9 }
 ]
 ```
@@ -240,6 +255,7 @@ even when the admin search screen is absent.
 | F06 | Credits | Repeat an identical metered charge with the same charge id and authorized payer | One debit. Reuse for a different charge returns `409 charge_id_conflict` |
 | F07 | State | Give two plugins the same state key | Each sees only its own value |
 | F08 | Live editing | Revoke page access while a browser session is connected | No further snapshots or changes for that session |
+| F09 | Credits | Charge 5 units with a charge id. Refund 2, repeat that refund, then refund 4 more under a new refund id | The 2 units go back once, to the wallet that paid. The last refund answers `409 refund_exceeds_charge` |
 
 ## 7. Interoperability
 
@@ -279,7 +295,7 @@ data. The following example is an incomplete report, not a test of Worker CMS.
 ```json
 {
   "version": 1,
-  "draftRevision": "example-revision",
+  "draftRevision": 2,
   "implementation": "example-host",
   "build": "example-build",
   "configuration": "single-tenant",

@@ -1,6 +1,7 @@
 # CMS 核心協定
 
 **版本：** 1（草案）
+**草案修訂號：** 2（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-core-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -33,6 +34,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 - 內容為 JSON，以 UTF-8 編碼。
 - 正規表達式採用 ECMAScript 語法。
@@ -109,7 +112,7 @@ CMS 遵從第 4 至 12 節，即屬符合本協定。以下部分為**可選**�
 | `start`、`end`、`timezone` | 發佈時段，見第 4.2 節 |
 | `parent_id` | 上層頁面的 `id`，或 null，見第 4.3 節 |
 | `parent_uuid` | 上層頁面的 `uuid`，或 null，見第 4.3 節 |
-| `created_at`、`updated_at` | 由 CMS 設定 |
+| `created_at`、`updated_at` | 由 CMS 設定。草稿的每次變更都會設定 `updated_at`，包括更改權重、匯入及還原 |
 | `revision` | 伺服器管理的草稿修訂號。第 4.5 節的複寫記錄**需要**提供此欄位，其他情況屬可選 |
 | `lect` | 結構化內容，見第 5 節 |
 
@@ -120,14 +123,21 @@ CMS 遵從第 4 至 12 節，即屬符合本協定。以下部分為**可選**�
 - slug **必須**符合 `^[a-z0-9-]+$`，並且最多有 200 個字元，包括所加的數字。在此規則之前已有的較長 slug 仍然有效，直至它被更改。
 - 它在所有頁面類型的草稿中**必須**唯一。如想用的 slug 已被佔用，CMS 會在後面加上 `-2`，再來是 `-3`，如此類推，而**不得**拒絕該頁面。
 - 由名稱產生 slug 的方法：轉為小寫，把每一段連續的 `a-z` 及 `0-9` 以外字元換成一個 `-`，再移除首尾的 `-`，並縮短至上限長度。如果甚麼都不剩，就用頁面類型。
+- 名稱屬個人資料時，slug **必須**是隨機的，而不是由名稱產生，見插件協定[第 5.7 節](plugin-protocol.md#57-內容類型)。
 
 呼叫方**必須**從回應讀取獲分配的 slug，不能假設得到的就是自己要求的那個。
 
 ### 4.2 發佈時段
 
-`start` 及 `end` 是本地日期時間，例如 `2026-05-01T18:30`。`T` **可以**改為空格，秒數**可以**寫出，時間**可以**省略，省略即表示 00:00。值的結尾**可以**帶 `Z` 或 `+08:00` 之類的時差，此時以它為準，不理會 `timezone`。
+`start` 及 `end` 是本地日期時間，例如 `2026-05-01T18:30`。值**必須**符合以下格式，並且是真實存在的日期及時間，小時最大為 23，分鐘及秒數最大為 59：
 
-`timezone` 是 IANA 名稱，例如 `Asia/Hong_Kong`，或時差，例如 `+0800`。如未提供，按 UTC 解讀。界限本身帶有時差時，毋須另用時區。非 null 的界限若無法解讀、所需時區無法識別，或本地時間有歧義或不存在而又未明示時差，發佈時段均屬無效。CMS **必須**拒絕設定無效時段的變更，亦**不得**發佈時段無效的頁面。讀取端**必須**隱藏已有的無效頁面，直至時段獲修正。
+```
+^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)?(?:Z|[+-]\d{2}:?\d{2})?$
+```
+
+沒有時間即表示 00:00。結尾帶有 `Z` 或 `+08:00` 之類的時差時，以它為準，不理會 `timezone`。
+
+`timezone` 是 IANA 名稱，例如 `Asia/Hong_Kong`，或符合 `^[+-]\d{2}:?\d{2}$` 的時差，例如 `+0800`。如未提供，按 UTC 解讀。界限本身帶有時差時，毋須另用時區。非 null 的界限若無法解讀、所需時區無法識別，或本地時間有歧義或不存在而又未明示時差，發佈時段均屬無效。CMS **必須**拒絕設定無效時段的變更，亦**不得**發佈時段無效的頁面。讀取端**必須**隱藏已有的無效頁面，直至時段獲修正。
 
 時段有效時，按以下次序判斷頁面狀態：
 
@@ -220,13 +230,15 @@ lect 是採用 [LECT](https://lectjs.com/index.html) 格式的 JSON 物件，並
 | 鍵 | 意思 |
 | --- | --- |
 | `_type` | 頁面類型或區塊類型 |
-| `_id` | 識別區塊的不透明字串。在頁面內**建議**唯一 |
+| `_id` | 1 至 64 個字元的不透明字串，識別區塊或可重複欄位的項目，見下文 |
 | `_name` | 區塊的標籤文字，向編輯者顯示 |
 | `_weight` | 項目或區塊的排序值 |
 | `_pointers` | 指標 |
 | `_blocks` | 區塊 |
 | `_tags` | 內嵌標籤 |
 | `_modifier`、`_updated_at` | **可選**的管理資料：最後儲存者的使用者 id（插件為 0）及其時間 |
+
+CMS 儲存 lect 時，**必須**為每個沒有 `_id` 的區塊及項目加上一個，並**必須**保留已有的。`_id` 在其所屬陣列內**必須**唯一。不符合上述格式的值視為沒有。在此規則之前的內容，其項目在下次儲存之前可能沒有 `_id`。
 
 沒有 `_type` 的區塊屬於 `default` 類型。沒有 `_weight` 的區塊，以它在陣列中的位置為權重。
 
@@ -301,7 +313,7 @@ CMS 先按新頁面的 blueprint 填充初始 lect，然後才合併所收到的
 | 多語欄位 | `{ "<default language>": "" }` |
 | 可重複欄位 | 一個 `_weight` 為 0 的項目，按它自己的條目填充 |
 
-因此每個可重複欄位一開始都有一個空項目。讀取端**必須**忽略沒有實際值的項目，而**不得**以陣列長度作為有資料的依據。
+因此每個可重複欄位一開始都有一個空項目。讀取端**必須**忽略沒有實際值的項目（`_id` 及 `_weight` 不算實際值），而**不得**以陣列長度作為有資料的依據。
 
 CMS **可以**在日後儲存時再次填充，令頁面取得 blueprint 新增的欄位。已儲存的值永遠優先於初始值。
 
@@ -309,14 +321,14 @@ CMS **可以**在日後儲存時再次填充，令頁面取得 blueprint 新增�
 
 ### 6.3 區塊
 
-區塊類型有自己的 blueprint。新區塊以同樣方式填充，`_type` 設為區塊類型，另加 `_id`、`_name` 及 `_weight`。其權重為頁面各區塊中最高權重加一。可重複欄位的新項目亦以同樣方式取得權重。
+區塊類型有自己的 blueprint。新區塊以同樣方式填充，`_type` 設為區塊類型，另加 `_id`、`_name` 及 `_weight`。其權重為頁面各區塊中最高權重加一。可重複欄位的新項目亦以同樣方式取得 `_id` 及權重。
 
 ## 7. 合併
 
 儲存或更新時，會把傳入的 lect 合併到已儲存的 lect：
 
 1. 物件以遞迴方式合併。
-2. 陣列按索引逐項合併，結果採用**傳入**陣列的長度。要新增或移除項目，請傳送完整陣列。
+2. 陣列逐項合併。結果採用**傳入**陣列的長度及次序，因此要新增、移除或移動項目，請傳送完整陣列。哪些項目互相對應，見下文。
 3. 純量直接取代，null 亦然。純量也會取代物件或陣列，反之亦然。
 4. 傳入的 lect 中沒有的鍵，保留已儲存的值。
 
@@ -326,7 +338,13 @@ CMS **可以**在日後儲存時再次填充，令頁面取得 blueprint 新增�
 
 規則 2 亦適用於 `_blocks`：`"_blocks": []` 會移除所有區塊，結果亦不再有 `_blocks` 鍵。傳送方如不想改動區塊，**必須**略去該鍵。
 
-由於項目按索引合併，傳送方如從清單中間移除項目，**必須**傳送其後所有項目的每個欄位。遺漏的欄位會保留原本位於該索引的項目的值。
+**哪些項目互相對應。** 傳入的項目如對應某個已儲存的項目，就會合併到該項目。其他傳入的項目均屬新項目，按所傳送的內容儲存。
+
+- 陣列中如至少有一個傳入項目帶有 `_id`，項目就對應具有相同 `_id` 的已儲存項目。沒有 `_id` 的項目屬新項目，`_id` 未曾儲存的項目亦然。兩個傳入項目的 `_id` 相同時，第二個屬新項目，並會取得另一個 `_id`。
+- 如沒有任何傳入項目帶有 `_id`，項目按索引對應。
+- 區塊所指明的 `_type` 如與已儲存的區塊不同，則永不合併，而是完全取代它。沒有指明 `_type` 的區塊保留已儲存的類型。
+
+傳送方**建議**送回每個項目的 `_id`。傳送方如略去它們，並從清單中間移除項目，**必須**傳送其後所有項目的每個欄位。遺漏的欄位會保留原本位於該索引的項目的值。傳送方**可以**自行為新項目選定 `_id`（新的隨機值）。
 
 附錄 A 載有輸入及預期結果。
 
@@ -538,21 +556,24 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 | 變更 | 事件 |
 | --- | --- |
 | 建立 | `create` |
-| 儲存 | `update` |
+| 儲存、更改權重 | `update` |
 | 發佈、撤回 | `publish`、`unpublish` |
 | 移至回收筒 | `delete` |
+| 從回收筒還原 | `restore` |
+| 清除 | `purge` |
+| 建立、更改或刪除標籤 | `tag` |
 
 - **必須**在變更已儲存後才傳送事件。
 - 如儲存時亦重新發佈已上線的頁面，CMS **可以**只通報 `publish`。
 - 還原版本屬於儲存，因此**必須**通報 `update`。
-- 從回收筒還原、清除、更改權重及更改標籤，在版本 1 沒有對應事件。自行保存頁面副本的插件，**建議**不時與 CMS 比對。
+- `purge` 會重複傳送，直至插件確認。其他事件均可能遺失，因此自行保存頁面副本的插件，**建議**不時與 CMS 比對，見插件協定[第 9.1 節](plugin-protocol.md#91-get-pages)。
 
 ## 13. 版本與擴充
 
 本文件為版本 1。第 4.5 節適用於實作可選複寫模組的系統。與較早的第 1 版草案相容的規則見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 - 同一版本內**可以**加入新的可選欄位、保留鍵、權限及欄位類型。讀取端**必須**忽略不認識的內容，而 CMS 儲存頁面時**必須**保留 lect 中的未知欄位。
-- 移除本文件任何內容，或改變其意思，均需要新版本。
+- 移除本文件任何內容，或改變其意思，均需要新版本。版本 1 仍屬草案期間，只需新的草案修訂號，見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 ## 14. 安全考慮
 
@@ -561,7 +582,7 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 - **網址**：lect 內的網址可以載有指令碼，例如 `javascript:`。以它製作連結或來源的一方，**必須**只接受已知安全的 scheme，例如 `http`、`https`、`mailto` 及 `tel`，以及沒有 scheme 的網址。
 - **指標與上層頁面**：lect 內的 id 或 uuid 不能證明甚麼。CMS 顯示其背後頁面的名稱之前，**必須**檢查使用者是否可讀取該頁面。
 - **角色**：角色名稱只是供導覽及預設值使用的標籤。CMS **必須**在每次請求時檢查權限，而**不得**依賴隱藏的選單項目。
-- **歷史**：版本及回收筒仍保存着編輯者已移除的內容。刪除個人資料的要求亦須涵蓋它們。
+- **歷史**：版本及回收筒仍保存着編輯者已移除的內容。刪除個人資料的要求亦須涵蓋它們，以及保存副本的插件，後者經 `purge` 得知。
 - **大小**：CMS **必須**限制 lect 的大小及巢狀深度，見安全協定[第 8 節](cms-security-protocol.md#8-限制與記錄)。超出時以錯誤回應，而非截短內容。
 
 ## 附錄 A：測試向量
@@ -596,7 +617,7 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 }
 ```
 
-合併（第 7 節）。每個案例把 `incoming` 合併到 `stored`：
+合併（第 7 節）。每個案例把 `incoming` 合併到 `stored`。`result` 略去 CMS 為沒有 `_id` 的項目所加的 `_id`：
 
 ```json
 [
@@ -619,10 +640,40 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
     "result": { "_pointers": { "venue": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "host": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d" } }
   },
   {
-    "case": "An array takes the incoming length, and its items merge by index",
+    "case": "An array takes the incoming length, and items without an _id merge by index",
     "stored": { "speakers": [{ "name": "A", "email": "a@example.com" }, { "name": "B" }] },
     "incoming": { "speakers": [{ "name": "C" }] },
     "result": { "speakers": [{ "name": "C", "email": "a@example.com" }] }
+  },
+  {
+    "case": "Items with an _id find their stored item after another one is removed",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }, { "_id": "b", "name": "B", "email": "b@example.com" }] },
+    "incoming": { "speakers": [{ "_id": "b", "name": "B2" }] },
+    "result": { "speakers": [{ "_id": "b", "name": "B2", "email": "b@example.com" }] }
+  },
+  {
+    "case": "The incoming order wins, and an item without an _id is new beside items that have one",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }, { "_id": "b", "name": "B" }] },
+    "incoming": { "speakers": [{ "_id": "b" }, { "name": "C" }, { "_id": "a" }] },
+    "result": { "speakers": [{ "_id": "b", "name": "B" }, { "name": "C" }, { "_id": "a", "name": "A", "email": "a@example.com" }] }
+  },
+  {
+    "case": "An unknown _id is a new item, and so is the second use of one",
+    "stored": { "speakers": [{ "_id": "a", "name": "A", "email": "a@example.com" }] },
+    "incoming": { "speakers": [{ "_id": "x", "name": "X" }, { "_id": "a" }, { "_id": "a", "name": "D" }] },
+    "result": { "speakers": [{ "_id": "x", "name": "X" }, { "_id": "a", "name": "A", "email": "a@example.com" }, { "name": "D" }] }
+  },
+  {
+    "case": "A block of another type replaces the stored block completely",
+    "stored": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Ada", "text": { "en": "Hi" } }] },
+    "incoming": { "_blocks": [{ "_type": "image", "src": "/media/a.jpg" }] },
+    "result": { "_blocks": [{ "_type": "image", "src": "/media/a.jpg" }] }
+  },
+  {
+    "case": "A block that names no type keeps its type",
+    "stored": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Ada", "text": { "en": "Hi" } }] },
+    "incoming": { "_blocks": [{ "_id": "a", "author": "Eve" }] },
+    "result": { "_blocks": [{ "_id": "a", "_type": "quote", "author": "Eve", "text": { "en": "Hi" } }] }
   },
   {
     "case": "An empty array removes every item",
@@ -687,6 +738,7 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 - [ ] 拒絕無效時段，並計算有效時段的狀態（4.2）
 - [ ] 移除不安全的鍵及純量陣列成員，並保留未知欄位（5.1）
 - [ ] 填充及合併的結果與測試向量相同（6.2, 7）
+- [ ] 為每個區塊及項目加上 `_id`，並按它合併（5.2, 7）
 - [ ] 自行設定 `_type` 及自己的記錄用鍵（7）
 - [ ] 按所述次序組成有效類型（8.1）
 - [ ] 類型消失時保留其頁面（8.4）
@@ -714,7 +766,7 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
-- 內容規則在 `src/core/pages/lect`，類型在 `src/core/content-types`，角色在 `src/core/auth/access`，資料表在 `src/core/schema.sql`。測試向量在 `test/cms-core-protocol.test.ts` 對它執行。
+- 內容規則在 `src/core/pages/lect`，類型在 `src/core/content-types`，角色在 `src/core/auth/access`，資料表在 `src/core/schema.sql`。測試向量在 `test/cms-core-protocol.test.ts` 對它執行。這些向量取自其 `docs` 資料夾內的本文件副本，該副本可能較舊。
 - 它把有效類型快取 60 秒。
 - 每次從編輯器儲存，以及每次帶有 lect 的插件更新，它都會再次填充初始內容。
 - 它的頁面存取功能（第 11.4 節）載於 [page-access.md](https://github.com/LionRockJS/worker-cms/blob/main/docs/page-access.md)。已登入使用者建立的頁面，一開始只供該使用者存取。
@@ -731,3 +783,6 @@ CMS 按插件協定[第 11 節](plugin-protocol.md#11-生命週期-hook)向插�
 - 它不會拒絕令頁面形成循環的上層頁面（第 4.3 節）。
 - 它會採用插件在 lect 中傳送的 `_type`（第 7 節）。
 - 它不限制 slug 的長度（第 4.1 節）。
+- 它只按索引合併陣列，只為區塊而不為項目加上 `_id`（第 5.2 節），並在區塊被另一類型取代時保留原有欄位。傳送時沒有類型的區塊會變成 `default`（第 7 節）。
+- 更改權重時，它不會設定 `updated_at`（第 4 節），亦不會通報此項變更、還原、清除或標籤的更改（第 12.7 節）。
+- 它接受無效的發佈時段（第 4.2 節），見發佈協定的[附錄 C](cms-publish-protocol.md#附錄-c參考-cms-說明)。

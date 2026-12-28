@@ -1,6 +1,7 @@
 # CMS Publish Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -37,6 +38,10 @@ that feeds existing sites, or a site that works with any CMS, in any language.
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
 only when, they appear in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 Page, lect, tag, taxonomy and the other content terms are defined in the
 [core protocol](cms-core-protocol.md#1-conventions). JSON is encoded as UTF-8.
@@ -154,8 +159,10 @@ For example, after an administrator clears the retained `guest.email` label,
 the next publish still omits an email previously stripped. Releasing that
 field requires a separate decision and an authorized publication.
 
-A page's `name` and `slug` are not reduced. They are public, so personal data does
-not belong in them.
+A page's `name` and `slug` are public and not reduced, so personal data does not belong in
+them. When the name of a type is labelled as personal by `pageName`
+([Plugin §5.7](plugin-protocol.md#57-content-types)), the snapshot MUST hold the `page_type`
+as its `name`, unless the name is approved as public (section 12).
 
 ## 5. Publishing
 
@@ -184,7 +191,7 @@ the filtering of PII, SPI or PHI.
 A CMS MUST refuse the whole page, and send nothing to any target, when:
 
 - its window is invalid under [Core §4.2](cms-core-protocol.md#42-publication-window),
-  in which case the reason is `invalid_publication_window`, or
+  in which case the reason is `invalid_publication_window`;
 - its page type is a submission type (11), because the original is already in the store;
 - the rules of its page type are not known (4.1); or
 - its type or one of its tags is classified as health data, if the CMS has such a
@@ -213,7 +220,8 @@ announce `publish`.
 
 A target can store the page and still fail to answer. Every operation MUST therefore
 be safe to repeat. A CMS MUST give each operation an id that it keeps on a
-repeat. A plugin target also checks the page revision in [Plugin §12](plugin-protocol.md#12-publish-targets).
+repeat. A plugin target also checks the page revision in
+[Plugin §12](plugin-protocol.md#12-publish-targets), and refuses an operation that comes late.
 For other stores the CMS MUST serialize writes or enforce equivalent ordering.
 
 A CMS MAY repeat a failed operation by itself. Before it does:
@@ -427,15 +435,19 @@ not text. Each entry of `tags` has the link's `uuid`, `tag_uuid` and `weight` an
 tag's `slug`, `name` and `taxonomy_slug`.
 
 The index is `{ "generated_at": "...", "pages": [...] }`. An entry has `uuid`, `name`,
-`slug`, `page_type`, `weight` and `published_at`. Its order has no meaning.
+`slug`, `page_type`, `weight`, `start`, `end`, `timezone`, `parent_uuid`, `tags` and
+`published_at`, all with the same value as in the page file. Its order has no meaning.
 
 - The CMS MUST write the page file before the index. To withdraw a page it MUST remove
   the file before the entry.
 - Two publications at the same time MUST NOT lose an entry of the index (5.3).
 - A site MUST treat a listed page without a file as withdrawn.
 - The files carry no page `id`. A pointer or parent leads to `pages/<uuid>.json`.
-- The window of a page is in its file and not in the index, so a site MUST read the
-  file before it shows a page from the index.
+- A site MAY build a list from the index alone. It MUST check the window of each entry
+  (10.1). An entry without the key `start` was written before the index held windows, so the
+  site MUST read the page file first.
+- Because of such lists, a withdrawal is confirmed (6) only when both the file and the entry
+  are gone.
 
 ## 10. Reading
 
@@ -594,7 +606,8 @@ or withdrawn.
 
 *OPTIONAL.* Personal data is published only when it is meant to be public, such as the
 name of a speaker. A CMS MAY let an administrator approve single `pii` fields of a page
-type as public. Without that approval a labelled field is always left out (4.1).
+type as public. Without that approval a labelled field is always left out (4.1). A page name
+labelled by `pageName` counts as such a field.
 
 - An approval names one page type and the exact fields. It follows the steps in 4.1 for
   expanding publication. A plugin MUST NOT decide it.
@@ -616,7 +629,9 @@ using §8.3. Snapshot formats remain unchanged. Replication is optional.
 
 - New optional columns, tables and file fields MAY be added within a version. Sites
   MUST ignore what they do not know.
-- Removing or changing the meaning of anything here requires a new version.
+- Removing or changing the meaning of anything here requires a new version. While version 1
+  is a draft, a new draft revision is enough, see
+  [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 ## 14. Security considerations
 
@@ -636,7 +651,8 @@ using §8.3. Snapshot formats remain unchanged. Replication is optional.
 - **Leftovers.** A copy without a page in the CMS stays public, and nobody sees it in the
   admin. A CMS SHOULD compare the store with its drafts from time to time.
 - **Erasure.** A request to erase personal data has to reach the store, the files, the
-  plugins that received the page and the submissions.
+  plugins that received the page and the submissions. A plugin learns of it by the withdrawal
+  and by `purge` ([Plugin §11](plugin-protocol.md#11-lifecycle-hooks)).
 
 ## Appendix A: test vectors
 
@@ -708,7 +724,11 @@ Window (10.1). `now` is in UTC. Each page has a stored copy. The test result
   { "case": "A date alone starts at 00:00", "now": "2026-05-01T00:00:00Z", "start": "2026-05-01", "end": null, "timezone": null, "status": "live" },
   { "case": "The end is checked first", "now": "2026-05-01T10:00:00Z", "start": "2026-06-01T00:00", "end": "2026-04-01T00:00", "timezone": null, "status": "ended" },
   { "case": "An unreadable bound hides the page", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "invalid" },
-  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" }
+  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" },
+  { "case": "A date that does not exist hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-02-30", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "A local time that the clock skips hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-03-29T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "A local time that comes twice hides the page", "now": "2026-12-01T10:00:00Z", "start": "2026-10-25T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "An offset says which of the two is meant", "now": "2026-10-25T00:30:00Z", "start": "2026-10-25T01:30+01:00", "end": null, "timezone": "Europe/London", "status": "live" }
 ]
 ```
 
@@ -762,7 +782,10 @@ of links:
     "index.json": {
       "pages": [{
         "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
-        "page_type": "event", "weight": 5, "published_at": "2026-04-02T10:30:00.000Z"
+        "page_type": "event", "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong",
+        "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25",
+        "tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "tag_uuid": "9d2c7e10-6b3f-4a8c-9e21-7c5b4a392817", "weight": 1, "slug": "design", "name": "Design", "taxonomy_slug": "track" }],
+        "published_at": "2026-04-02T10:30:00.000Z"
       }]
     }
   }
@@ -803,6 +826,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 - [ ] Sends changed and deleted tags at once (7)
 - [ ] Writes tags before links, and a page with its links in one transaction (8.2)
 - [ ] Writes a page file before the index, and loses no entry of it (9)
+- [ ] Puts the window, parent and tags of a page in its index entry (9)
+- [ ] Sends the page type in place of a name labelled as personal (4.1)
 - [ ] Finds rows by `uuid` and never changes their `id` (8.2)
 - [ ] Links pages and tags to a parent that arrives later (8.2)
 - [ ] Refuses a taken tag slug (8.2)
@@ -840,7 +865,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 
 - The code is in `src/features/publish`, and the tables are in
   `migrations/published`. The test vectors run against it in
-  `test/cms-publish-protocol.test.ts`.
+  `test/cms-publish-protocol.test.ts`. They come from the copy of this document in its `docs`
+  folder, which can be older.
 - `PUBLISH_TARGETS` selects the stores: `d1` is the database and `r2` the files. The
   database is Cloudflare D1, which is SQLite.
 - With `keep` it also leaves the key `_draft`.
@@ -864,5 +890,12 @@ It does not yet follow these points:
 - It does not support several CMSs (8.3) fully. It publishes into one database only.
 - It does not lock `index.json`, so two publications at the same time can lose an entry (9).
   The next publication of that page adds it again.
+- The entries of its index hold no window, parent or tags (9).
 - It leaves the `name` of an imported submission in the store (11.3).
 - It can still publish encrypted `pii` fields, with their keys in `published_page_keys` (12).
+- It does not refuse a page with an invalid window (5.1). It takes an unreadable bound for an
+  open one, an unknown time zone for UTC, and one of the two readings of a local time that
+  comes twice. So it shows such a page as `live` where 10.1 hides it.
+- It publishes again on save for every type in `autoPublishTypes`, without an approval for
+  each type (5).
+- It sends no page revisions to plugin targets, and does not check `pageRevisions` (5.3).

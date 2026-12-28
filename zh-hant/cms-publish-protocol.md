@@ -1,6 +1,7 @@
 # CMS 發佈協定
 
 **版本：** 1（草案）
+**草案修訂號：** 2（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-publish-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -33,6 +34,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 頁面、lect、標籤、分類及其他內容用語，定義見[核心協定](cms-core-protocol.md#1-慣例)。JSON 以 UTF-8 編碼。
 
@@ -111,7 +114,7 @@ lect 送往任何目標之前，CMS **必須**按以下次序縮減：
 
 例如，管理員清除保留的 `guest.email` 標示後，下次發佈仍會略去先前已移除的電郵地址。發佈該欄位須另作決定，並執行一次獲授權的發佈。
 
-頁面的 `name` 及 `slug` 不會縮減。它們是公開的，因此不應放入個人資料。
+頁面的 `name` 及 `slug` 是公開的，不會縮減，因此不應放入個人資料。某類型的名稱如以 `pageName` 標示為個人資料（[插件協定第 5.7 節](plugin-protocol.md#57-內容類型)），除非該名稱已獲批准公開（第 12 節），否則快照**必須**以 `page_type` 作為 `name`。
 
 ## 5. 發佈
 
@@ -129,7 +132,7 @@ lect 送往任何目標之前，CMS **必須**按以下次序縮減：
 
 遇到以下情況，CMS **必須**拒絕整個頁面，並且不向任何目標傳送任何內容：
 
-- 發佈時段按[核心協定第 4.2 節](cms-core-protocol.md#42-發佈時段)屬無效，拒絕原因為 `invalid_publication_window`。
+- 發佈時段按[核心協定第 4.2 節](cms-core-protocol.md#42-發佈時段)屬無效，拒絕原因為 `invalid_publication_window`；
 - 其頁面類型是提交內容類型（第 11 節），因為原件已在發佈庫中；
 - 不知道其頁面類型的規則（第 4.1 節）；或
 - 如 CMS 設有健康資料的分級，而頁面的類型或其中一個標籤被列為健康資料，或無法讀取該分級。
@@ -149,7 +152,7 @@ lect 送往任何目標之前，CMS **必須**按以下次序縮減：
 
 ### 5.3 重試
 
-目標可能已儲存頁面，卻未能回應。因此每項操作**必須**可以安全地重複，而 CMS **必須**為每項操作指定一個 id，並在重複時沿用。插件目標亦會檢查[插件協定第 12 節](plugin-protocol.md#12-發佈目標)的頁面修訂號。對其他發佈庫，CMS **必須**依次寫入或以等效方式確保次序。
+目標可能已儲存頁面，卻未能回應。因此每項操作**必須**可以安全地重複，而 CMS **必須**為每項操作指定一個 id，並在重複時沿用。插件目標亦會檢查[插件協定第 12 節](plugin-protocol.md#12-發佈目標)的頁面修訂號，並拒絕遲到的操作。對其他發佈庫，CMS **必須**依次寫入或以等效方式確保次序。
 
 CMS **可以**自行重複失敗的操作。在此之前：
 
@@ -309,13 +312,14 @@ CMS **可以**自行重複失敗的操作。在此之前：
 
 頁面檔案有 `uuid`、`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`parent_uuid`、`lect`、`tags` 及 `published_at`。其中 `lect` 是物件而非文字。`tags` 的每一項有連結的 `uuid`、`tag_uuid` 及 `weight`，以及標籤的 `slug`、`name` 及 `taxonomy_slug`。
 
-索引為 `{ "generated_at": "...", "pages": [...] }`。每一項有 `uuid`、`name`、`slug`、`page_type`、`weight` 及 `published_at`。其次序沒有意義。
+索引為 `{ "generated_at": "...", "pages": [...] }`。每一項有 `uuid`、`name`、`slug`、`page_type`、`weight`、`start`、`end`、`timezone`、`parent_uuid`、`tags` 及 `published_at`，其值均與頁面檔案相同。其次序沒有意義。
 
 - CMS **必須**先寫入頁面檔案，再寫入索引。撤回頁面時，**必須**先移除檔案，再移除索引中的項目。
 - 兩次同時進行的發佈**不得**遺失索引中的項目（第 5.3 節）。
 - 清單上有而檔案不存在的頁面，網站**必須**視為已撤回。
 - 檔案不載有頁面的 `id`。指標或上層頁面指向 `pages/<uuid>.json`。
-- 頁面的發佈時段在其檔案內，而不在索引中，因此網站顯示索引中的頁面之前，**必須**先讀取該檔案。
+- 網站**可以**只憑索引建立清單。它**必須**檢查每一項的發佈時段（第 10.1 節）。沒有 `start` 鍵的項目，是在索引載有發佈時段之前寫入的，因此網站**必須**先讀取其頁面檔案。
+- 由於有這類清單，檔案及項目均已移除，才算確認撤回（第 6 節）。
 
 ## 10. 讀取
 
@@ -416,7 +420,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 
 ## 12. 獲准公開的個人資料
 
-**可選**。個人資料只有在原意是公開時才會發佈，例如講者的姓名。CMS **可以**讓管理員批准頁面類型的個別 `pii` 欄位公開。沒有該批准時，一律略去已標示欄位（第 4.1 節）。
+**可選**。個人資料只有在原意是公開時才會發佈，例如講者的姓名。CMS **可以**讓管理員批准頁面類型的個別 `pii` 欄位公開。沒有該批准時，一律略去已標示欄位（第 4.1 節）。以 `pageName` 標示的頁面名稱亦視為這樣的欄位。
 
 - 批准須指明一個頁面類型及確切的欄位，並按第 4.1 節擴大發佈範圍的步驟進行。插件**不得**作此決定。
 - 該值會以明文送往每個獲准的目的地，因此任何人都可能看到它。CMS **必須**在管理員確認之前說明這一點。
@@ -429,7 +433,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 本文件為版本 1。採用較早草案的部署**必須**按第 8.4 節檢討共用工作資料庫的存取權，並在使用第 8.3 節前移除跨營運者的存取權。快照格式不變。複寫屬可選。
 
 - 同一版本內**可以**加入新的可選欄、資料表及檔案欄位。網站**必須**忽略不認識的內容。
-- 移除本文件任何內容，或改變其意思，均需要新版本。
+- 移除本文件任何內容，或改變其意思，均需要新版本。版本 1 仍屬草案期間，只需新的草案修訂號，見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 ## 14. 安全考慮
 
@@ -438,7 +442,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 - **寫入權**：SQLite 沒有針對個別資料表的權限。可加入提交內容的網站，因此亦可讀取、更改及刪除該資料庫中的每個頁面及提交內容，入侵該網站的人亦然。如資料庫支援，**建議**這類網站只可讀取它所顯示的內容及作插入。否則，CMS **建議**給它一個只載有該網站所需內容的資料庫。
 - **輸入**：提交內容中的一切都來自陌生人，而編輯者及插件其後會看到。顯示它的一方**必須**加以轉義。
 - **遺留副本**：在 CMS 中已沒有頁面的副本會繼續公開，而後台中沒有人看得到它。CMS **建議**不時把發佈庫與草稿比對。
-- **刪除資料**：刪除個人資料的要求須涵蓋發佈庫、檔案、曾接收該頁面的插件，以及提交內容。
+- **刪除資料**：刪除個人資料的要求須涵蓋發佈庫、檔案、曾接收該頁面的插件，以及提交內容。插件經撤回及 `purge`（[插件協定第 11 節](plugin-protocol.md#11-生命週期-hook)）得知。
 
 ## 附錄 A：測試向量
 
@@ -509,7 +513,11 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
   { "case": "A date alone starts at 00:00", "now": "2026-05-01T00:00:00Z", "start": "2026-05-01", "end": null, "timezone": null, "status": "live" },
   { "case": "The end is checked first", "now": "2026-05-01T10:00:00Z", "start": "2026-06-01T00:00", "end": "2026-04-01T00:00", "timezone": null, "status": "ended" },
   { "case": "An unreadable bound hides the page", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "invalid" },
-  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" }
+  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" },
+  { "case": "A date that does not exist hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-02-30", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "A local time that the clock skips hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-03-29T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "A local time that comes twice hides the page", "now": "2026-12-01T10:00:00Z", "start": "2026-10-25T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "An offset says which of the two is meant", "now": "2026-10-25T00:30:00Z", "start": "2026-10-25T01:30+01:00", "end": null, "timezone": "Europe/London", "status": "live" }
 ]
 ```
 
@@ -559,7 +567,10 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
     "index.json": {
       "pages": [{
         "uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d", "name": "Spring Gala", "slug": "spring-gala",
-        "page_type": "event", "weight": 5, "published_at": "2026-04-02T10:30:00.000Z"
+        "page_type": "event", "weight": 5, "start": "2026-04-01T09:00", "end": null, "timezone": "Asia/Hong_Kong",
+        "parent_uuid": "5e8c1f3a-2b47-4d90-8a6e-1c9f0b7d4e25",
+        "tags": [{ "uuid": "3f0a6a52-0d5e-4b5e-8f0a-2f1d3c4b5a69", "tag_uuid": "9d2c7e10-6b3f-4a8c-9e21-7c5b4a392817", "weight": 1, "slug": "design", "name": "Design", "taxonomy_slug": "track" }],
+        "published_at": "2026-04-02T10:30:00.000Z"
       }]
     }
   }
@@ -598,6 +609,8 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 - [ ] 立即傳送已更改及已刪除的標籤（7）
 - [ ] 先寫入標籤再寫入連結，並在同一交易內寫入頁面及其連結（8.2）
 - [ ] 先寫入頁面檔案再寫入索引，並且不遺失索引中的項目（9）
+- [ ] 在索引項目載列頁面的發佈時段、上層頁面及標籤（9）
+- [ ] 名稱標示為個人資料時，以頁面類型代替（4.1）
 - [ ] 以 `uuid` 尋找列，並永不更改其 `id`（8.2）
 - [ ] 把頁面及標籤連結到較後才送達的上層頁面或標籤（8.2）
 - [ ] 遇到已被佔用的標籤 slug 時拒絕寫入（8.2）
@@ -632,7 +645,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
-- 程式碼在 `src/features/publish`，資料表在 `migrations/published`。測試向量在 `test/cms-publish-protocol.test.ts` 對它執行。
+- 程式碼在 `src/features/publish`，資料表在 `migrations/published`。測試向量在 `test/cms-publish-protocol.test.ts` 對它執行。這些向量取自其 `docs` 資料夾內的本文件副本，該副本可能較舊。
 - `PUBLISH_TARGETS` 選擇發佈庫：`d1` 是資料庫，`r2` 是檔案。資料庫為 Cloudflare D1，即 SQLite。
 - 使用 `keep` 時，它亦會留下 `_draft` 鍵。
 - 它在 `pages` 及 `tags` 加入 `last_operation_id` 欄，並把相同的 id 加入頁面檔案的 metadata，以查明操作是否已送達。
@@ -647,5 +660,9 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 - 它容許使用者建立及複製屬於提交內容類型的頁面，但不會發佈它們（第 11 節）。
 - 它未完全支援多個 CMS（第 8.3 節）。它只能發佈到一個資料庫。
 - 它不會鎖定 `index.json`，因此兩次同時進行的發佈可能遺失一個項目（第 9 節）。下次發佈該頁面時會重新加入。
+- 其索引的項目不載有發佈時段、上層頁面或標籤（第 9 節）。
 - 它把已匯入提交內容的 `name` 留在發佈庫（第 11.3 節）。
 - 它仍可發佈加密的 `pii` 欄位，並把其金鑰存於 `published_page_keys`（第 12 節）。
+- 它不會拒絕發佈時段無效的頁面（第 5.1 節）。它把無法解讀的界限當作不設限，把未知的時區當作 UTC，並在出現兩次的本地時間中取其一。因此第 10.1 節要求隱藏的頁面，它會顯示為 `live`。
+- 它在儲存時重新發佈 `autoPublishTypes` 所列的每個類型，而沒有逐一按類型批准（第 5 節）。
+- 它不向插件目標傳送頁面修訂號，亦不檢查 `pageRevisions`（第 5.3 節）。

@@ -1,6 +1,7 @@
 # CMS Security Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 2 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
@@ -25,6 +26,10 @@ each participant which checks it makes before accepting work.
 
 MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL
 have the meanings in RFC 2119 and RFC 8174 when written in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 Apply the rules for the roles and features you implement. A reader of static
 files needs no plugin endpoints. A host without publishing needs no delivery
@@ -195,31 +200,33 @@ The plugin MUST require `scoped-service-identity` if it depends on this facility
 
 | Service action | Plugin API routes under `/__cms` |
 | --- | --- |
-| `page-read` | Scheduled reads under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH |
+| `page-read` | Scheduled reads of real values under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH. An ordinary read with masked values needs no grant |
 | `page-create` | `POST /pages`, `/pages/batch`, `/pages/duplicate` |
 | `page-update` | `PUT` or `PATCH /pages/:id`, `PATCH /pages/batch` |
-| `page-delete` | `DELETE /pages/:id`, `/pages/batch`, `/pages/children` |
-| `page-publish` | `POST /pages/publish`, or an update that would automatically republish |
+| `page-delete` | `DELETE /pages/:id`, `/pages/batch`, `/pages/children`, and `POST /pages/delete-batch`, `/pages/delete-children` |
+| `page-publish` | `POST /pages/publish`, `/pages/unpublish`, or an update that would automatically republish |
 | `place-hold` | `POST /holds` |
 | `file-upload` | `PUT /files` |
+| `file-delete` | `DELETE /files` |
 | `usage-report` | `POST /credits/usage` |
 
 For these operations a caller MUST provide verified user proof or a valid service grant. A
 host without service actions accepts only user proof for them, so a plugin with a public
 form cannot create pages there. The table leaves other routes under their existing rules,
-including the import of submissions, lookup and state. A service grant alone cannot
-authorize disclosure, a user charge or a change to host approvals. `usage-report` only
-updates the amount of a subscription that a user has started (Plugin §10.6). For a
-protected scheduled read, also require the separate job, destination, type and class
-decisions in Plugin §8.8. A peer PATCH returning a synchronized copy requires both
-`page-update` and `page-read` under Plugin §10.8.
+including the import of submissions, lookup and state. [Plugin
+§4.8](plugin-protocol.md#48-what-each-route-needs) lists what each route needs. A service
+grant alone cannot authorize disclosure, a user charge or a change to host approvals.
+`usage-report` only updates the amount of a subscription that a user has started (Plugin
+§10.6). For a protected scheduled read, also require the separate job, destination, type
+and class decisions in Plugin §8.8. A peer PATCH returning a synchronized copy requires
+both `page-update` and `page-read` under Plugin §10.8.
 
 - The host issues an opaque, expiring token for an administrator-approved job. Bind it to
   a tenant, registration, job, allowed actions, types and record selection. For
-  `page-create` the selection is a list of page types, and for `file-upload` a list of
-  file prefixes. Restrict the destination when the job delivers content. The operator
-  provisions it over a protected channel. Issuance and renewal use the deployment's own
-  management interface.
+  `page-create` the selection is a list of page types, and for `file-upload` and
+  `file-delete` a list of file prefixes. Restrict the destination when the job delivers
+  content. The operator provisions it over a protected channel. Issuance and renewal use
+  the deployment's own management interface.
 - The plugin stores the credential in its secret store. It MUST NOT expose it
   to a browser, put it in a URL or save it in a queued request. A worker obtains
   it at execution. Check expiry, revocation, scope and each selected record on
