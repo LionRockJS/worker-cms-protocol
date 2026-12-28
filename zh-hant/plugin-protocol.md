@@ -1805,7 +1805,7 @@ JSON 範本按次序列出各 section：
 ```ts
 {
   mode: "new" | "edit",
-  action: string,                 // where the form MUST post
+  action: string,                 // form submission URL
   backHref: string,
   language: string, uiLocale: string, uiDirection: "ltr" | "rtl",
   pageType: string,
@@ -1825,7 +1825,7 @@ JSON 範本按次序列出各 section：
 
 回應是 13.2 所述的片段或用戶端檢視。插件以 `404` 表示不處理。不論是不處理、錯誤或無法使用的回應，主機都**必須**改用自己的檢視，令編輯者永不會被拒諸門外。
 
-表單提交至主機上的 `action`。由主機儲存它。插件不會自行寫入該頁面。
+表單**必須**提交至編輯請求主體中 `action` 欄位指定的主機網址。由主機儲存頁面。插件不會自行寫入該頁面。
 
 **頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`parent_id`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。
 
@@ -1993,7 +1993,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 
 ## 附錄 A：最小插件
 
-以下單一租戶例子示範身分驗證、探索及無人值守的更新。它以 `uuid` 識別頁面，因此需要列出 `uuids` 的主機（9.12）。部署環境從密鑰儲存庫提供有效的服務憑證，並提供兩個持久儲存的介面。`runOnce` 按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。`firstUse` 記住請求 id（4.7），只在首次使用時回應 true。此例省略儲存實作。
+以下單一租戶例子示範身分驗證、探索及無人值守的更新。它以 `uuid` 識別頁面，因此需要列出 `uuids` 的主機（9.12）。部署環境從密鑰儲存庫提供有效的服務憑證，並提供兩個持久儲存的介面。`runOnce` 按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。`firstUse` 記住請求 id（4.7），只在首次使用時回應 true。此例省略儲存實作。HTTP 層**必須**在把標頭值合併到 Fetch 的 `Headers` 物件前，拒絕受簽署標頭重複出現的請求（第 4.7 節）。
 
 ```js
 const MANIFEST = {
@@ -2050,12 +2050,17 @@ async function signedFetch(secret, method, url, extra = {}, body = '') {
 async function verified(request, body, env) {
   const { headers } = request;
   const [, text] = /^v1=([A-Za-z0-9_-]{43})$/.exec(headers.get('x-cms-signature') ?? '') ?? [];
-  if (!text) return false;
+  const id = headers.get('x-cms-request-id');
+  const timestamp = headers.get('x-cms-timestamp');
+  if (!text || !UUID.test(id ?? '') || !/^[0-9]+$/.test(timestamp ?? '')) return false;
+  for (const [name, value] of headers) {
+    if (SIGNED.test(name) && /[^\x00-\x7f]/.test(value)) return false;
+  }
   const mac = Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), x => x.charCodeAt(0));
   return await crypto.subtle.verify('HMAC', await signingKey(env.PLUGIN_SECRET, 'host-to-plugin'), mac,
     await signedText(request.method, request.url, headers, body)) &&
-    Math.abs(Date.now() / 1000 - Number(headers.get('x-cms-timestamp') ?? NaN)) <= 300 &&
-    await env.firstUse(headers.get('x-cms-request-id'));
+    Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300 &&
+    await env.firstUse(id);
 }
 
 export default {

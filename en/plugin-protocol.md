@@ -2726,7 +2726,7 @@ Request body for `/__plugin/edit`:
 ```ts
 {
   mode: "new" | "edit",
-  action: string,                 // where the form MUST post
+  action: string,                 // form submission URL
   backHref: string,
   language: string, uiLocale: string, uiDirection: "ltr" | "rtl",
   pageType: string,
@@ -2749,8 +2749,8 @@ The response is a fragment or client view as in 13.2. The plugin answers `404` t
 decline. On a decline, an error or an unusable response, the host MUST fall back
 to its own view, so editors are never locked out.
 
-The form posts to `action` on the host. The host saves it. The plugin does not
-write the page itself.
+The form MUST post to the host URL supplied in the `action` field of the edit
+request. The host saves the page. The plugin does not write the page itself.
 
 **Page fields:** `name`, `slug`, `weight`, `start`, `end`, `timezone`,
 `page_type`, `parent_id`, `tag_ids` (repeated), `language`, `return_to`.
@@ -3019,7 +3019,8 @@ deployment supplies a current service credential from its secret
 store and two durable adapters. `runOnce` serializes retries by tenant, plugin and
 operation id, records successful work and reconciles uncertain writes before retrying.
 `firstUse` remembers a request id (4.7) and answers true only for the first use. Their
-storage is outside this example.
+storage is outside this example. The HTTP layer MUST reject repeated signed headers
+before combining their values into a Fetch `Headers` object (§4.7).
 
 ```js
 const MANIFEST = {
@@ -3076,12 +3077,17 @@ async function signedFetch(secret, method, url, extra = {}, body = '') {
 async function verified(request, body, env) {
   const { headers } = request;
   const [, text] = /^v1=([A-Za-z0-9_-]{43})$/.exec(headers.get('x-cms-signature') ?? '') ?? [];
-  if (!text) return false;
+  const id = headers.get('x-cms-request-id');
+  const timestamp = headers.get('x-cms-timestamp');
+  if (!text || !UUID.test(id ?? '') || !/^[0-9]+$/.test(timestamp ?? '')) return false;
+  for (const [name, value] of headers) {
+    if (SIGNED.test(name) && /[^\x00-\x7f]/.test(value)) return false;
+  }
   const mac = Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), x => x.charCodeAt(0));
   return await crypto.subtle.verify('HMAC', await signingKey(env.PLUGIN_SECRET, 'host-to-plugin'), mac,
     await signedText(request.method, request.url, headers, body)) &&
-    Math.abs(Date.now() / 1000 - Number(headers.get('x-cms-timestamp') ?? NaN)) <= 300 &&
-    await env.firstUse(headers.get('x-cms-request-id'));
+    Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300 &&
+    await env.firstUse(id);
 }
 
 export default {
