@@ -117,24 +117,24 @@
 
 - 所有呼叫**必須**使用 HTTPS。主機**可以**容許以 `http://localhost` 作開發之用。
 - 插件的基本網址由管理員註冊。主機**必須**拒絕解析至 loopback、私有、link-local 或其他內部位址的網址，除非其營運者已明確容許該網址。它**必須**在註冊時檢查，並按安全協定第 3 節在每次建立連線時再次檢查。
-- 主機呼叫插件時**不得**跟隨重新導向，插件呼叫主機時亦**不得**跟隨重新導向。兩者都帶有配對密鑰，重新導向會把它交給另一個 origin。
+- 主機呼叫插件時**不得**跟隨重新導向，插件呼叫主機時亦**不得**跟隨重新導向。重新導向會把請求，連同其 token 及資料，交給另一個 origin。
 - 主機**必須**為插件呼叫設定逾時。**推薦**為 15 秒。
 - 插件**必須**以主機的正規 origin 呼叫主機。對任何其他 origin 上的請求，主機**可以**回應 `308`（GET、HEAD）或 `404`（所有其他方法）。
 
 ### 4.2 配對密鑰
 
-每一對（主機、插件）都有自己的密鑰。它在 `x-plugin-secret` 標頭中為兩個方向驗證身分。
+每一對（主機、插件）都有自己的密鑰。雙方以由它衍生的金鑰簽署請求（4.7）。密鑰本身只會在登記的領取步驟中傳送一次（7.3）。
 
 - 密鑰**必須**至少有 32 個字元，並來自密碼學安全的來源。
-- 雙方**必須**以固定時間比較密鑰，並且**必須**在解析任何其他受信任標頭或執行任何工作之前進行。
-- 任何一方都不可把它寫入日誌、放入網址或在回應中送出，唯一例外是登記時的領取步驟（第 7 節）。
+- 雙方**必須**先檢查簽署，才解析任何其他受信任標頭或執行任何工作。
+- 任何一方都不可把密鑰寫入日誌、放入網址，或在請求或回應中送出，唯一例外是登記時的領取步驟。
 - 密鑰**不得**再用於簽署公開連結或 token。這些用途應使用另一條金鑰。
 
 ### 4.3 主機對插件的請求
 
 | 標頭 | 傳送於 | 值 |
 | --- | --- | --- |
-| `x-plugin-secret` | 每次經驗證的呼叫 | 配對密鑰 |
+| `x-cms-signature`、`x-cms-timestamp`、`x-cms-request-id` | 每次經驗證的呼叫 | 發送方的證明，見 4.7 |
 | `x-cms-tenant` | 每次經驗證的呼叫 | 租戶 id。只有主機沒有設定正規 origin 時才會略去 |
 | `x-cms-user` | 後台及檢視呼叫 | JSON，見 4.4 |
 | `x-cms-ui-locale` | 後台呼叫 | 後台介面的語系代碼 |
@@ -142,20 +142,20 @@
 | `x-cms-page-revision` | 發佈及移除頁面 | 該目標上此頁面遞增的修訂號（12） |
 | `x-cms-background-job` | 重新送出的後台工作 | 沒有人在等待回應時為 `1` |
 
-插件**必須**從**同一份**已儲存的記錄得出租戶及密鑰：先查找 `x-cms-tenant`，再把所給的密鑰與該記錄的密鑰比較。它**必須**從該記錄取得主機的網址，**不得**接受請求輸入中的主機網址。
+插件**必須**從**同一份**已儲存的記錄得出租戶及密鑰：先查找 `x-cms-tenant`，再以該記錄的密鑰檢查簽署。它**必須**從該記錄取得主機的網址，**不得**接受請求輸入中的主機網址。
 
 如沒有 `x-cms-tenant`，插件只有在恰好設定了一個租戶時才**可以**接受該呼叫。
 
 檢查失敗**必須**回應 `403`。沒有設定任何租戶的插件**建議**回應 `500`。
 
-以下插件路由是公開的，**不得**要求密鑰：
+以下插件路由是公開的，**不得**要求簽署：
 
 - `GET /__plugin/manifest`
 - `GET /__plugin/views/*`
 - `GET /assets/*`
 - `POST /__plugin/tenants/enroll`（以其票據驗證）
 
-所有其他 `/__plugin/*` 路由**必須**要求密鑰。
+所有其他 `/__plugin/*` 路由**必須**要求簽署。
 
 ### 4.4 `x-cms-user` 物件
 
@@ -180,14 +180,14 @@
 | `pii_reveal` | 使用者可否在主機上看到受保護的欄位。它本身不給予插件任何權利，見 8.8 |
 | `acting_token` | 已登入的後台及檢視呼叫**需要**的證明，見 4.6 |
 
-插件**必須**在檢查密鑰之後才信任此標頭，並**必須**根據 `permissions` 執行自己的權限檢查。主機授權的是進入插件，而非插件內的每個動作。
+插件**必須**在檢查簽署之後才信任此標頭，並**必須**根據 `permissions` 執行自己的權限檢查。主機授權的是進入插件，而非插件內的每個動作。
 
 ### 4.5 插件對主機的請求
 
 | 標頭 | 是否必要 | 值 |
 | --- | --- | --- |
 | `x-plugin-id` | 是 | Manifest 的 `id` |
-| `x-plugin-secret` | 是 | 配對密鑰 |
+| `x-cms-signature`、`x-cms-timestamp`、`x-cms-request-id` | 是 | 發送方的證明，見 4.7 |
 | `x-acting-user-token` | 代使用者操作時需要 | 正在處理的請求中的 `acting_token` |
 | `x-cms-service-token` | 無人值守的操作按規定提供 | 由主機簽發且限定範圍的服務憑證（安全協定第 5 節及本協定 8.8、10.8） |
 | `If-Match` | 對等端 PATCH 需要 | 來源頁面的強驗證器（10.8） |
@@ -201,7 +201,9 @@
 | --- | --- | --- |
 | 400 | `missing_plugin_id` | 沒有 `x-plugin-id` |
 | 403 | `unknown_plugin` | 未註冊、已停用或無法使用 |
-| 403 | `forbidden` | 密鑰錯誤 |
+| 403 | `forbidden` | 沒有簽署或簽署錯誤 |
+| 403 | `request_expired` | 簽署時間太久以前，或太遠的將來（4.7） |
+| 409 | `request_replayed` | 該請求 id 曾經使用（4.7） |
 | 503 | `plugin_api_unavailable` | 主機沒有此插件的密鑰 |
 
 主機 API 的路由**不得**使用 cookie。
@@ -212,7 +214,7 @@
 
 - 該 token 是不透明的。插件**不得**解析、儲存或把它寫入日誌。
 - 主機**必須**把 token 與租戶、插件、使用者及短暫的有效期綁定。**推薦**為 15 分鐘。互動操作**必須**綁定有效的工作階段。執行時重新檢查當前角色、使用者狀態及相關頁面的存取權。主機重播見[功能協定第 8.2 節](cms-features-protocol.md#82-插件的動作)。
-- 使用者呼叫適用[安全協定第 4 節](cms-security-protocol.md#4-代使用者操作)。無人值守的更新、刪除、發佈及保留令須按[安全協定第 5 節](cms-security-protocol.md#5-服務操作)另行授權。不得以服務 token 代替所需要的使用者證明。定時讀取及獨立的披露檢查見 8.8 及 10.8。
+- 使用者呼叫適用[安全協定第 4 節](cms-security-protocol.md#4-代使用者操作)。無人值守的建立、複製、更新、刪除、發佈、上載、用量回報及保留令須按[安全協定第 5 節](cms-security-protocol.md#5-服務操作)另行授權。不得以服務 token 代替所需要的使用者證明。定時讀取及獨立的披露檢查見 8.8 及 10.8。
 - 單獨的 `x-acting-user-id` 只是插件自己的聲稱。主機**必須**把它記錄為未經核實，並**可以**拒絕它。主機**不得**憑此聲稱向任何人收費。
 - 插件交給自己的佇列或背景工作、但在 token 有效期內完成的工作，可以附上該 token。**不得**把它儲存留待日後使用。
 - 排程及公開流程沒有行事使用者。插件**不得**虛構一個。
@@ -225,6 +227,74 @@
 | 400 | `acting_context_conflict` | 同時提供服務及使用者的憑證或聲稱 |
 | 401 | `invalid_service_token` | 服務證明無效、過期、已撤銷或不相符 |
 | 403 | `forbidden_service_action`、`forbidden_user_action` | 呼叫方無權執行此操作 |
+
+### 4.7 已簽署的請求
+
+兩個方向的每次經驗證的呼叫都有簽署。接收方**必須**拒絕沒有有效簽署的呼叫。較早的草案會在 `x-plugin-secret` 傳送密鑰本身。發送方**不得**這樣做，接收方亦**不得**接受它以代替簽署。
+
+| 標頭 | 值 |
+| --- | --- |
+| `x-cms-timestamp` | 簽署時間，為自 1970 年起的整數秒（UTC） |
+| `x-cms-request-id` | 每次請求的新隨機 UUID，重試亦然 |
+| `x-cms-signature` | `v1=`，後接不帶填充字元的 base64url 簽署 |
+
+被簽署的文字為 UTF-8，由以下各行組成，行與行之間有一個換行字元（line feed），結尾則沒有：
+
+1. `0xcms/request/v1`；
+2. 大寫的方法；
+3. 路徑及查詢，與所傳送的完全相同；
+4. 所傳送主體的 SHA-256，以小寫十六進制表示。沒有主體的請求採用零位元組的雜湊值；
+5. 每個受簽署標頭一行，寫成 `name:value`，按名稱排序。名稱為小寫，值的前後沒有空格。
+
+受簽署標頭為 `content-type`、`if-match`、`x-mask-style`，以及名稱以 `x-cms-`、`x-acting-` 或 `x-plugin-` 開頭的所有標頭，`x-cms-signature` 除外。接收方從送達的請求取得它們。因此，途中新增、更改或移除標頭都會令簽署錯誤。
+
+簽署是該文字的 HMAC-SHA-256。每個方向各有一條 32 位元組的金鑰，以採用 SHA-256 的 HKDF 從配對密鑰的 UTF-8 位元組衍生，salt 為空。info 文字為 `0xcms/request-signing/v1/host-to-plugin` 或 `0xcms/request-signing/v1/plugin-to-host`。
+
+- 接收方**必須**以固定時間比較簽署，並**必須**拒絕受簽署標頭重複出現的請求。
+- 其後，如時間與自己的時鐘相差超過五分鐘，**必須**拒絕。
+- 其後，如曾接受同一發送方的相同請求 id，**必須**拒絕。它**必須**在其所有執行個體共用的地方記住 id 至少十分鐘。對 `GET` 及 `HEAD`，它**可以**略去此檢查。
+- 重試是新的請求，有自己的時間、id 及簽署。`x-cms-operation-id` 保持不變，讓接收方知道是同一工作。
+- 受簽署標頭的值**必須**為 ASCII。在載有 JSON 的標頭中，其他字元寫成 `\u` 及四個十六進制數字。
+- 回應沒有簽署。HTTPS 可證明由誰發送。
+
+例子：
+
+```json
+{
+  "secret": "test-secret-0123456789-abcdefghij",
+  "requests": [
+    {
+      "direction": "host-to-plugin",
+      "method": "POST",
+      "target": "/__plugin/hooks/create?x=a%20b",
+      "headers": {
+        "content-type": "application/json",
+        "user-agent": "cms",
+        "x-cms-operation-id": "op-1",
+        "x-cms-request-id": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11",
+        "x-cms-tenant": "https://cms.example.com",
+        "x-cms-timestamp": "1775039400"
+      },
+      "body": "{\"page\":{\"id\":7,\"page_type\":\"event\"}}",
+      "signed_text": "0xcms/request/v1\nPOST\n/__plugin/hooks/create?x=a%20b\ndaa8de76fa5b175ee7efa5139f24c5c113101a8aa33539b3d5f5c8ae5eb77d29\ncontent-type:application/json\nx-cms-operation-id:op-1\nx-cms-request-id:5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\nx-cms-tenant:https://cms.example.com\nx-cms-timestamp:1775039400",
+      "signature": "v1=bumOXpNui8I28Iqg6HLrnU-lkF_W2_DN21uxy40fClk"
+    },
+    {
+      "direction": "plugin-to-host",
+      "method": "GET",
+      "target": "/__cms/protocol",
+      "headers": {
+        "x-cms-request-id": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d",
+        "x-cms-timestamp": "1775039401",
+        "x-plugin-id": "labeler"
+      },
+      "body": "",
+      "signed_text": "0xcms/request/v1\nGET\n/__cms/protocol\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-cms-request-id:0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d\nx-cms-timestamp:1775039401\nx-plugin-id:labeler",
+      "signature": "v1=4k7MQ3YYvDZ1Ku0syO3YXoI2ucmbLkXpDJXlLn7mzOs"
+    }
+  ]
+}
+```
 
 ## 5. Manifest
 
@@ -329,7 +399,7 @@
 { path: string, label?: string, editorTypes?: string[] }
 ```
 
-`path` 位於插件的 origin，例如 `/assets/editor.js`。`editorTypes` 要求在主機原生編輯器中，為這些頁面類型載入該資源。
+`path` 位於插件的 origin，例如 `/assets/editor.js`。它**必須**以 `/assets/` 開頭，並且**不得**包含 `..`、查詢或片段。`editorTypes` 要求在主機原生編輯器中，為這些頁面類型載入該資源。
 
 資源在管理員批准之前**不得**在瀏覽器中執行。批准時，主機記錄其位元組的 SHA-384 雜湊值。如其後位元組有所不同，主機**必須**拒絕提供該資源（`409`），直至再次獲批准。
 
@@ -354,7 +424,7 @@
 
 `submissionTypes` 列出由公開網站直接寫入發佈庫的自有類型，例如表格答案。主機會匯入這些記錄（10.1），並且永不發佈該類型的頁面，見發佈協定[第 11 節](cms-publish-protocol.md#11-提交內容)。該類型會一直是提交內容類型，直至管理員更改為止，即使插件不再宣告它亦然。
 
-`sensitiveFields` 宣告自有類型中的個人或健康資料：
+`sensitiveFields` 宣告自有類型中的個人、敏感個人或健康資料：
 
 ```json
 {
@@ -371,11 +441,13 @@
 
 | 鍵 | 值 |
 | --- | --- |
-| `publish` | `strip`（預設）或 `ciphertext` |
+| `publish` | **可選**。一律為 `strip`：不發佈這些欄位。主機**必須**把較早草案的 `ciphertext` 視為 `strip` |
 | `fields` | 1 至 64 個 lect 路徑，最多四段，其中 `[*]` 表示可重複欄位 |
 | `class` | `pii`：個人資料，例如電郵地址。`spi`：敏感個人資料，例如身分證明文件號碼、宗教或銀行帳戶。`phi`：健康資料 |
 | `search` | `none`（預設）、`exact`、`ngram` 或 `exact+ngram`。`spi` 及 `phi` 只容許 `none` 及 `exact` |
 | `kind` | `text`、`name`、`email`、`phone` 或 `id` |
+
+插件**必須**宣告其類型中所有用來存放個人資料的欄位。除非管理員批准某個 `pii` 欄位公開，否則個人資料不會發佈，見發佈協定[第 12 節](cms-publish-protocol.md#12-獲准公開的個人資料)。
 
 支援儲存保護的主機**必須**加密這些欄位，**必須**在 API 讀取時遮蔽它們，並且**必須**永不發佈 `spi` 或 `phi`。不支援的主機**必須**拒絕該 manifest 或警告管理員。它**不得**不作聲地忽略該宣告。
 
@@ -385,9 +457,9 @@
 
 **合併規則。** 主機**必須**同時執行主機強制政策、已接納的插件規則及主機管理員的限制。管理員**可以**隨時增加受保護路徑或收緊規則。更新 manifest **不得**覆蓋主機限制。對每個欄位（包括可重複路徑）：
 
-- 保護任何來源涵蓋的所有路徑。各來源容許的搜尋模式及發佈欄位分別取交集。同一規則中兩份清單並存時，`keep` 優先，但 `keep` 不能恢復另一規則排除的欄位。發佈模式不同時以 `strip` 為準。
+- 保護任何來源涵蓋的所有路徑。各來源容許的搜尋模式及發佈欄位分別取交集。同一規則中兩份清單並存時，`keep` 優先，但 `keep` 不能恢復另一規則排除的欄位。
 - 按 `pii`、`spi`、`phi` 的次序判斷是否降低保護級別。切勿以此順序授權披露。類別有衝突時，執行所有適用限制，並要求具備第 8.8 節所有相應授權。如無法安全執行或表達合併政策，隱藏該值。變更類別令更多人可讀取資料時，亦須取得降級批准。
-- 新增及收緊的限制立即生效，包括同時有放寬及收緊的變更中較嚴格的部分。移除標示、降低類別、新增可用搜尋模式或從 `strip` 改為 `ciphertext`，在按 6.3 批准前均維持原有保護。任何擴大發佈範圍的變更，另按[發佈協定第 4.1 節](cms-publish-protocol.md#41-縮減-lect)審批。
+- 新增及收緊的限制立即生效，包括同時有放寬及收緊的變更中較嚴格的部分。移除標示、降低類別或新增可用搜尋模式，在按 6.3 批准前均維持原有保護。任何擴大發佈範圍的變更，另按[發佈協定第 4.1 節](cms-publish-protocol.md#41-縮減-lect)審批。
 
 例如，插件把 `guest.email` 標示為可作完全相符搜尋的個人資料，主機仍可停用搜尋。資料仍在時，解除這項主機限制須經審批，亦不能移除插件的標示。
 
@@ -395,7 +467,7 @@
 
 `tenantVars` 列出最多 64 個不重複的名稱，須符合 `^[A-Z][A-Z0-9_]{0,127}$`。管理員可經 7.4 的路由為每個名稱設定值。沒有值的設定採用插件自己的值。
 
-插件**不得**把自己的值複製到租戶的記錄，亦不可把任何值送回主機。這些值往往是憑證，而進行登記的人將能讀取它們。
+插件**不得**把自己的值複製到租戶的記錄，亦**不得**把任何值送回主機。這些值往往是憑證，而進行登記的人將能讀取它們。
 
 以下名稱為保留名稱：`CMS_URL`、`PLUGIN_SECRET`、`SIGN_KEY`、`PUBLIC_BASE_URL`、`CMS_TENANT_ID`、`CMS_TENANT_REF`、`CMS_TENANT_LEGACY`、`TENANTS`。
 
@@ -446,6 +518,7 @@ Manifest 的 `id` 只是提供該網址的一方的聲稱。主機**必須**：
 
 - 有效的寫入範圍，是已批准的自有類型加上已批准的 `writeTypes`。有效的讀取範圍再加上已批准的 `readTypes`。
 - 批准或宣告任何一項被移除時，存取**必須**停止。
+- 批准存取個人資料的人，**必須**擁有所涉每個類別的權限：`pii:reveal`、`spi:reveal` 或 `phi:reveal`（8.8）。這涵蓋披露能力、定時讀取、複寫，以及向發佈目標提供未遮蔽的聯絡資料。單憑 `plugin:manage` 並不足夠。
 - 插件**不得**重新定義屬於主機或另一插件的類型。
 - 兩個插件**不得**持有相同或互相包含的檔案前綴。
 - 取消註冊插件時，**必須**撤銷其存取權及批准，移除憑證及插件擁有的狀態。主機繼續管理按 5.7 生效的規則，保留提交內容類型、決定歷史及待處理的清理工作。如無法核實政策，暫停相關複寫。
@@ -487,7 +560,7 @@ Admin        Host                                  Plugin
 
 ### 7.2 `POST /__plugin/tenants/enroll`
 
-不帶任何密鑰。
+不帶簽署。
 
 ```json
 {
@@ -499,7 +572,7 @@ Admin        Host                                  Plugin
 
 票據**必須**有 256 位元的熵、只可使用一次、在五分鐘內到期、只以雜湊值形式儲存，並與插件 id 及已註冊的網址綁定。
 
-插件**必須**驗證 `tenant` 是公開的 HTTPS origin，並且**必須**只在其營運者已列出該 origin 時才登記新租戶。如沒有清單，則只有它已持有的租戶可再次登記。它**建議**限制請求頻率。它**必須**忽略不認識的成員：較早的草案會傳送 `tenant_vars`。成功時它回應：
+插件**必須**驗證 `tenant` 是公開的 HTTPS origin，並且**必須**只在其營運者已列出該 origin 時才登記新租戶。如沒有清單，則只有它已持有的租戶可再次登記。它**必須**限制請求頻率。如 `plugin_id` 不是它自己的 id，或票據不符合上述形式，它**必須**在不呼叫主機的情況下回應 `400`。它**必須**忽略不認識的成員：較早的草案會傳送 `tenant_vars`。成功時它回應：
 
 ```json
 { "ok": true, "tenant": "https://cms.example.com", "ref": "3f2a91c04be7d815", "rotated": false }
@@ -520,7 +593,7 @@ Admin        Host                                  Plugin
 
 ### 7.3 `POST /__cms/tenant/claim`
 
-傳送時附有 `x-plugin-id`，但不帶密鑰。主體最大為 4 KiB。
+傳送時附有 `x-plugin-id`，但不帶簽署。主體最大為 4 KiB。
 
 ```json
 { "ticket": "...", "plugin_id": "events" }
@@ -547,7 +620,7 @@ Admin        Host                                  Plugin
 
 ### 7.4 輪換、撤銷及設定
 
-再次登記會輪換密鑰。插件**必須**保留該租戶的簽署金鑰、公開網址及變數。如插件快取租戶記錄，則在快取期間，舊憑證可能失效，亦可能仍然有效。
+再次登記會輪換密鑰。插件**必須**保留該租戶的簽署金鑰、公開網址及變數。如插件快取租戶記錄，則在快取期間，舊憑證可能失效，亦可能仍然有效。它**不得**把記錄保存在快取中超過五分鐘，並**必須**在處理輪換或撤銷時移除自己的副本。
 
 `POST /__plugin/tenants/revoke` 需經驗證。它刪除租戶記錄並回應 `{ "ok": true, "tenant": "..." }`；如租戶固定寫在插件自己的設定中，則回應 `409 legacy_tenant`。
 
@@ -607,6 +680,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 因此 `jane@example.com` 變為 `j***@ex***e.com`，而 `Jane Example` 變為 `J*** Ex***e`。載有多個地址的欄位並不是一個地址，因此變為 `***`。
 
 - 原封不動送回的遮蔽值，不論採用哪種方式，都**必須**讓已儲存的值保持原狀，令「讀取、修改、寫回」是安全的。
+- 陣列的項目在讀取與寫入之間，可能被移除、新增或移動。主機**必須**從遮罩原本所屬的已儲存項目還原其值，永不從現時位於相同索引的另一項目還原。如無法分辨是哪個項目，**必須**以 `400 invalid_lect` 拒絕更新。
 - `if_lect` 快照以傳送它的請求所用的方式比較。插件**必須**在讀取及寫入時傳送相同的 `x-mask-style`。
 - 插件**不得**把已遮蔽的值當作資料，例如當作電郵地址或查找用的鍵。部分遮蔽的值可能看似真實的地址。
 - 部分遮蔽仍會透露值的一部分，而常見的網域很容易猜到。插件**建議**只在有人需要分辨記錄之處才要求使用。
@@ -615,7 +689,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 搜尋回傳哪些頁面，會透露這些頁面的某些資料。如插件可以搜尋一個顯示為 `***` 的值，便可逐個字元推算出該值。因此對已遮蔽的值作篩選或搜尋，本身就是一種披露。
 
-「已標示欄位」指該頁面類型按 `sensitiveFields`（5.7）生效的欄位，包括主機設定及保留的規則。標示可涵蓋名為 `badge` 的欄位。沒有標示的 `email` 仍受遮蔽及搜尋規則保護。`GET /content-meta` 以 `sensitive_fields` 列出每個類型的已標示欄位。
+「已標示欄位」指該頁面類型按 `sensitiveFields`（5.7）生效的欄位，包括主機設定及保留的規則。標示依循所宣告的路徑。沒有標示的 `email` 仍受遮蔽及搜尋規則保護。`GET /content-meta` 以 `sensitive_fields` 列出每個類型的已標示欄位。
 
 支援 `sensitiveFields` 的主機**必須**採用以下規則：
 
@@ -836,7 +910,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | 狀態碼 | `error` |
 | --- | --- |
 | 400 | `invalid_body`、`page_type_required`、`invalid_id`、`invalid_tags`、`invalid_page_id`、`parent_not_found`、`unknown_acting_user`、`invalid_uuid`、`invalid_publication_window` |
-| 401 | `acting_token_required`（該頁面須付費，見 10.6） |
+| 401 | `acting_token_required`（既沒有經證明的使用者，亦沒有服務授權，或該頁面須付費，見 10.6） |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
 | 409 | `id_conflict`、`uuid_conflict`、`limit_exceeded` |
@@ -866,7 +940,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 回應 `{ "page": Page }`。在保存歷史的主機上，每次更新都**必須**建立新版本。只要變更取決於先前讀到的內容，便**推薦**使用 `if_lect`。在 `start`、`end`、`timezone` 及 `page_id` 中，null 會清除該值。
 
-錯誤：9.5 中適用的錯誤，另加 400 `invalid_if_lect`、404 `not_found` 及 409 `version_conflict`。
+錯誤：9.5 中適用的錯誤，另加 400 `invalid_if_lect` 及 `invalid_lect`（8.5）、404 `not_found` 及 409 `version_conflict`。
 
 `PATCH /pages/batch` 接收 `{ "pages": [{ id, lect, version_action? }] }`，最多 100 個條目，並回應 `{ updated, errors, count }`。項目錯誤：`invalid_item`、`invalid_id`、`duplicate_id`、`invalid_lect`、`not_found`、`forbidden_page_type`。
 
@@ -931,7 +1005,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 ### 9.11 標籤與分類
 
-`POST /tags/ensure` 接收 `{ "tags": [{ "taxonomy": "track", "name": "Design" }] }`，最多 200 個條目。`taxonomy` 是 slug。它回應 `{ "tags": [{ taxonomy, name, id }], "errors": [] }`，項目錯誤為 `name_required` 及 `unknown_taxonomy`。它需要至少一個類型的寫入範圍。
+`POST /tags/ensure` 接收 `{ "tags": [{ "taxonomy": "track", "name": "Design" }] }`，最多 200 個條目。`taxonomy` 是 slug。它回應 `{ "tags": [{ taxonomy, name, id }], "errors": [] }`，項目錯誤為 `name_required`、`unknown_taxonomy` 及 `forbidden_taxonomy`。插件只能把標籤加入其可寫入的頁面類型所用的分類，或它以 `POST /taxonomies/ensure` 建立的分類。對任何其他分類，主機**必須**回應 `forbidden_taxonomy`。
 
 `POST /taxonomies/ensure` 接收 `{ "names": ["Track"] }`，最多 100 個名稱，每個最長 200 個字元（`400 invalid_taxonomy_name`）。它回應 `{ "taxonomies": [{ name, slug }] }`。它需要已批准的能力 `taxonomy:create`；否則主機回應 `403 { "error": "forbidden_capability", "capability": "taxonomy:create" }`。
 
@@ -1036,11 +1110,12 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 }
 ```
 
-`limit` 為 1 至 1000。當 `truncated` 為 true 時，傳送 `cursor` 以繼續。此版本沒有定義刪除。
+`limit` 為 1 至 1000。當 `truncated` 為 true 時，傳送 `cursor` 以繼續。此版本沒有定義刪除。上載需要經證明的使用者，或 `file-upload` 的服務授權（安全協定第 5 節）。
 
 | 狀態碼 | `error` |
 | --- | --- |
 | 400 | `invalid_key`、`invalid_prefix`、`invalid_delimiter`、`invalid_limit`、`conflicting_query` |
+| 401 | `acting_token_required`（上載） |
 | 403 | `file_storage_not_enabled`（未宣告）、`file_storage_not_approved` |
 | 409 | `file_upload_policy_changed` |
 | 413 | `file_too_large`，並附 `max_bytes` |
@@ -1104,9 +1179,9 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 - `POST /credits/charge` 回應 `401 acting_token_required`。
 - 建立或複製須付費的頁面，會得到相同回應，並且不會建立任何內容。沒有價格的頁面類型不受影響。
-- `POST /credits/usage` 如會開始或重新開始一項訂閱，亦得到相同回應。沒有 token 的排程回報，只能更新使用者已有的訂閱。
+- `POST /credits/usage` 亦得到相同回應。排程回報以 `usage-report` 的服務授權代替使用者。它只能更新使用者已有的訂閱。如會開始或重新開始一項訂閱，主機同樣回應 `401`。
 
-完全沒有行事使用者而建立的頁面，例如來自公開表單，不會收費。
+沒有使用者時，例如來自公開表單，建立或複製頁面需要服務授權（安全協定第 5 節），並且不會收費。
 
 **`GET /credits`** 回應 `{ balance, shared_balance, balances, shared_balances, plugin_balances, credits: [...] }`。複數形式的欄位以貨幣為鍵。每項點數有 `key`、`label`、`description`、`charge`、`currency`、`page_type`、`unit`、`value`、`configured`、`plugin_only`，經常性費用另有 `per` 及 `billing`。
 
@@ -1132,9 +1207,9 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 錯誤（400）：`key_required`、`invalid_quantity`、`invalid_charge_id`、`acting_user_required`、`unknown_acting_user`、`unknown_credit_key`、`not_metered`。錯誤（401）：`acting_token_required`。
 
-**`POST /credits/plugin-grant`** 調整插件自己的錢包。它接收 `{ amount, currency?, grant_id, note? }`，其中 `amount` 是非零整數，而 `grant_id` 須符合 `^[A-Za-z0-9._:-]{1,100}$`。它回應 `{ ok, duplicate, currency, amount, plugin_balance }` 或 `409 grant_conflict`。如負數金額超出結餘，則回應 `402 { "error": "insufficient_credits", "balance": 10, "required": 50 }`。錯誤（400）：`invalid_amount`、`invalid_grant_id`、`unknown_currency`。
+**`POST /credits/plugin-grant`** 調整插件自己的錢包。該錢包只支付此插件所宣告的價格，因此插件為它充值，只是豁免自己的收費。它接收 `{ amount, currency?, grant_id, note? }`，其中 `amount` 是非零整數，而 `grant_id` 須符合 `^[A-Za-z0-9._:-]{1,100}$`。它回應 `{ ok, duplicate, currency, amount, plugin_balance }` 或 `409 grant_conflict`。如負數金額超出結餘，則回應 `402 { "error": "insufficient_credits", "balance": 10, "required": 50 }`。錯誤（400）：`invalid_amount`、`invalid_grant_id`、`unknown_currency`。
 
-**`POST /credits/usage`** 接收 `{ key, quantity, user_id? }`，數量為經常性費用目前的總數，而非增減量。沒有 `user_id` 時適用於行事使用者，而經證明的行事使用者不可為他人回報。它回應 `{ ok, currency, subscription }`。錯誤（400）：`key_required`、`invalid_quantity`、`unknown_credit_key`、`not_recurring`、`user_required`、`unknown_user`、`acting_user_conflict`。錯誤（401）：`acting_token_required`。
+**`POST /credits/usage`** 接收 `{ key, quantity, user_id? }`，數量為經常性費用目前的總數，而非增減量。`quantity` 為 0 至 1,000,000,000。沒有 `user_id` 時適用於行事使用者，而經證明的行事使用者不可為他人回報。它回應 `{ ok, currency, subscription }`。錯誤（400）：`key_required`、`invalid_quantity`、`unknown_credit_key`、`not_recurring`、`user_required`、`unknown_user`、`acting_user_conflict`。錯誤（401）：`acting_token_required`。
 
 **`GET /credits/subscriptions?user_id=`** 回應 `{ subscriptions: [{ key, user_id, quantity, peak_quantity, status, next_charge_at, last_charged_at }] }` 或 `400 invalid_user_id`。
 
@@ -1359,6 +1434,7 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
 - 在主機代理任何內容之前，使用者**必須**已登入並獲准使用此插件。
 - 主機**必須**只轉送以下請求標頭：`accept`、`accept-language`、`content-type`、`content-length`、`user-agent` 及 `x-requested-with`，另加 4.3 的標頭。它**不得**轉送 cookie 或授權標頭。
 - 主機**必須**移除插件回應中的 `set-cookie`，套用自己的內容安全政策，並傳送 `cache-control: no-store`。
+- 主機**必須**在每個載有插件位元組的回應中傳送 `x-content-type-options: nosniff`，包括已批准的資源。沒有它，瀏覽器可能執行以文字傳送的指令碼。
 - 主機檢查內容類型時**必須**不分大小寫，並只傳送它所檢查的類型。載有多個類型的回應以第一個為準。
 
 | 插件傳送 | 主機的處理 |
@@ -1380,18 +1456,19 @@ x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
 
 | 回應標頭 | 意思 |
 | --- | --- |
-| `x-cms-title` | 頁面標題，為經百分號編碼的 UTF-8 |
+| `x-cms-title` | 頁面標題，為經百分號編碼的 UTF-8。主機**必須**加以轉義 |
 | `x-cms-view-path` | 以 `/templates/` 或 `/sections/` 開頭，以 `.json` 或 `.liquid` 結尾，不含 `..` |
 | `x-cms-frame` | `1` 容許同一 origin 以框架嵌入 |
-| `x-cms-permissions` | `camera` 要求在此頁面使用鏡頭 |
+| `x-cms-permissions` | `camera` 要求在此頁面使用鏡頭。主機**必須**忽略任何其他值 |
 | `x-cms-editor-page-id` | 加入主機對該頁面的協作編輯。插件**必須**擁有其類型 |
 
 ### 13.3 消毒
 
-主機**必須**從插件 HTML 中移除：並非指向已批准資源的 `<script>` 元素、內嵌指令碼的內容、`on*` 及 `srcdoc` 屬性，以及 `javascript:`、`vbscript:` 及非圖片的 `data:` 網址。對已批准的指令碼及樣式表，它**必須**自行設定完整性雜湊值。
+主機**必須**從插件 HTML 中移除：並非指向已批准資源的 `<script>` 元素、內嵌指令碼的內容、`<base>`、`<object>`、`<embed>` 及 `<meta http-equiv>` 元素、`on*` 及 `srcdoc` 屬性，以及 `javascript:`、`vbscript:` 及非圖片的 `data:` 網址。**推薦**列明容許的內容，而非列明禁止的內容。其內容安全政策**必須**包含 `base-uri 'none'` 及 `object-src 'none'`。對已批准的指令碼及樣式表，它**必須**自行設定完整性雜湊值。
 
 單是移除指令碼並不足夠。HTML 經解析、清理、寫出再解析後，可能把無害的文字變成新的 script 元素。因此：
 
+- 用戶端檢視所產生的內容（13.4）亦是插件 HTML，包括 `| raw` 的輸出。主機**必須**先清理它，才把它加入頁面。
 - 以 CSP nonce 容許指令碼的主機，**不得**把 nonce 交給插件範本、其資料或任何其他插件 HTML。
 - 當主機把 HTML 加入頁面然後執行其指令碼時，**必須**按自己的已批准資源清單作決定，並在它所建立的元素上設定 nonce 及完整性雜湊值。它**不得**信任在 HTML 中找到的屬性。
 - 如主機自己的指令碼，其標籤被插件未閉合的屬性所侵佔，主機亦**必須**拒絕它，如同瀏覽器對 nonce 的處理。
@@ -1520,7 +1597,7 @@ JSON 範本按次序列出各 section：
 
 用戶端在頁面開啟期間約每 30 秒提交一次，離開時刪除自己的條目。主機從工作階段得知使用者，永不從主體得知，並會移除沒有續期的條目。
 
-`GET /admin/api/sync/<id>` 開啟 WebSocket。主機**必須**檢查其 `Origin`。傳回快照或轉送變更前，重新檢查當前頁面存取權。修改須有寫入權。撤銷後**必須**停止進一步存取。訊息為 JSON，`path` 是表單欄位的名稱，而接收方**必須**忽略不認識的類型：
+`GET /admin/api/sync/<id>` 開啟 WebSocket。主機**必須**檢查其 `Origin`。傳回快照或轉送變更前，重新檢查當前頁面存取權。修改須有寫入權。撤銷後**必須**停止進一步存取。對某使用者已遮蔽的值（8.5），**必須**從傳給該使用者的每則訊息中略去。訊息為 JSON，`path` 是表單欄位的名稱，而接收方**必須**忽略不認識的類型：
 
 | 方向 | 訊息 | 意思 |
 | --- | --- | --- |
@@ -1532,7 +1609,7 @@ JSON 範本按次序列出各 section：
 | 來自主機 | `{ "type": "reset", "entries": [] }` | 有人未儲存便離開。每個條目有 `path`，連同 `value` 及 `hlc`，或以 `baseline: true` 表示已儲存的值 |
 | 來自主機 | `{ "type": "saved" }` | 頁面已儲存。目前的值成為新的基準 |
 
-主機在轉送的訊息加入 `userId`，並在 `focus` 及 `op` 加入 `userName`。`hlc` 是按時間排序的文字：`<milliseconds>.<counter>.<user id>`。主機**可以**另以其他訊息類型合併長文字。
+主機在轉送的訊息加入 `userId`，並在 `focus` 及 `op` 加入 `userName`。`hlc` 是按時間排序的文字：`<milliseconds>.<counter>.<user id>`。如 `op` 的時間比主機自己的時鐘超前太多，主機**必須**拒絕它，因為它會勝過其後的每次修改。**推薦**以一分鐘為限。主機**可以**另以其他訊息類型合併長文字。
 
 傳送 `x-cms-editor-page-id`（13.2）的頁面不會自行開啟 socket。這由主機的用戶端負責，並按 `name` 配對輸入欄。以另一名稱提交的輸入欄，在 `data-cms-sync-path` 說明其欄位。
 
@@ -1625,7 +1702,10 @@ JSON 範本按次序列出各 section：
 | 複製、刪除下層頁面 | 每次呼叫 1000 個頁面，可繼續 |
 | 每個頁面的標籤 | 5000 |
 | 每次 ensure 呼叫的標籤 | 200 |
-| 請求主體 | 25 MiB，另有說明者除外 |
+| JSON 請求主體 | 8 MiB，另有說明者除外 |
+| 檔案上載 | 25 MiB |
+
+主機如要讀取完整的插件回應，例如 JSON、HTML 或資源，**必須**拒絕超過 8 MiB 的回應。這不適用於邊接收邊轉送的下載。
 
 ### 15.3 重試
 
@@ -1637,6 +1717,8 @@ JSON 範本按次序列出各 section：
 ## 16. 版本與擴充
 
 這是協定第 1 版。較早的草案亦報告第 1 版。啟用可選功能前，檢查雙方協定的模組及安全控制。單憑版本號無法確定是否支援 8.8 或 10.8。
+
+本草案要求已簽署的請求（4.7），較早的草案則沒有。主機及其插件**必須**一同更新，因為任何一方都會拒絕另一方未簽署的呼叫。
 
 - 將協定版本綁定至註冊。版本有變時**必須**暫停存取，直至重新審批。
 - 從較早草案升級時，按 8.8 檢討現有披露批准。切勿從 `reveal:` 推斷 SPI、PHI 或複寫權限。任何一方無法執行當前類別規則時，暫停存取相關類型。
@@ -1701,9 +1783,9 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 
 **對插件而言**
 
-- 先檢查密鑰，才做任何其他事，包括在解析 `x-cms-user` 之前。
+- 先檢查簽署，才做任何其他事，包括在解析 `x-cms-user` 之前。
 - 把各租戶分開。每個快取、佇列及已儲存的記錄都以租戶 id 劃分。
-- 永不以輸入決定主機網址，並且永不帶著配對密鑰跟隨重新導向。
+- 永不以輸入決定主機網址，並且永不帶著已簽署的請求跟隨重新導向。
 - 永不回傳已儲存的設定或憑證，即使是對設定它的主機亦然。
 - 在每個後台動作檢查權限。導覽項目是否可見並不是存取控制。
 - 公開端點需要自己的簽署，並以配對密鑰以外的金鑰製作。
@@ -1713,7 +1795,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 
 ## 附錄 A：最小插件
 
-以下單一租戶例子示範身分驗證、探索及無人值守的更新。部署環境從密鑰儲存庫提供有效的服務憑證，並提供持久儲存的 `runOnce` 介面。它按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。此例省略儲存實作。
+以下單一租戶例子示範身分驗證、探索及無人值守的更新。部署環境從密鑰儲存庫提供有效的服務憑證，並提供兩個持久儲存的介面。`runOnce` 按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。`firstUse` 記住請求 id（4.7），只在首次使用時回應 true。此例省略儲存實作。
 
 ```js
 const MANIFEST = {
@@ -1727,12 +1809,52 @@ const MANIFEST = {
   contentTypes: { writeTypes: ['event'] },
 };
 
-function sameSecret(a, b) {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < y.length; i += 1) diff |= (x[i] ?? 0) ^ y[i];
-  return diff === 0;
+const bytes = text => new TextEncoder().encode(text);
+const SIGNED = /^(x-cms-(?!signature$)|x-acting-|x-plugin-|(x-mask-style|if-match|content-type)$)/;
+
+async function signingKey(secret, direction) {
+  const root = await crypto.subtle.importKey('raw', bytes(secret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(),
+    info: bytes(`0xcms/request-signing/v1/${direction}`),
+  }, root, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']);
+}
+
+async function signedText(method, url, headers, body) {
+  const { pathname, search } = new URL(url);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+  return bytes([
+    '0xcms/request/v1', method, pathname + search,
+    [...hash].map(x => x.toString(16).padStart(2, '0')).join(''),
+    ...[...headers].filter(([name]) => SIGNED.test(name)).sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, value]) => `${name}:${value}`),
+  ].join('\n'));
+}
+
+async function signedFetch(secret, method, url, extra = {}, body = '') {
+  const headers = new Headers({
+    ...extra, 'x-plugin-id': MANIFEST.id, 'x-cms-request-id': crypto.randomUUID(),
+    'x-cms-timestamp': String(Math.floor(Date.now() / 1000)),
+  });
+  const mac = await crypto.subtle.sign('HMAC', await signingKey(secret, 'plugin-to-host'),
+    await signedText(method, url, headers, bytes(body)));
+  headers.set('x-cms-signature', 'v1=' + btoa(String.fromCharCode(...new Uint8Array(mac)))
+    .replaceAll('+', '-').replaceAll('/', '_').replace('=', ''));
+  return fetch(url, {
+    method, headers, body: body || undefined,
+    redirect: 'manual', signal: AbortSignal.timeout(15000),
+  });
+}
+
+async function verified(request, body, env) {
+  const { headers } = request;
+  const [, text] = /^v1=([A-Za-z0-9_-]{43})$/.exec(headers.get('x-cms-signature') ?? '') ?? [];
+  if (!text) return false;
+  const mac = Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), x => x.charCodeAt(0));
+  return await crypto.subtle.verify('HMAC', await signingKey(env.PLUGIN_SECRET, 'host-to-plugin'), mac,
+    await signedText(request.method, request.url, headers, body)) &&
+    Math.abs(Date.now() / 1000 - Number(headers.get('x-cms-timestamp') ?? NaN)) <= 300 &&
+    await env.firstUse(headers.get('x-cms-request-id'));
 }
 
 export default {
@@ -1744,39 +1866,28 @@ export default {
     }
 
     if (!env.PLUGIN_SECRET) return new Response('not configured', { status: 500 });
-    if (!sameSecret(request.headers.get('x-plugin-secret') ?? '', env.PLUGIN_SECRET)) {
-      return new Response('forbidden', { status: 403 });
-    }
+    const body = await request.arrayBuffer();
+    if (!await verified(request, body, env)) return new Response('forbidden', { status: 403 });
 
     const tenant = request.headers.get('x-cms-tenant') ?? env.CMS_URL;
     if (tenant !== env.CMS_URL) return new Response(null, { status: 403 });
     const op = request.headers.get('x-cms-operation-id');
     if (!op) return new Response(null, { status: 400 });
-    const headers = {
-      'content-type': 'application/json',
-      'x-plugin-id': MANIFEST.id,
-      'x-plugin-secret': env.PLUGIN_SECRET,
-    };
-    const offer = await fetch(`${tenant}/__cms/protocol`, {
-      headers, redirect: 'manual', signal: AbortSignal.timeout(15000)
-    });
+    const offer = await signedFetch(env.PLUGIN_SECRET, 'GET', `${tenant}/__cms/protocol`);
     if (!offer.ok) return new Response(null, { status: 503 });
     const { version, security } = await offer.json();
     if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
         security?.version !== 1 || !Array.isArray(security.capabilities) ||
         !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
         !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
-    const { pages, page } = await request.json();
+    const { pages, page } = JSON.parse(new TextDecoder().decode(body));
     for (const { id, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
       if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
       await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
-        const response = await fetch(`${tenant}/__cms/pages/${id}`, {
-          method: 'PATCH',
-          headers: { ...headers, 'x-cms-service-token': env.SERVICE_TOKEN },
-          redirect: 'manual', signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
-        });
+        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${id}`, {
+          'content-type': 'application/json', 'x-cms-service-token': env.SERVICE_TOKEN,
+        }, JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }));
         if (!response.ok) throw new Error('update failed');
       });
     }
@@ -1793,9 +1904,11 @@ export default {
 
 - [ ] 在大小限制內取得並驗證 manifest（5, 5.10）
 - [ ] 拒絕內部的插件網址，並且不跟隨重新導向（4.1）
-- [ ] 為每個插件建立一個密鑰，並以固定時間比較（4.2）
+- [ ] 為每個插件建立一個密鑰，除登記外永不傳送它（4.2）
+- [ ] 簽署每次呼叫，並拒絕未簽署、被更改、過舊及重複的呼叫（4.7）
 - [ ] 綁定 manifest 的 id，並把 id 有變的插件下線（6.2）
 - [ ] 儲存批准，並在每次請求時檢查（6.3）
+- [ ] 只讓擁有某類別權限的人批准對該類別的存取（6.3）
 - [ ] 啟用、更新 manifest 及執行操作時均落實所需控制（16.2）
 - [ ] 分別驗證使用者及服務權限（4.6）
 - [ ] 跟進所有刪除路由尚未完成的撤回（9.9）
@@ -1805,13 +1918,14 @@ export default {
 - [ ] 以所述的錯誤代碼實作第 9 節的所有路由
 - [ ] 如列出 `uuids`，凡使用 id 之處都接受並提供 uuid（9.12）
 - [ ] 遵從核心協定，包括其測試向量（8）
-- [ ] 寫回遮蔽值時保留已儲存的值（8.5）
+- [ ] 寫回遮蔽值時保留已儲存的值，即使項目已移動（8.5）
 - [ ] 排除所有已遮蔽值，包括沒有標示的地址，拒絕直接搜尋（8.6）
 - [ ] 切勿將 `identity:email` 視為 `lookup:<type>`（8.7 至 8.9）
 - [ ] 如提供電郵查找，必定有其獨立的批准、限額及日誌（8.7）
 - [ ] 按類型及類別逐一核實插件及操作者的披露權（8.8）
 - [ ] 只在獲批准後把使用者的電郵地址傳送給插件，並永不傳送多人共用的地址（8.9）
 - [ ] 不執行任何未經批准的插件指令碼，不論其類型或路徑（13.1, 13.4）
+- [ ] 所有插件位元組均附上 `nosniff`，並清理用戶端檢視所產生的內容（13.1, 13.3）
 - [ ] 不讓插件範本及 HTML 得到其 CSP nonce（13.3）
 - [ ] 如有後台介面，提供插件頁面所用的主機頁面、動作、圖示及共用範本（13.7, 13.8）
 - [ ] 忽略其後台以外的 `return_to`，以及並非自己所寫的查詢文字（13.7）
@@ -1838,9 +1952,11 @@ export default {
 **核心插件**
 
 - [ ] 提供有效的公開 manifest，不含密鑰，並有 `protocolVersion`（5, 16.1）
-- [ ] 拒絕沒有有效密鑰的所有其他 `/__plugin` 路由請求（4.3）
+- [ ] 拒絕沒有有效簽署的所有其他 `/__plugin` 呼叫（4.3）
+- [ ] 簽署對主機的每次呼叫，並拒絕被更改、過舊及重複的呼叫（4.7）
 - [ ] 從同一份記錄得出租戶、密鑰及主機網址（4.3）
 - [ ] 只登記已列出的 origin，並且永不回傳設定（7.2, 7.4）
+- [ ] 在輪換及撤銷時，以及最多五分鐘後，移除快取中的密鑰（7.4）
 - [ ] 不跟隨來自主機的重新導向（4.1）
 - [ ] 為已登入使用者服務時送回 `acting_token`（4.6）
 - [ ] 為每個租戶檢查必要安全控制（16.2）
@@ -1876,5 +1992,16 @@ export default {
 - 它亦接受列於 `assets`、位於 `/assets/sections/` 之下的已編譯 section 範本。可移植的插件應提供 Liquid section。
 - 除了 `submissionTypes`（5.7）所列類型的記錄外，它仍會匯入每項 `id` 為負數的記錄，不論其類型為何。
 - 它列出 `uuids`，並由計時工作替換已儲存指標內的 id（9.12），每次最多 10 個頁面。看過所有頁面後，會在一天後重新開始。若插件已停用或沒有回應，它便無法得知 `uuids: true`，因此該插件的頁面類型須等候。可使用所有類型的插件會令所有類型等候。主機的日誌會列出這些類型及插件。它不會替換舊版本或垃圾桶內的 id。
+
+它尚未遵從以下各點：
+
+- 它在 `x-plugin-secret` 傳送配對密鑰，並不簽署請求（4.7）。
+- 它沒有服務授權（安全協定第 5 節）。它容許插件在沒有使用者的情況下建立、複製、上載及回報用量。
+- 它容許任何擁有 `plugin:manage` 的人批准對個人資料的存取（6.3）。
+- 它容許插件把標籤加入任何分類（9.11）。
+- 其批准證明可在整個工作階段內重用，並適用於上述任何變更。它沒有如安全協定[第 6 節](cms-security-protocol.md#6-後台操作)所要求般與單一操作綁定。
+- 如有多個已儲存項目符合某遮罩，它會取最接近的一個，而不是拒絕（8.5）。
+- 它不會從插件 HTML 移除 `<base>`、`<object>`、`<embed>` 或 `<meta http-equiv>`（13.3）。其內容安全政策會阻擋前三者。
+- 它不會按每個使用者遮蔽即時編輯，亦不會拒絕超前的 `hlc`（13.9）。
 
 <!-- {% endraw %} -->

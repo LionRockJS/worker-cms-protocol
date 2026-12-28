@@ -196,25 +196,30 @@ The plugin MUST require `scoped-service-identity` if it depends on this facility
 | Service action | Plugin API routes under `/__cms` |
 | --- | --- |
 | `page-read` | Scheduled reads under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH |
+| `page-create` | `POST /pages`, `/pages/batch`, `/pages/duplicate` |
 | `page-update` | `PUT` or `PATCH /pages/:id`, `PATCH /pages/batch` |
 | `page-delete` | `DELETE /pages/:id`, `/pages/batch`, `/pages/children` |
 | `page-publish` | `POST /pages/publish`, or an update that would automatically republish |
 | `place-hold` | `POST /holds` |
+| `file-upload` | `PUT /files` |
+| `usage-report` | `POST /credits/usage` |
 
-For these operations a caller MUST provide verified user proof or a valid
-service grant. A host without service actions accepts only user proof for them.
-The table leaves other routes under their existing rules, including public
-submission, lookup, state and credit reporting. A service grant alone cannot
-authorize disclosure, a user charge or a change to host approvals. For a
-protected scheduled read, also require the separate job, destination, type
-and class decisions in Plugin §8.8. A peer PATCH returning a synchronized
-copy requires both `page-update` and `page-read` under Plugin §10.8.
+For these operations a caller MUST provide verified user proof or a valid service grant. A
+host without service actions accepts only user proof for them, so a plugin with a public
+form cannot create pages there. The table leaves other routes under their existing rules,
+including the import of submissions, lookup and state. A service grant alone cannot
+authorize disclosure, a user charge or a change to host approvals. `usage-report` only
+updates the amount of a subscription that a user has started (Plugin §10.6). For a
+protected scheduled read, also require the separate job, destination, type and class
+decisions in Plugin §8.8. A peer PATCH returning a synchronized copy requires both
+`page-update` and `page-read` under Plugin §10.8.
 
-- The host issues an opaque, expiring token for an administrator-approved job.
-  Bind it to a tenant, registration, job, allowed actions, types and record
-  selection. Restrict the destination when the job delivers content. The
-  operator provisions it over a protected channel. Issuance and renewal use
-  the deployment's own management interface.
+- The host issues an opaque, expiring token for an administrator-approved job. Bind it to
+  a tenant, registration, job, allowed actions, types and record selection. For
+  `page-create` the selection is a list of page types, and for `file-upload` a list of
+  file prefixes. Restrict the destination when the job delivers content. The operator
+  provisions it over a protected channel. Issuance and renewal use the deployment's own
+  management interface.
 - The plugin stores the credential in its secret store. It MUST NOT expose it
   to a browser, put it in a URL or save it in a queued request. A worker obtains
   it at execution. Check expiry, revocation, scope and each selected record on
@@ -249,8 +254,15 @@ settings imports and changes to users, roles or plugin approvals.
 - Bind proof to the session, action and exact selection or proposed change.
   Expire it, accept it once and recheck authority at commit. Never include
   this proof in plugin markup. A plain same-origin request or `_cms_once`
-  alone is insufficient. A host MAY use a separate protected origin for
-  confirmations to isolate them from scripts on the admin origin.
+  alone is insufficient.
+- An approved script on the admin origin can read a confirmation shown there and send it.
+  For a change to users, roles, plugin approvals or privacy rules the host MUST therefore
+  do at least one of these. It MAY do so for other actions.
+  - Require the user to sign in again for this change. A sign-in that completes without
+    asking the user for anything does not count.
+  - Show the confirmation on a separate protected origin.
+  - Require approval by a second administrator, from that person's own session.
+- A confirmation MUST NOT be shown inside a frame.
 - Require origin checks for browser mutations. Check permission again for
   each live-edit operation and before returning an editing snapshot.
   Stop access after revocation.

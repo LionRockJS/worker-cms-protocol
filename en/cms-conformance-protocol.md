@@ -124,10 +124,14 @@ verify that it sends the required information and handles the stated outcome.
 | H15 | Hooks | Repeat the same delivered operation, then deliver a new operation with the same page | One effect for the retry pair. The new operation is processed independently |
 | H16 | Host | Call a collection route for an omitted optional module while otherwise authorized | `404`. No implicit grant or activation |
 | H17 | Host and plugin | A required control becomes unavailable before commit | No affected work commits. An in-flight host request fails with `503 security_control_unavailable` |
+| H27 | Host and plugin | Send a signed write twice unchanged. Then change a signed header, use a timestamp ten minutes old, and send only `x-plugin-secret` | The first call works. All others are refused without any effect |
+| H28 | Host | Create a page with a valid signature and neither user nor service proof. Repeat with a `page-create` grant for another type, then for the right type | `401 acting_token_required`, `403 forbidden_service_action`, then created |
+| H29 | Admin UI | From an approved script, open and submit the confirmation of a role change | No change without the further proof of Security §6 |
+| H30 | Host | Approve `reveal:event` as an administrator with `plugin:manage` and without `pii:reveal` | Refused. No grant |
 
 ### 4.1 Host privacy decisions
 
-For H18–H23 and P12–P14 add a synthetic `contact` field to the fixture's
+For H18–H23, H30 and P12–P15 add a synthetic `contact` field to the fixture's
 `event` lect. The plugin labels it `pii` with exact search and `strip`.
 Use a host that supports the relevant field controls. Grant the administrator
 the normal setup rights, then limit the actor to the rights under test. Follow [Security §6.1](cms-security-protocol.md#61-managing-privacy-rules).
@@ -199,6 +203,7 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P12 | Publisher | Queue a retry, unregister and approve a clear with records retained. Publish manually. Reinstall without the label, verify ownership, renew grants and enable automatic republication. Save the live page | Both snapshots omit `contact`. A queued retry under the old policy is cancelled |
 | P13 | Publisher | After P12, approve release of `contact` for all destinations and then explicitly publish with current authority and no other restrictions | Approval sends nothing. Only the fresh publication includes the field |
 | P14 | Publisher | Start with an unlabelled, published synthetic field. Add a strip rule while one destination is offline | Replace or withdraw affected copies, invalidate caches and track cleanup through recovery |
+| P15 | Publisher | Publish the labelled `contact`, approve it as public and publish again, then change its class to `spi` | Left out, then sent readable, then removed from the live copies. Never sent encrypted |
 
 ### 5.1 Revision sequence
 

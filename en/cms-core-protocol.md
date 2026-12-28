@@ -131,12 +131,13 @@ lect, where it can be translated.
 
 ### 4.1 Slug
 
-- A slug MUST match `^[a-z0-9-]+$`.
+- A slug MUST match `^[a-z0-9-]+$` and have at most 200 characters, with an added number
+  included. A longer one from before this rule stays valid until it changes.
 - It MUST be unique among drafts of every page type. When a wanted slug is taken,
   the CMS appends `-2`, then `-3` and so on. It MUST NOT refuse the page.
 - To make a slug from a name: lower-case it, replace each run of characters
-  outside `a-z` and `0-9` with one `-`, then remove `-` from both ends. If nothing
-  is left, use the page type.
+  outside `a-z` and `0-9` with one `-`, then remove `-` from both ends. Cut it
+  to the maximum length. If nothing is left, use the page type.
 
 A caller MUST read the slug it was given from the response and not assume that it
 got the one it asked for.
@@ -173,7 +174,8 @@ anything by itself. A site that shows published pages MUST check it on each read
 `parent_uuid` names the parent of a page. `page_id` is the `id` of that parent in this
 database, so that the CMS finds the children of a page quickly.
 
-- When a page is saved, a CMS MUST refuse, or store as null, a parent that does not exist.
+- When a page is saved, a CMS MUST refuse, or store as null, a parent that does not exist
+  or that would make a loop.
 - A page from another CMS can arrive before its parent, see the publish protocol,
   [8.3](cms-publish-protocol.md#83-several-cmss). It then keeps `parent_uuid`, and
   `page_id` is null.
@@ -415,6 +417,10 @@ A save or an update merges an incoming lect into the stored one:
 
 Both sides are first cleaned by the rules in 5.1.
 
+Three keys at the top of a page's lect belong to the CMS: `_type`, which is always the
+page's `page_type`, and `_modifier` and `_updated_at`, if the CMS keeps them (5.2). It MUST
+set them itself and ignore an incoming value.
+
 Rule 2 applies to `_blocks` too: `"_blocks": []` removes every block, and the result
 then has no `_blocks` key. A sender that does not want to change the blocks MUST
 leave the key out.
@@ -480,7 +486,8 @@ blueprint until the type is back.
 
 ## 9. Tags and taxonomies
 
-A taxonomy has a `name` and a `slug`. Both are unique.
+A taxonomy has a `name` and a `slug`. Both are unique. The slugs of taxonomies and tags
+follow the pattern and length of page slugs (4.1).
 
 | Tag field | Meaning |
 | --- | --- |
@@ -556,6 +563,8 @@ decide who sees what:
 - A new user without a stated role MUST be a `viewer`.
 - The permissions of the other three roles are defaults that an admin MAY change.
 - A user MUST NOT grant a permission they do not hold, including through a role or import.
+- A user MUST NOT remove a user who holds a permission that they do not hold, nor change
+  the roles, email address or sign-in of that user.
 - A CMS MAY let admins define more roles.
 
 ### 11.3 Permissions
@@ -570,6 +579,7 @@ refer to them:
 | `content:write` | Creating and changing pages |
 | `content:publish` | Publishing and withdrawing pages, and changing their window |
 | `content:delete` | Moving pages to trash |
+| `content:import` | Creating pages from a file |
 | `trash:restore`, `trash:purge` | Restoring pages from trash, and deleting them for good |
 | `tag:write`, `taxonomy:write` | Changing tags, and changing taxonomies |
 | `pagetype:write`, `blocktype:write` | Changing types that an admin defined |
@@ -579,6 +589,8 @@ refer to them:
 | `pii:reveal` | Seeing ordinary personal data (`pii`) |
 | `spi:reveal` | Seeing sensitive personal information (`spi`) |
 | `phi:reveal` | Seeing protected health information (`phi`) |
+
+Looking into trash needs `content:read`, `trash:restore` or `trash:purge`.
 
 Under Plugin §8.8 each class requires its own permission. No class implies another.
 Apply the matching plugin approval and current user or service checks in
@@ -657,6 +669,8 @@ under Plugin §10.8. A rejected edit MUST leave the source unchanged.
   so deleting history never changes the page.
 - Restoring a version is a normal save of its lect. It adds a version and leaves
   the page's other fields as they are.
+- A value that is masked for someone in the page MUST be masked for them in its versions
+  as well.
 
 ### 12.4 Trash
 
@@ -724,14 +738,18 @@ replication module. For compatibility with earlier v1 drafts, follow
   so every CMS removes them.
 - **Output.** A lect is not safe HTML. Whoever displays it MUST escape it, or
   sanitize it where rich text is allowed.
+- **Addresses.** An address in a lect can hold a script, such as `javascript:`. Whoever makes
+  a link or a source of one MUST accept only schemes known to be safe, such as `http`,
+  `https`, `mailto` and `tel`, and addresses without a scheme.
 - **Pointers and parents.** An id or a uuid in a lect proves nothing. A CMS MUST check that a
   user may read the page behind it before it shows its name.
 - **Roles.** Role names are labels for navigation and defaults. A CMS MUST check
   permissions on every request, and MUST NOT rely on a hidden menu item.
 - **History.** Versions and trash still hold content that an editor removed. A
   request to erase personal data has to reach them too.
-- **Size.** A CMS SHOULD limit the size and nesting depth of a lect and answer
-  with an error, not shorten the content.
+- **Size.** A CMS MUST limit the size and nesting depth of a lect, see the security
+  protocol, [section 8](cms-security-protocol.md#8-limits-and-records). It answers with an
+  error and does not shorten the content.
 
 ## Appendix A: test vectors
 
@@ -856,12 +874,14 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 - [ ] Rejects invalid windows and computes the status of valid windows (4.2)
 - [ ] Removes unsafe keys and scalar array members, and keeps unknown fields (5.1)
 - [ ] Seeds and merges as in the test vectors (6.2, 7)
+- [ ] Sets `_type` and its own bookkeeping keys itself (7)
 - [ ] Builds the effective types in the stated order (8.1)
 - [ ] Keeps pages when their type goes away (8.4)
-- [ ] Refuses tag loops, and cleans up links when a tag is deleted (9)
+- [ ] Refuses loops of pages and of tags, and cleans up links when a tag is deleted (4.3, 9)
 - [ ] Accepts and keeps content under the language `mis` (10)
 - [ ] Has the roles `admin`, `editor`, `moderator` and `viewer` (11.2)
 - [ ] Always has at least one admin (11.2)
+- [ ] Protects users from someone with fewer permissions (11.2)
 - [ ] Ignores plugin permissions named like its own (11.3)
 - [ ] Keeps page access out of the lect and applies it everywhere, if it has it (11.4)
 - [ ] Stores a page, its tags and its version together (12.1, 12.2)
@@ -875,7 +895,7 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 - [ ] Ignores empty seeded items (6.2)
 - [ ] Accepts pointers and parents that lead to no page (4.3)
 - [ ] Checks the publication window on each read (4.2)
-- [ ] Escapes content on output (14)
+- [ ] Escapes content on output, and checks the scheme of addresses (14)
 
 ## Appendix C: reference CMS notes
 
@@ -905,3 +925,6 @@ It does not yet follow these points:
 - Its editor writes ids into pointers (5.1). They become uuids later, see the plugin
   protocol, [Appendix C](plugin-protocol.md#appendix-c-reference-host-notes).
 - Its editor saves every attribute as text, so `29.99` becomes `"29.99"` (5.1).
+- It does not refuse a parent that makes a loop of pages (4.3).
+- It takes a `_type` that a plugin sends in a lect (7).
+- It does not limit the length of a slug (4.1).

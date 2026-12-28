@@ -45,9 +45,9 @@ features are in the [CMS Features Protocol](cms-features-protocol.md).
 
 ## 1. Conventions
 
-The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, MAY and OPTIONAL are
-to be interpreted as described in RFC 2119 and RFC 8174 when, and only when,
-they appear in capitals.
+The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
+OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
+only when, they appear in capitals.
 
 - JSON bodies are UTF-8 and sent with `content-type: application/json`.
 - Regular expressions use ECMAScript syntax.
@@ -140,8 +140,8 @@ Rules:
   registration and enforce this policy on every connection, as in
   [Security §3](cms-security-protocol.md#3-connections-and-tenants).
 - The host MUST NOT follow redirects on calls to a plugin, and the plugin MUST NOT
-  follow redirects on calls to the host. Both carry the pairwise secret, and a
-  redirect would hand it to another origin.
+  follow redirects on calls to the host. A redirect would hand the request, with its
+  tokens and data, to another origin.
 - The host MUST time out plugin calls. 15 seconds is RECOMMENDED.
 - The plugin MUST call the host at its canonical origin. A host MAY answer a
   request on any other origin with `308` (GET, HEAD) or `404` (all other
@@ -149,15 +149,16 @@ Rules:
 
 ### 4.2 The pairwise secret
 
-Each (host, plugin) pair has its own secret. It authenticates both directions
-in the `x-plugin-secret` header.
+Each (host, plugin) pair has its own secret. Both sides sign their requests with keys that
+they derive from it (4.7). The secret itself is sent only once, in the enrollment claim
+(7.3).
 
 - The secret MUST be at least 32 characters from a cryptographically secure
   source.
-- Both sides MUST compare it in constant time and MUST do so before parsing any
-  other trusted header or performing any work.
-- Neither side may log it, place it in a URL, or return it in a response, with
-  the single exception of the enrollment claim (section 7).
+- Both sides MUST check the signature before parsing any other trusted header or
+  performing any work.
+- Neither side may log the secret, place it in a URL, or send it in a request or response,
+  with the single exception of the enrollment claim.
 - A secret MUST NOT be reused for signing public links or tokens. Use a separate
   key for those.
 
@@ -165,7 +166,7 @@ in the `x-plugin-secret` header.
 
 | Header | Sent on | Value |
 | --- | --- | --- |
-| `x-plugin-secret` | Every authenticated call | The pairwise secret |
+| `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Every authenticated call | Proof of the sender, see 4.7 |
 | `x-cms-tenant` | Every authenticated call | Tenant id. Omitted only when the host has no canonical origin configured |
 | `x-cms-user` | Admin and view calls | JSON, see 4.4 |
 | `x-cms-ui-locale` | Admin calls | Locale code of the admin interface |
@@ -174,8 +175,8 @@ in the `x-plugin-secret` header.
 | `x-cms-background-job` | Replayed admin work | `1` when no person is waiting for the response |
 
 The plugin MUST resolve the tenant and the secret from the **same** stored
-record: look up `x-cms-tenant`, then compare the presented secret with that
-record's secret. It MUST take the host's URL from that record and MUST NOT
+record: look up `x-cms-tenant`, then check the signature with that record's
+secret. It MUST take the host's URL from that record and MUST NOT
 accept a host URL from request input.
 
 If `x-cms-tenant` is absent, a plugin MAY accept the call only while it has
@@ -184,14 +185,14 @@ exactly one tenant configured.
 A failed check MUST answer `403`. A plugin with no tenant configured SHOULD
 answer `500`.
 
-These plugin routes are public and MUST NOT require the secret:
+These plugin routes are public and MUST NOT require a signature:
 
 - `GET /__plugin/manifest`
 - `GET /__plugin/views/*`
 - `GET /assets/*`
 - `POST /__plugin/tenants/enroll` (authenticated by its ticket)
 
-Every other `/__plugin/*` route MUST require it.
+Every other `/__plugin/*` route MUST require one.
 
 ### 4.4 The `x-cms-user` object
 
@@ -216,7 +217,7 @@ Every other `/__plugin/*` route MUST require it.
 | `pii_reveal` | Whether the user may see protected fields on the host. It grants the plugin nothing by itself, see 8.8 |
 | `acting_token` | REQUIRED proof on signed-in admin and view calls, see 4.6 |
 
-A plugin MUST trust this header only after the secret check, and MUST enforce
+A plugin MUST trust this header only after the signature check, and MUST enforce
 its own permissions from `permissions`. The host has authorized entry to the
 plugin, not each action inside it.
 
@@ -225,7 +226,7 @@ plugin, not each action inside it.
 | Header | Required | Value |
 | --- | --- | --- |
 | `x-plugin-id` | Yes | The manifest `id` |
-| `x-plugin-secret` | Yes | The pairwise secret |
+| `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Yes | Proof of the sender, see 4.7 |
 | `x-acting-user-token` | For user actions | The `acting_token` from the request being served |
 | `x-cms-service-token` | For unattended actions under Security §5, §§8.8 and 10.8 | Host-issued, scoped service credential |
 | `If-Match` | For a peer PATCH | Strong validator from the source GET (§10.8) |
@@ -239,7 +240,9 @@ Authentication failures:
 | --- | --- | --- |
 | 400 | `missing_plugin_id` | No `x-plugin-id` |
 | 403 | `unknown_plugin` | Not registered, disabled or unavailable |
-| 403 | `forbidden` | Wrong secret |
+| 403 | `forbidden` | Missing or wrong signature |
+| 403 | `request_expired` | Signed too long ago, or too far in the future (4.7) |
+| 409 | `request_replayed` | The request id was used before (4.7) |
 | 503 | `plugin_api_unavailable` | The host holds no secret for this plugin |
 
 Host API routes MUST NOT use cookies.
@@ -256,11 +259,12 @@ that user (10.6).
   lifetime. 15 minutes is RECOMMENDED. For interactive work it MUST bind it
   to the live session. At execution, recheck current roles, user status and
   applicable page access. For host replay see [Features §8.2](cms-features-protocol.md#82-actions-of-plugins).
-- Apply [Security §4](cms-security-protocol.md#4-acting-for-a-user) on user
-  calls. Unattended updates, deletion, publication and retention holds require
-  the separate authorization in [Security §5](cms-security-protocol.md#5-service-actions).
-  Never accept a service token in place of required user proof. See §§8.8
-  and 10.8 for scheduled reads and the separate disclosure checks.
+- Apply [Security §4](cms-security-protocol.md#4-acting-for-a-user) on user calls.
+  Unattended creating, copying, updating, deleting, publishing and uploading, usage
+  reports and retention holds require the separate authorization in [Security
+  §5](cms-security-protocol.md#5-service-actions). Never accept a service token in place
+  of required user proof. See §§8.8 and 10.8 for scheduled reads and the separate
+  disclosure checks.
 - `x-acting-user-id` alone is the plugin's own claim. A host MUST record it as
   unverified and MAY refuse it. It MUST NOT charge anyone on that claim.
 - Work a plugin hands to its own queue or background task, but finishes while the
@@ -275,6 +279,90 @@ that user (10.6).
 | 400 | `acting_context_conflict` | Both service and user credentials or claims |
 | 401 | `invalid_service_token` | Invalid, expired, revoked or mismatched service proof |
 | 403 | `forbidden_service_action`, `forbidden_user_action` | The caller lacks authority for this operation |
+
+### 4.7 Signed requests
+
+Every authenticated call is signed, in both directions. A receiver MUST refuse a call
+without a valid signature. Earlier drafts sent the secret itself in `x-plugin-secret`. A
+sender MUST NOT do so, and a receiver MUST NOT accept it in place of a signature.
+
+| Header | Value |
+| --- | --- |
+| `x-cms-timestamp` | The time of signing, in whole seconds since 1970 (UTC) |
+| `x-cms-request-id` | A new random UUID for every request, retries included |
+| `x-cms-signature` | `v1=`, then the signature as base64url without padding |
+
+The signed text is UTF-8. It has these lines, with one line feed between them and none at
+the end:
+
+1. `0xcms/request/v1`;
+2. the method in capitals;
+3. the path and query, exactly as sent;
+4. the SHA-256 of the body as sent, in lower-case hex. A request without a body has the
+   hash of zero bytes;
+5. one line for each signed header, as `name:value`, sorted by name. The name is in lower
+   case, and the value has no spaces around it.
+
+The signed headers are `content-type`, `if-match`, `x-mask-style` and every header whose
+name starts with `x-cms-`, `x-acting-` or `x-plugin-`, except `x-cms-signature`. The
+receiver takes them from the request that arrived. A header that was added, changed or
+removed on the way therefore makes the signature wrong.
+
+The signature is HMAC-SHA-256 of that text. Each direction has its own key of 32 bytes,
+derived with HKDF and SHA-256 from the UTF-8 bytes of the pairwise secret, with an empty
+salt. The info text is `0xcms/request-signing/v1/host-to-plugin` or
+`0xcms/request-signing/v1/plugin-to-host`.
+
+- The receiver MUST compare the signature in constant time, and MUST refuse a request in
+  which a signed header appears twice.
+- It MUST then refuse a timestamp that is more than five minutes from its own clock.
+- It MUST then refuse a request id that it has accepted before from the same sender. It
+  MUST remember an id for at least ten minutes, in a place that all its instances share.
+  It MAY leave this check out for `GET` and `HEAD`.
+- A retry is a new request with its own time, id and signature. `x-cms-operation-id` stays
+  the same and tells the receiver that the work is the same.
+- The value of a signed header MUST be ASCII. In a header with JSON, write other
+  characters as `\u` and four hex digits.
+- Responses are not signed. HTTPS proves who sent them.
+
+Examples:
+
+```json
+{
+  "secret": "test-secret-0123456789-abcdefghij",
+  "requests": [
+    {
+      "direction": "host-to-plugin",
+      "method": "POST",
+      "target": "/__plugin/hooks/create?x=a%20b",
+      "headers": {
+        "content-type": "application/json",
+        "user-agent": "cms",
+        "x-cms-operation-id": "op-1",
+        "x-cms-request-id": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11",
+        "x-cms-tenant": "https://cms.example.com",
+        "x-cms-timestamp": "1775039400"
+      },
+      "body": "{\"page\":{\"id\":7,\"page_type\":\"event\"}}",
+      "signed_text": "0xcms/request/v1\nPOST\n/__plugin/hooks/create?x=a%20b\ndaa8de76fa5b175ee7efa5139f24c5c113101a8aa33539b3d5f5c8ae5eb77d29\ncontent-type:application/json\nx-cms-operation-id:op-1\nx-cms-request-id:5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11\nx-cms-tenant:https://cms.example.com\nx-cms-timestamp:1775039400",
+      "signature": "v1=bumOXpNui8I28Iqg6HLrnU-lkF_W2_DN21uxy40fClk"
+    },
+    {
+      "direction": "plugin-to-host",
+      "method": "GET",
+      "target": "/__cms/protocol",
+      "headers": {
+        "x-cms-request-id": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d",
+        "x-cms-timestamp": "1775039401",
+        "x-plugin-id": "labeler"
+      },
+      "body": "",
+      "signed_text": "0xcms/request/v1\nGET\n/__cms/protocol\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nx-cms-request-id:0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d\nx-cms-timestamp:1775039401\nx-plugin-id:labeler",
+      "signature": "v1=4k7MQ3YYvDZ1Ku0syO3YXoI2ucmbLkXpDJXlLn7mzOs"
+    }
+  ]
+}
+```
 
 ## 5. Manifest
 
@@ -393,8 +481,9 @@ these to roles on the host.
 { path: string, label?: string, editorTypes?: string[] }
 ```
 
-`path` is on the plugin's origin, for example `/assets/editor.js`. `editorTypes`
-asks for the asset to load in the host's native editor for those page types.
+`path` is on the plugin's origin, for example `/assets/editor.js`. It MUST start with
+`/assets/` and MUST NOT contain `..`, a query or a fragment. `editorTypes` asks for the
+asset to load in the host's native editor for those page types.
 
 An asset MUST NOT run in a browser until an admin approves it. On approval the
 host records the SHA-384 hash of its bytes. If the bytes later differ, the host
@@ -446,11 +535,16 @@ until an admin changes that, also when the plugin stops declaring it.
 
 | Key | Values |
 | --- | --- |
-| `publish` | `strip` (default) or `ciphertext` |
+| `publish` | OPTIONAL. Always `strip`: the fields are not published. A host MUST read `ciphertext`, from an earlier draft, as `strip` |
 | `fields` | 1 to 64 lect paths, up to four segments, where `[*]` marks a repeatable |
 | `class` | `pii`: personal, such as an email. `spi`: sensitive personal, such as an identity document number, religion or bank account. `phi`: health |
 | `search` | `none` (default), `exact`, `ngram` or `exact+ngram`. `spi` and `phi` allow only `none` and `exact` |
 | `kind` | `text`, `name`, `email`, `phone` or `id` |
+
+A plugin MUST declare every field of its types that is meant for personal data. Personal
+data is not published unless an administrator approves a `pii` field as public, see the
+publish protocol, [section
+12](cms-publish-protocol.md#12-personal-data-approved-as-public).
 
 A host that supports protection at rest MUST encrypt these fields, MUST mask them
 in API reads, and MUST never publish `spi` or `phi`. A host that does not support
@@ -475,17 +569,17 @@ NOT overwrite host restrictions. For each field, including repeatable paths:
 - Protect every path covered by any source. Intersect permitted search modes
   and publication fields across sources. Within one rule, `keep` wins when both
   lists are present. A `keep` cannot reinstate a field another rule
-  excludes. Where publication modes differ, `strip` wins.
+  excludes.
 - Use the class order `pii`, `spi`, `phi` for detecting a downgrade. Never use
   this order to grant disclosure. If classes conflict, enforce every applicable
   restriction and require all applicable grants under §8.8. Withhold the value
   where the combined policy cannot be enforced or represented safely. A
   class change that admits new readers also requires downgrade approval.
-- Apply additions and tighter restrictions immediately, including the tighter
-  parts of a mixed change. Keep the existing protection for any removed label,
-  lower class, newly permitted search mode or change from `strip` to
-  `ciphertext` until approved under §6.3. Review any change that expands
-  publication separately under [Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect).
+- Apply additions and tighter restrictions immediately, including the tighter parts of a
+  mixed change. Keep the existing protection for any removed label, lower class or newly
+  permitted search mode until approved under §6.3. Review any change that expands
+  publication separately under [Publish
+  §4.1](cms-publish-protocol.md#41-reducing-the-lect).
 
 For example, if the plugin labels `guest.email` as personal with exact search,
 the host may disable search. Removing that host restriction requires review
@@ -566,6 +660,10 @@ another.
 - The effective write scope is the approved owned types plus approved
   `writeTypes`. The effective read scope adds approved `readTypes`.
 - Access MUST stop when either the approval or the declaration is removed.
+- Whoever approves access to personal data MUST hold the permission for each class
+  concerned: `pii:reveal`, `spi:reveal` or `phi:reveal` (8.8). This covers reveal
+  capabilities, scheduled reads, replication and unmasked contact details for a publish
+  target. `plugin:manage` alone is not enough.
 - A plugin MUST NOT redefine a type owned by the host or another plugin.
 - Two plugins MUST NOT hold equal or nested file prefixes.
 - Unregistering a plugin MUST revoke its access and approvals and remove its
@@ -631,7 +729,7 @@ host it is gains nothing.
 
 ### 7.2 `POST /__plugin/tenants/enroll`
 
-Carries no secret.
+Carries no signature.
 
 ```json
 {
@@ -645,10 +743,11 @@ The ticket MUST carry 256 bits of entropy, be single-use, expire within five
 minutes, be stored only as a hash, and be bound to the plugin id and the
 registered URL.
 
-The plugin MUST validate `tenant` as a public HTTPS origin, and MUST enroll a new
-tenant only when its operator has listed that origin. Without a list, only
-tenants it already holds may enroll again. It SHOULD limit the request rate. It
-MUST ignore members it does not know: earlier drafts sent `tenant_vars`. On
+The plugin MUST validate `tenant` as a public HTTPS origin, and MUST enroll a new tenant
+only when its operator has listed that origin. Without a list, only tenants it already
+holds may enroll again. It MUST limit the request rate. It MUST answer `400`, without a
+call to the host, when `plugin_id` is not its own id or the ticket does not have the form
+above. It MUST ignore members it does not know: earlier drafts sent `tenant_vars`. On
 success it answers:
 
 ```json
@@ -672,7 +771,7 @@ Plugin errors in this section have the shape `{ "ok": false, "error": "..." }`.
 
 ### 7.3 `POST /__cms/tenant/claim`
 
-Sent with `x-plugin-id` and without a secret. The body is at most 4 KiB.
+Sent with `x-plugin-id` and without a signature. The body is at most 4 KiB.
 
 ```json
 { "ticket": "...", "plugin_id": "events" }
@@ -704,7 +803,9 @@ both succeed. Before storing the result, the plugin MUST check that `tenant` and
 
 Enrolling again rotates the secret. The plugin MUST keep that tenant's signing
 key, public URL and variables. If a plugin caches tenant records, old
-credentials can fail or persist for the length of that cache.
+credentials can fail or persist for the length of that cache. It MUST NOT keep a record
+there for more than five minutes, and MUST drop its own copy when it handles a rotation or
+a revocation.
 
 `POST /__plugin/tenants/revoke` is authenticated. It deletes the tenant record
 and answers `{ "ok": true, "tenant": "..." }`, or `409 legacy_tenant` when the
@@ -795,6 +896,10 @@ becomes `***`.
 
 - A mask sent back unchanged MUST leave the stored value as it was, in either
   style, so a read-modify-write is safe.
+- Items of an array can be removed, added or moved between the read and the write. The host
+  MUST restore a mask from the stored item that it came from, and never from another item
+  that now has the same index. When it cannot tell which item that is, it MUST refuse the
+  update with `400 invalid_lect`.
 - An `if_lect` snapshot is compared in the style of the request that sends it.
   A plugin MUST send the same `x-mask-style` on the read and the write.
 - A plugin MUST NOT treat a masked value as data, for example as an email
@@ -1133,7 +1238,7 @@ number as `id` instead.
 | Status | `error` |
 | --- | --- |
 | 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_page_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid`, `invalid_publication_window` |
-| 401 | `acting_token_required` (the page has a price, see 10.6) |
+| 401 | `acting_token_required` (no proven user and no service grant, or the page has a price, see 10.6) |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
 | 409 | `id_conflict`, `uuid_conflict`, `limit_exceeded` |
@@ -1171,8 +1276,8 @@ Answers `{ "page": Page }`. Every update MUST create a new version on hosts that
 keep history. `if_lect` is RECOMMENDED whenever the change depends on what was
 read. In `start`, `end`, `timezone` and `page_id`, null clears the value.
 
-Errors: those of 9.5 that apply, plus 400 `invalid_if_lect`, 404 `not_found` and
-409 `version_conflict`.
+Errors: those of 9.5 that apply, plus 400 `invalid_if_lect` and `invalid_lect` (8.5), 404
+`not_found` and 409 `version_conflict`.
 
 `PATCH /pages/batch` takes `{ "pages": [{ id, lect, version_action? }] }` with at
 most 100 entries and answers `{ updated, errors, count }`. Item errors:
@@ -1262,8 +1367,9 @@ only types that have some, and `tags` appears only when asked for.
 `POST /tags/ensure` takes `{ "tags": [{ "taxonomy": "track", "name": "Design" }] }`
 with at most 200 entries. `taxonomy` is a slug. It answers
 `{ "tags": [{ taxonomy, name, id }], "errors": [] }`, with item errors
-`name_required` and `unknown_taxonomy`. It needs write scope for at least one
-type.
+`name_required`, `unknown_taxonomy` and `forbidden_taxonomy`. A plugin can add tags only
+to a taxonomy that is used by a page type it may write, or that it created with `POST
+/taxonomies/ensure`. For any other the host MUST answer `forbidden_taxonomy`.
 
 `POST /taxonomies/ensure` takes `{ "names": ["Track"] }`, at most 100 names of up
 to 200 characters (`400 invalid_taxonomy_name`). It answers
@@ -1410,11 +1516,13 @@ Files live in the host's storage under approved prefixes.
 ```
 
 `limit` is 1 to 1000. When `truncated` is true, pass `cursor` to continue. This
-version defines no delete.
+version defines no delete. An upload needs a proven user or a service grant for
+`file-upload` (Security §5).
 
 | Status | `error` |
 | --- | --- |
 | 400 | `invalid_key`, `invalid_prefix`, `invalid_delimiter`, `invalid_limit`, `conflicting_query` |
+| 401 | `acting_token_required` (uploads) |
 | 403 | `file_storage_not_enabled` (not declared), `file_storage_not_approved` |
 | 409 | `file_upload_policy_changed` |
 | 413 | `file_too_large` with `max_bytes` |
@@ -1489,12 +1597,12 @@ wallet:
 - `POST /credits/charge` answers `401 acting_token_required`.
 - Creating or copying a page that has a price answers the same, and creates
   nothing. A page type without a price is not affected.
-- `POST /credits/usage` answers the same when it would start or restart a
-  subscription. A scheduled report without a token can only update one that the
-  user already has.
+- `POST /credits/usage` answers the same. A scheduled report has a service grant for
+  `usage-report` instead of a user. It can only update a subscription that the user
+  already has. When it would start or restart one, the host answers `401` as well.
 
-A page created with no acting user at all, such as from a public form, is not
-charged.
+Without a user, such as for a public form, creating or copying needs a service grant
+(Security §5). It is not charged.
 
 **`GET /credits`** answers `{ balance, shared_balance, balances, shared_balances,
 plugin_balances, credits: [...] }`. The plural fields are keyed by currency. Each
@@ -1532,18 +1640,18 @@ Errors (400): `key_required`, `invalid_quantity`, `invalid_charge_id`,
 `acting_user_required`, `unknown_acting_user`, `unknown_credit_key`,
 `not_metered`. Error (401): `acting_token_required`.
 
-**`POST /credits/plugin-grant`** adjusts the plugin's own wallet. It takes
-`{ amount, currency?, grant_id, note? }`, where `amount` is a non-zero integer
-and `grant_id` matches `^[A-Za-z0-9._:-]{1,100}$`. It answers `{ ok, duplicate,
-currency, amount, plugin_balance }`, or `409 grant_conflict`. When a negative
-amount exceeds the balance it answers `402 { "error": "insufficient_credits",
-"balance": 10, "required": 50 }`. Errors (400): `invalid_amount`,
-`invalid_grant_id`, `unknown_currency`.
+**`POST /credits/plugin-grant`** adjusts the plugin's own wallet. That wallet pays only for
+prices that this plugin declares, so a plugin that fills it only waives its own fees. It
+takes `{ amount, currency?, grant_id, note? }`, where `amount` is a non-zero integer and
+`grant_id` matches `^[A-Za-z0-9._:-]{1,100}$`. It answers `{ ok, duplicate, currency,
+amount, plugin_balance }`, or `409 grant_conflict`. When a negative amount exceeds the
+balance it answers `402 { "error": "insufficient_credits", "balance": 10, "required": 50
+}`. Errors (400): `invalid_amount`, `invalid_grant_id`, `unknown_currency`.
 
 **`POST /credits/usage`** takes `{ key, quantity, user_id? }` with the current
-total for a recurring cost, not a delta. Without `user_id` it applies to the
-acting user, and a proven acting user cannot report for someone else. It answers
-`{ ok, currency, subscription }`. Errors (400): `key_required`,
+total for a recurring cost, not a delta. `quantity` is 0 to 1,000,000,000. Without
+`user_id` it applies to the acting user, and a proven acting user cannot report for
+someone else. It answers `{ ok, currency, subscription }`. Errors (400): `key_required`,
 `invalid_quantity`, `unknown_credit_key`, `not_recurring`, `user_required`,
 `unknown_user`, `acting_user_conflict`. Error (401): `acting_token_required`.
 
@@ -1971,6 +2079,8 @@ The host maps `/admin/plugins/<id>/<rest>?<query>` to
   authorization headers.
 - The host MUST remove `set-cookie` from plugin responses, apply its own content
   security policy, and send `cache-control: no-store`.
+- The host MUST send `x-content-type-options: nosniff` on every response with plugin bytes,
+  approved assets included. Without it a browser can run a script that is sent as text.
 - The host MUST check the content type without regard to case, and send only the
   type it checked. A response with several types is treated as its first.
 
@@ -1995,22 +2105,26 @@ The host maps `/admin/plugins/<id>/<rest>?<query>` to
 
 | Response header | Meaning |
 | --- | --- |
-| `x-cms-title` | Page title, percent-encoded UTF-8 |
+| `x-cms-title` | Page title, percent-encoded UTF-8. The host MUST escape it |
 | `x-cms-view-path` | Starts with `/templates/` or `/sections/`, ends in `.json` or `.liquid`, contains no `..` |
 | `x-cms-frame` | `1` allows framing by the same origin |
-| `x-cms-permissions` | `camera` asks for camera access on this page |
+| `x-cms-permissions` | `camera` asks for camera access on this page. The host MUST ignore any other value |
 | `x-cms-editor-page-id` | Joins the host's collaborative editing for that page. The plugin MUST own its type |
 
 ### 13.3 Sanitizing
 
 The host MUST remove from plugin HTML: `<script>` elements that do not refer to
-an approved asset, inline script bodies, `on*` and `srcdoc` attributes, and `javascript:`,
-`vbscript:` and non-image `data:` URLs. For approved scripts and stylesheets it
-MUST set the integrity hash itself.
+an approved asset, inline script bodies, `<base>`, `<object>`, `<embed>` and `<meta
+http-equiv>` elements, `on*` and `srcdoc` attributes, and `javascript:`, `vbscript:` and
+non-image `data:` URLs. A list of what is allowed is RECOMMENDED over a list of what is
+not. Its content security policy MUST contain `base-uri 'none'` and `object-src 'none'`.
+For approved scripts and stylesheets it MUST set the integrity hash itself.
 
 Removing scripts is not enough on its own. HTML that is parsed, cleaned, written
 out and parsed again can turn harmless text into a new script element. So:
 
+- What a client view renders (13.4) is plugin HTML too, `| raw` included. The host MUST
+  clean it before it adds it to the page.
 - A host that allows scripts by a CSP nonce MUST NOT give the nonce to plugin
   templates, their data or any other plugin HTML.
 - When the host adds HTML to a page and then runs its scripts, it MUST decide by its
@@ -2219,6 +2333,7 @@ drops entries that are not renewed.
 `GET /admin/api/sync/<id>` opens a WebSocket. The host MUST check its `Origin`.
 Recheck current page access before returning snapshots or relaying changes.
 An edit requires write permission. Revocation MUST stop further access.
+A value that is masked for a user (8.5) MUST be left out of every message to that user.
 Messages are JSON, `path` is the name of a form field, and receivers MUST ignore
 types they do not know:
 
@@ -2233,8 +2348,10 @@ types they do not know:
 | From host | `{ "type": "saved" }` | The page was saved. Current values are the new baseline |
 
 The host adds `userId` to relayed messages, and `userName` to `focus` and `op`. `hlc`
-is a string that sorts by time: `<milliseconds>.<counter>.<user id>`. A host MAY also
-merge long text with further message types.
+is a string that sorts by time: `<milliseconds>.<counter>.<user id>`. The host MUST refuse
+an `op` whose time is too far ahead of its own clock, because it would win over every
+later edit. One minute is RECOMMENDED as the limit. A host MAY also merge long text with
+further message types.
 
 A page that sends `x-cms-editor-page-id` (13.2) does not open the socket itself. The
 host's client does, and matches inputs by `name`. An input that posts under another
@@ -2343,7 +2460,12 @@ portable plugin MUST NOT exceed them.
 | Duplicate, delete children | 1000 pages per call, resumable |
 | Tags per page | 5000 |
 | Tags per ensure call | 200 |
-| Request body | 25 MiB unless stated otherwise |
+| JSON request body | 8 MiB unless stated otherwise |
+| File upload | 25 MiB |
+
+A host MUST refuse a plugin response of more than 8 MiB when it reads the response whole,
+such as JSON, HTML or an asset. This does not apply to a download that it passes on as it
+arrives.
 
 ### 15.3 Retries
 
@@ -2362,6 +2484,9 @@ portable plugin MUST NOT exceed them.
 This is protocol version 1. Earlier drafts also report version 1. Check
 the negotiated modules and security controls before enabling optional
 features. A version number alone does not establish support for §8.8 or §10.8.
+
+Signed requests (4.7) are required, and earlier drafts did not have them. A host and its
+plugins MUST be updated together, because each refuses the unsigned calls of the other.
 
 - Bind the negotiated version to the registration. A version change MUST
   suspend access pending fresh review.
@@ -2465,11 +2590,11 @@ deployment can serve now. Names defined by this version:
 
 **For plugins**
 
-- Check the secret before anything else, including before parsing `x-cms-user`.
+- Check the signature before anything else, including before parsing `x-cms-user`.
 - Keep tenants apart. Partition every cache, queue and stored record by tenant
   id.
-- Never use input to choose the host URL, and never follow a redirect with the
-  pairwise secret.
+- Never use input to choose the host URL, and never follow a redirect with a signed
+  request.
 - Never return a stored setting or credential, not even to the host that set it.
 - Check permissions on each admin action. Navigation visibility is not access
   control.
@@ -2485,9 +2610,10 @@ harm. Hosts SHOULD make that plain at the moment of approval.
 
 A single-tenant example illustrates authentication, discovery and an unattended
 update. The deployment supplies a current service credential from its secret
-store and a durable `runOnce` adapter. The adapter serializes retries by tenant,
-plugin and operation id, records successful work and reconciles uncertain writes
-before retrying. Its storage implementation is outside this example.
+store and two durable adapters. `runOnce` serializes retries by tenant, plugin and
+operation id, records successful work and reconciles uncertain writes before retrying.
+`firstUse` remembers a request id (4.7) and answers true only for the first use. Their
+storage is outside this example.
 
 ```js
 const MANIFEST = {
@@ -2501,12 +2627,52 @@ const MANIFEST = {
   contentTypes: { writeTypes: ['event'] },
 };
 
-function sameSecret(a, b) {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < y.length; i += 1) diff |= (x[i] ?? 0) ^ y[i];
-  return diff === 0;
+const bytes = text => new TextEncoder().encode(text);
+const SIGNED = /^(x-cms-(?!signature$)|x-acting-|x-plugin-|(x-mask-style|if-match|content-type)$)/;
+
+async function signingKey(secret, direction) {
+  const root = await crypto.subtle.importKey('raw', bytes(secret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({
+    name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(),
+    info: bytes(`0xcms/request-signing/v1/${direction}`),
+  }, root, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign', 'verify']);
+}
+
+async function signedText(method, url, headers, body) {
+  const { pathname, search } = new URL(url);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
+  return bytes([
+    '0xcms/request/v1', method, pathname + search,
+    [...hash].map(x => x.toString(16).padStart(2, '0')).join(''),
+    ...[...headers].filter(([name]) => SIGNED.test(name)).sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, value]) => `${name}:${value}`),
+  ].join('\n'));
+}
+
+async function signedFetch(secret, method, url, extra = {}, body = '') {
+  const headers = new Headers({
+    ...extra, 'x-plugin-id': MANIFEST.id, 'x-cms-request-id': crypto.randomUUID(),
+    'x-cms-timestamp': String(Math.floor(Date.now() / 1000)),
+  });
+  const mac = await crypto.subtle.sign('HMAC', await signingKey(secret, 'plugin-to-host'),
+    await signedText(method, url, headers, bytes(body)));
+  headers.set('x-cms-signature', 'v1=' + btoa(String.fromCharCode(...new Uint8Array(mac)))
+    .replaceAll('+', '-').replaceAll('/', '_').replace('=', ''));
+  return fetch(url, {
+    method, headers, body: body || undefined,
+    redirect: 'manual', signal: AbortSignal.timeout(15000),
+  });
+}
+
+async function verified(request, body, env) {
+  const { headers } = request;
+  const [, text] = /^v1=([A-Za-z0-9_-]{43})$/.exec(headers.get('x-cms-signature') ?? '') ?? [];
+  if (!text) return false;
+  const mac = Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), x => x.charCodeAt(0));
+  return await crypto.subtle.verify('HMAC', await signingKey(env.PLUGIN_SECRET, 'host-to-plugin'), mac,
+    await signedText(request.method, request.url, headers, body)) &&
+    Math.abs(Date.now() / 1000 - Number(headers.get('x-cms-timestamp') ?? NaN)) <= 300 &&
+    await env.firstUse(headers.get('x-cms-request-id'));
 }
 
 export default {
@@ -2518,39 +2684,28 @@ export default {
     }
 
     if (!env.PLUGIN_SECRET) return new Response('not configured', { status: 500 });
-    if (!sameSecret(request.headers.get('x-plugin-secret') ?? '', env.PLUGIN_SECRET)) {
-      return new Response('forbidden', { status: 403 });
-    }
+    const body = await request.arrayBuffer();
+    if (!await verified(request, body, env)) return new Response('forbidden', { status: 403 });
 
     const tenant = request.headers.get('x-cms-tenant') ?? env.CMS_URL;
     if (tenant !== env.CMS_URL) return new Response(null, { status: 403 });
     const op = request.headers.get('x-cms-operation-id');
     if (!op) return new Response(null, { status: 400 });
-    const headers = {
-      'content-type': 'application/json',
-      'x-plugin-id': MANIFEST.id,
-      'x-plugin-secret': env.PLUGIN_SECRET,
-    };
-    const offer = await fetch(`${tenant}/__cms/protocol`, {
-      headers, redirect: 'manual', signal: AbortSignal.timeout(15000)
-    });
+    const offer = await signedFetch(env.PLUGIN_SECRET, 'GET', `${tenant}/__cms/protocol`);
     if (!offer.ok) return new Response(null, { status: 503 });
     const { version, security } = await offer.json();
     if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
         security?.version !== 1 || !Array.isArray(security.capabilities) ||
         !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
         !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
-    const { pages, page } = await request.json();
+    const { pages, page } = JSON.parse(new TextDecoder().decode(body));
     for (const { id, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
       if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
       await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
-        const response = await fetch(`${tenant}/__cms/pages/${id}`, {
-          method: 'PATCH',
-          headers: { ...headers, 'x-cms-service-token': env.SERVICE_TOKEN },
-          redirect: 'manual', signal: AbortSignal.timeout(15000),
-          body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
-        });
+        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${id}`, {
+          'content-type': 'application/json', 'x-cms-service-token': env.SERVICE_TOKEN,
+        }, JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }));
         if (!response.ok) throw new Error('update failed');
       });
     }
@@ -2571,9 +2726,11 @@ update cannot trigger it again.
 
 - [ ] Fetches and validates manifests within the size limit (5, 5.10)
 - [ ] Rejects internal plugin URLs and does not follow redirects (4.1)
-- [ ] Creates one secret per plugin and compares it in constant time (4.2)
+- [ ] Creates one secret per plugin and never sends it outside enrollment (4.2)
+- [ ] Signs every call, and refuses unsigned, changed, old and repeated ones (4.7)
 - [ ] Binds manifest ids and takes changed ids offline (6.2)
 - [ ] Stores approvals and checks them on every request (6.3)
+- [ ] Lets only holders of a class approve access to it (6.3)
 - [ ] Enforces required controls on activation, refresh and execution (16.2)
 - [ ] Distinguishes user proof from scoped service authority (4.6)
 - [ ] Tracks outstanding withdrawals for every deletion route (9.9)
@@ -2583,17 +2740,18 @@ update cannot trigger it again.
 - [ ] Implements every route in section 9 with the stated error codes
 - [ ] Accepts and gives uuids wherever it uses ids, if it lists `uuids` (9.12)
 - [ ] Follows the core protocol, including its test vectors (8)
-- [ ] Preserves stored values when a mask is written back (8.5)
+- [ ] Preserves stored values when a mask is written back, also when items have moved (8.5)
 - [ ] Excludes masked fields from filters and searches even without labels (8.6)
 - [ ] Never treats `identity:email` as `lookup:<type>` (8.7–8.9)
 - [ ] Offers email lookup only with its own approval, a limit and a log, if at all (8.7)
 - [ ] Checks type, class and user or job authority on each disclosure (8.8)
 - [ ] Sends a user's email to a plugin only with its approval, and never one that users share (8.9)
 - [ ] Runs no plugin script that was not approved, whatever its type or path (13.1, 13.4)
+- [ ] Sends `nosniff` with all plugin bytes, and cleans what client views render (13.1, 13.3)
 - [ ] Keeps its CSP nonce out of plugin templates and HTML (13.3)
 - [ ] Serves the host pages, actions, icons and shared templates that plugin pages use, if it has the admin UI (13.7, 13.8)
 - [ ] Ignores a `return_to` outside its admin, and query text it did not write itself (13.7)
-- [ ] Uses the effective host policy and refuses publication when it is unknown (5.7)
+- [ ] Uses the effective host policy and refuses publication and replication when it is unknown (5.7)
 - [ ] Preserves host restrictions across refresh, unregistration and reinstall (5.7, 6.3)
 - [ ] Checks separate authority for clearing rules and expanding publication (Security §6.1, Publish §4.1)
 - [ ] Sends publish targets only approved page types, with contact details masked (12.1)
@@ -2616,9 +2774,11 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 **Core plugin**
 
 - [ ] Serves a valid public manifest without secrets, with `protocolVersion` (5, 16.1)
-- [ ] Rejects every other `/__plugin` route that lacks a valid secret (4.3)
+- [ ] Rejects every other `/__plugin` call that lacks a valid signature (4.3)
+- [ ] Signs every call to the host, and refuses changed, old and repeated ones (4.7)
 - [ ] Resolves tenant, secret and host URL from one record (4.3)
-- [ ] Enrolls only listed origins and never returns a setting (7.2, 7.4)
+- [ ] Enrolls only listed origins, limits the rate and never returns a setting (7.2, 7.4)
+- [ ] Drops a cached secret on rotation and revocation, and after five minutes at most (7.4)
 - [ ] Does not follow redirects from the host (4.1)
 - [ ] Returns `acting_token` when it serves a signed-in user (4.6)
 - [ ] Checks required security controls for each tenant (16.2)
@@ -2681,5 +2841,20 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
   types of that plugin wait. A plugin that may use every type holds all of them. The
   host's log names the types and the plugins. It does not replace ids in older versions or
   in the trash.
+
+It does not yet follow these points:
+
+- It sends the pairwise secret in `x-plugin-secret` and does not sign requests (4.7).
+- It has no service grants (Security §5). It lets a plugin create, copy, upload and report
+  usage without a user.
+- It lets anyone with `plugin:manage` approve access to personal data (6.3).
+- It lets a plugin add tags to any taxonomy (9.11).
+- Its proof for approvals can be used again for the whole session and for every kind
+  of change that needs it. It is not bound to one action, as the security protocol asks in
+  [section 6](cms-security-protocol.md#6-admin-actions).
+- When several stored items fit a mask, it takes the closest one instead of refusing (8.5).
+- It does not remove `<base>`, `<object>`, `<embed>` or `<meta http-equiv>` from plugin HTML
+  (13.3). Its content security policy blocks the first three.
+- It does not mask live edits for each user, nor refuse an `hlc` that is ahead (13.9).
 
 <!-- {% endraw %} -->

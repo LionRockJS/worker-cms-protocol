@@ -23,7 +23,7 @@ that feeds existing sites, or a site that works with any CMS, in any language.
 9. [Published files](#9-published-files)
 10. [Reading](#10-reading)
 11. [Submissions](#11-submissions)
-12. [Encrypted values](#12-encrypted-values)
+12. [Personal data approved as public](#12-personal-data-approved-as-public)
 13. [Versioning and extension](#13-versioning-and-extension)
 14. [Security considerations](#14-security-considerations)
 15. [Appendix A: test vectors](#appendix-a-test-vectors)
@@ -77,8 +77,8 @@ to test and report the parts implemented. Optional modules remain optional.
 
 | Role | Follows | OPTIONAL parts |
 | --- | --- | --- |
-| CMS | 4 to 7, and 8 or 9 | The other store form, several CMSs (8.3–8.4), submissions (11), encrypted values (12) |
-| Site that reads | 8 or 9, and 10 | Encrypted values (12) |
+| CMS | 4 to 7, and 8 or 9 | The other store form, several CMSs (8.3–8.4), submissions (11), personal data approved as public (12) |
+| Site that reads | 8 or 9, and 10 | None |
 | Site that writes | 8 and 11 | |
 
 - A CMS that publishes only to plugins follows 4 to 7 and needs no store.
@@ -121,9 +121,8 @@ A CMS MUST reduce the lect before it leaves for any target, in this order:
    When both are given in one rule, `keep` wins. With `keep`, `_type` and `_pointers` stay as
    well. No other key does, so `_blocks` MUST be named to be published.
 2. **Privacy labels.** Remove each field the effective `sensitiveFields` policy
-   labels, unless the type publishes encrypted values and the only applicable
-   class is `pii`. Then the value stays encrypted (section 12). Always remove
-   `spi` and `phi`. A readable value of a labelled field MUST NOT be sent.
+   labels. The only exception is a field whose only class is `pii` and that an
+   administrator has approved as public (section 12). Always remove `spi` and `phi`.
 
 The second step comes last so that no field rule can bring a private field back.
 Apply [Plugin §5.7](plugin-protocol.md#57-content-types) and the following
@@ -144,9 +143,9 @@ Keep exclusions for future fields too, for example when an allowlist is removed.
   Show what would become visible. Reject stale approvals. A decision for one
   destination MUST NOT widen another. If destinations differ, use the common
   permitted subset for the shared snapshot under §4.
-- Approval changes the permitted scope only. It MUST NOT trigger delivery,
-  override current labels or bypass §5. Check the limits on manual, automatic,
-  queued and retry paths. Cancel stale deliveries under §5.3.
+- Approval changes the permitted scope only. It MUST NOT trigger delivery, override
+  current labels, apart from section 12, or bypass §5. Check the limits on manual,
+  automatic, queued and retry paths. Cancel stale deliveries under §5.3.
 - When tighter rules affect live copies, the CMS MUST promptly replace them
   with an authorized, reduced snapshot or withdraw them under §6. Invalidate
   affected caches and track unconfirmed cleanup until complete.
@@ -178,7 +177,7 @@ save only a draft, even when the type has automatic republication enabled.
 B MUST keep replicas private. Publication or onward delivery of replica
 content requires separate source authorization and local approval. Apply
 §§4–6 in full to any subsequent publication. Replication grants never relax
-the filtering of PII, SPI or PHI, or permit delivery of publish keys to a plugin.
+the filtering of PII, SPI or PHI.
 
 ### 5.1 What cannot be published
 
@@ -228,7 +227,7 @@ A CMS MAY repeat a failed operation by itself. Before it does:
 
 ## 6. Withdrawing
 
-Withdrawing removes the copy with its links and keys from every target. The
+Withdrawing removes the copy with its links from every target. The
 page is identified by `uuid`. A plugin delivery also has operation and revision
 headers (Plugin §12).
 
@@ -271,6 +270,8 @@ A store holds its own list of tags. A site needs it to turn a link into a name.
 - Taxonomies are not published. `taxonomy_slug` on a tag is the key to group by.
 - A tag can arrive before its parent. It is linked when the parent arrives (8.2).
 - A CMS SHOULD offer to send all tags again, for a store that missed some.
+- A store gets the `name` and the whole `lect` of a tag. Privacy labels do not apply to
+  tags, so personal data does not belong in them.
 
 Files hold tags inside each page, so there a renamed tag stays as it was until the
 page is published again.
@@ -324,8 +325,6 @@ several CMSs is in 8.3.
 | `name`, `weight`, `taxonomy_slug`, `lect` | as in the core protocol, [section 9](cms-core-protocol.md#9-tags-and-taxonomies) | `lect` is text, encoded as JSON |
 | `created_at`, `updated_at` | text | As in `pages` |
 
-`published_page_keys` exists only with encrypted values, see 12.2.
-
 - `created_at` and `updated_at` are UTC, written as `2026-04-02 10:30:00`.
 - The database MUST fill in `id`, `uuid`, `created_at` and `updated_at` when an insert
   leaves them out. Sites that write submissions rely on it.
@@ -336,7 +335,7 @@ several CMSs is in 8.3.
 
 - The CMS MUST write the tags of a page before its links, so that no link points to
   nothing.
-- The CMS MUST write a page, its links and its keys in one transaction.
+- The CMS MUST write a page and its links in one transaction.
 - The CMS MUST NOT change or remove a row it did not write. The exceptions are
   below and in 11.3 and 11.4.
 - The CMS MUST find the row of a page or tag by `uuid`. A row that exists keeps its `id`,
@@ -432,6 +431,7 @@ The index is `{ "generated_at": "...", "pages": [...] }`. An entry has `uuid`, `
 
 - The CMS MUST write the page file before the index. To withdraw a page it MUST remove
   the file before the entry.
+- Two publications at the same time MUST NOT lose an entry of the index (5.3).
 - A site MUST treat a listed page without a file as withdrawn.
 - The files carry no page `id`. A pointer or parent leads to `pages/<uuid>.json`.
 - The window of a page is in its file and not in the index, so a site MUST read the
@@ -457,7 +457,8 @@ only one kind of site shows behind a signed link, such as the guests of an event
 
 - **By slug.** Look for the type and the slug together. Two copies can share a slug,
   because a draft can be renamed and give its old slug to another page before either
-  is published again. Take the one that was written last.
+  is published again. Take the one that was written last. If a database has the same time
+  for both, take the higher `id`, so that every read finds the same page.
 - **Lists.** Order by `weight`, then by `name`. Pages of a tag are ordered by the
   weight of the link first.
 - **Parents and pointers.** `page_id` leads to the parent, and `parent_uuid` names it. A
@@ -474,6 +475,8 @@ only one kind of site shows behind a signed link, such as the guests of an event
   [5.3](cms-core-protocol.md#53-reading). The translated name of a tag is in its lect.
 - A lect is not safe HTML. A site MUST escape it, or sanitize it where rich text is
   allowed.
+- An address in a lect can hold a script. The rule for schemes is in the core protocol,
+  [section 14](cms-core-protocol.md#14-security-considerations).
 - A lect that cannot be read counts as empty.
 - A media value such as `/media/2026/cover.jpg` is a path on the CMS. A site MUST put
   the CMS's origin in front, or serve the same files under that path itself.
@@ -515,7 +518,7 @@ A submission is one new row in `pages`:
 | `id` | Left out. The database gives it |
 | `uuid` | A new random one, or left out |
 | `created_at` | Left out, or the current time. The import follows this order |
-| `name` | A short label for editors, not empty |
+| `name` | A short label for editors, not empty. It SHOULD NOT hold personal data unless 11.3 replaces it |
 | `slug` | Matches `^[a-z0-9-]+$` |
 | `page_type` | A submission type. It MUST NOT be a type that a site shows |
 | `lect` | A valid lect, encoded as JSON |
@@ -529,7 +532,7 @@ A submission is one new row in `pages`:
   the visitor without a check.
 - An insert that fails because the `id` exists SHOULD be tried again.
 - It MAY read its own submissions, for example to show an earlier answer. It MUST
-  expect labelled fields to be missing or encrypted after the import (11.3).
+  expect labelled fields to be missing after the import (11.3).
 
 The draft that the CMS makes of it has an `id` of its own (11.3). For every CMS above,
 `page_type` tells that the row is a submission, and `uuid` that it is the same one.
@@ -557,6 +560,8 @@ each one whose `uuid` the CMS does not know:
 4. Announce `submission`, and not `create`.
 
 - An import MUST be safe to repeat. The `uuid` tells whether a row was imported.
+- The CMS MUST clean the lect of a row by the rules of the core protocol,
+  [5.1](cms-core-protocol.md#51-rules-for-stored-content), before it stores the draft.
 - A `uuid` in trash, or one that was erased (11.4), MUST NOT be imported again.
 - A submission that passed through another CMS can arrive after others and still have an
   earlier `created_at`. The import MUST find it as well.
@@ -568,7 +573,8 @@ each one whose `uuid` the CMS does not know:
   a leaf it SHOULD show the types of these rows to an administrator.
 - The row stays in the store as written unless the type has privacy labels
   or retained publication restrictions. In either case, once the draft is
-  stored, the CMS MUST replace the row's lect with the reduced one (4.1).
+  stored, the CMS MUST replace the row's lect with the reduced one (4.1) and its
+  `name` with the `page_type`. The draft keeps the name.
   Until then the store holds what the visitor sent. This does not apply to a
   draft of another CMS (8.3).
 
@@ -584,51 +590,23 @@ or withdrawn.
 - When the row is a draft of another CMS (8.3), the CMS MUST NOT delete it. A request to
   erase it has to be carried out in every CMS between the leaf and the root.
 
-## 12. Encrypted values
+## 12. Personal data approved as public
 
-*OPTIONAL.* A page type whose `sensitiveFields` says `"publish": "ciphertext"` sends its
-`pii` fields encrypted. Only a site that holds the publish key can read them. A site
-without the key MUST treat such a value as missing and MUST NOT show the encrypted
-text.
+*OPTIONAL.* Personal data is published only when it is meant to be public, such as the
+name of a speaker. A CMS MAY let an administrator approve single `pii` fields of a page
+type as public. Without that approval a labelled field is always left out (4.1).
 
-### 12.1 The value
-
-An encrypted value is a string in place of a scalar:
-
-```
-enc:1:<key version>:<base64url( iv | ciphertext | tag )>
-```
-
-- AES-256-GCM, with an `iv` of 12 bytes and a `tag` of 16 bytes. Base64url has no
-  padding.
-- The key is the page's data key of that version (12.2).
-- The additional data is the UTF-8 text
-  `0xcms/lect-field/v1|<page uuid>|<field>|<language>`. `field` is the path as it was
-  declared, with `[*]` for a repeatable, such as `guests[*].email`. `language` is empty
-  for a value that is not localized. A value copied elsewhere therefore does not open.
-- The plain text is the JSON form of the scalar, so a number comes back as a number.
-- Null and the empty string are not encrypted.
-
-### 12.2 The keys
-
-Each page has its own data keys. The CMS writes them into the published database,
-wrapped, in the same transaction as the page:
-
-| Column of `published_page_keys` | Content |
-| --- | --- |
-| `page_uuid` | `uuid` of the page |
-| `version` | Integer from 1. Unique per page |
-| `wrapped_dek` | The data key, wrapped with AES-KW (RFC 3394), as base64url without padding |
-
-The wrapping key is derived from the *publish key*, 32 random bytes that the CMS and
-those sites share as a secret: HKDF with SHA-256, an empty salt, the info text
-`0xcms/publish-key-wrap/v1` and an output of 32 bytes.
-
-- Publishing replaces all key rows of the page, and withdrawing removes them.
-- Keys MUST NOT be sent to files or to plugins.
-- A CMS MUST NOT publish encrypted values to the database when it has no publish key.
-- To erase a page's personal data, a CMS destroys the data keys here and in its own
-  storage.
+- An approval names one page type and the exact fields. It follows the steps in 4.1 for
+  expanding publication. A plugin MUST NOT decide it.
+- The value is sent readable to every approved destination, so anyone can come to see it.
+  The CMS MUST say so before the administrator confirms.
+- A field with the class `spi` or `phi` MUST NOT be approved. An approval ends when its
+  field gets one of these classes.
+- An approval covers no other field, page type or destination. When it is withdrawn, the
+  CMS replaces or withdraws the live copies as in 4.1.
+- A CMS MUST NOT publish encrypted values, nor keys to read them. An earlier draft allowed
+  both, with keys in a table `published_page_keys`. A CMS that used it MUST publish those
+  pages again without them and empty that table.
 
 ## 13. Versioning and extension
 
@@ -648,20 +626,23 @@ using §8.3. Snapshot formats remain unchanged. Replication is optional.
   them may be seen now.
 - **Read access.** A site that writes no submissions SHOULD have access that can only
   read.
+- **Write access.** SQLite has no rights for single tables. A site that may add a submission
+  can then also read, change and delete every page and submission in that database, and so
+  can whoever breaks into the site. Where the database allows it, such a site SHOULD only
+  be able to read what it shows and to insert. Otherwise a CMS SHOULD give it a database
+  that holds only what that site needs.
 - **Input.** Everything in a submission comes from a stranger, and editors and plugins
   see it later. Whoever shows it MUST escape it.
 - **Leftovers.** A copy without a page in the CMS stays public, and nobody sees it in the
   admin. A CMS SHOULD compare the store with its drafts from time to time.
 - **Erasure.** A request to erase personal data has to reach the store, the files, the
   plugins that received the page and the submissions.
-- **The publish key.** Whoever has it and the database can read every encrypted value.
-  Give it only to a site that must show such values.
 
 ## Appendix A: test vectors
 
 These are part of the protocol.
 
-Reducing the lect (4.1):
+Reducing the lect (4.1). `approved` lists the fields that are approved as public (12):
 
 ```json
 [
@@ -702,10 +683,11 @@ Reducing the lect (4.1):
     "result": { "_type": "guest", "status": "new", "visits": [{ "_weight": 0, "day": "1" }] }
   },
   {
-    "case": "ciphertext keeps encrypted pii and still removes spi and phi",
-    "lect": { "_type": "guest", "email": "enc:1:1:AQIDBAUGBwgJCgsMAizjL4giMdQGmjeBI4s9QK_IVq071QScnOB6SYvg", "id_no": "x", "diagnosis": "x" },
-    "sensitiveFields": { "publish": "ciphertext", "fields": { "email": { "class": "pii" }, "id_no": { "class": "spi" }, "diagnosis": { "class": "phi" } } },
-    "result": { "_type": "guest", "email": "enc:1:1:AQIDBAUGBwgJCgsMAizjL4giMdQGmjeBI4s9QK_IVq071QScnOB6SYvg" }
+    "case": "An approved pii field is sent, spi and phi are still removed",
+    "lect": { "_type": "guest", "email": "a@example.com", "phone": "555", "id_no": "x", "diagnosis": "x" },
+    "sensitiveFields": { "fields": { "email": { "class": "pii" }, "phone": { "class": "pii" }, "id_no": { "class": "spi" }, "diagnosis": { "class": "phi" } } },
+    "approved": ["email"],
+    "result": { "_type": "guest", "email": "a@example.com" }
   }
 ]
 ```
@@ -794,30 +776,15 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 ```json
 {
   "row": {
-    "name": "Ada Lovelace", "slug": "response-1777629600000", "page_type": "rsvp_response",
+    "name": "Response", "slug": "response-1777629600000", "page_type": "rsvp_response",
     "lect": "{\"_type\":\"rsvp_response\",\"status\":\"confirmed\"}",
     "page_id": 57, "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
   },
   "draft": {
-    "name": "Ada Lovelace", "slug": "response-1777629600000", "weight": 5, "page_type": "rsvp_response",
+    "name": "Response", "slug": "response-1777629600000", "weight": 5, "page_type": "rsvp_response",
     "lect": "{\"_type\":\"rsvp_response\",\"status\":\"confirmed\"}",
     "parent_uuid": "0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d"
   }
-}
-```
-
-Encrypted values (12). `publish_key` is the shared secret as base64url:
-
-```json
-{
-  "publish_key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-  "page_uuid": "5b1f0c52-3a5e-4c1e-9d55-6f2f6d0c7a11",
-  "version": 1,
-  "wrapped_dek": "ybWNuunoDCqZgB3zH1RFHBvUuCJOk5gVRh42sO8-EKQuPy3Br7pU1w",
-  "values": [
-    { "field": "name", "language": "en", "encrypted": "enc:1:1:AQIDBAUGBwgJCgsMAizjL4giMdQGmjeBI4s9QK_IVq071QScnOB6SYvg", "value": "Ada Lovelace" },
-    { "field": "guests[*].age", "language": "", "encrypted": "enc:1:1:MjM0NTY3ODk6Ozw9y6VMc6eeZpwsgqWHPROkyv1U", "value": 36 }
-  ]
 }
 ```
 
@@ -835,7 +802,7 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - [ ] Withdraws from every target, and before it forgets a purged page (6)
 - [ ] Sends changed and deleted tags at once (7)
 - [ ] Writes tags before links, and a page with its links in one transaction (8.2)
-- [ ] Writes a page file before the index (9)
+- [ ] Writes a page file before the index, and loses no entry of it (9)
 - [ ] Finds rows by `uuid` and never changes their `id` (8.2)
 - [ ] Links pages and tags to a parent that arrives later (8.2)
 - [ ] Refuses a taken tag slug (8.2)
@@ -846,9 +813,9 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - [ ] Keeps a list of submission types, and never publishes pages of them (11)
 - [ ] Imports each submission once, under its `uuid` (11.3)
 - [ ] Shows an administrator the rows of unknown types, and does not remove them (11.3)
-- [ ] Replaces labelled values in the store after an import (11.3)
+- [ ] Cleans an imported lect, and replaces labelled values and the name in the store (11.3)
 - [ ] Deletes the row of a purged submission and never imports it again (11.4)
-- [ ] Sends keys only to the database (12.2)
+- [ ] Publishes a `pii` field only after approval, and never encrypted values or keys (12)
 
 **Site that reads**
 
@@ -857,9 +824,9 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - [ ] Uses only a leaf, never the working database of a CMS (8.3)
 - [ ] Names pages by `slug` or `uuid` in addresses and signed links (10.2)
 - [ ] Copes with shared slugs and with links that lead nowhere (10.2)
-- [ ] Escapes content, and adds the CMS's origin to media paths (10.3)
+- [ ] Escapes content, checks the scheme of addresses, and adds the CMS's origin to media
+  paths (10.3)
 - [ ] Rechecks visibility on cache hits and honors withdrawal (10.4)
-- [ ] Never shows an encrypted value (12)
 
 **Site that writes**
 
@@ -879,8 +846,6 @@ Encrypted values (12). `publish_key` is the shared secret as base64url:
 - With `keep` it also leaves the key `_draft`.
 - It adds the column `last_operation_id` to `pages` and `tags`, and the same id to the
   metadata of a page file, to find out whether an operation arrived.
-- It does not lock `index.json`, so two publications at the same time can lose an entry.
-  The next publication of that page adds it again.
 - It imports up to 8 submissions per run and starts again from the first row once a day.
   The version action `ingest-submission` marks them. A page that a user pulls from the
   store by hand is marked `pull-published` and treated the same way.
@@ -896,3 +861,7 @@ It does not yet follow these points:
 - It lets users create and copy pages of a submission type, but it does not publish
   them (11).
 - It does not support several CMSs (8.3) fully. It publishes into one database only.
+- It does not lock `index.json`, so two publications at the same time can lose an entry (9).
+  The next publication of that page adds it again.
+- It leaves the `name` of an imported submission in the store (11.3).
+- It can still publish encrypted `pii` fields, with their keys in `published_page_keys` (12).

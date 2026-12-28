@@ -97,6 +97,7 @@ These permissions belong to this document. They add to the list in the core prot
 | --- | --- |
 | `media:upload` | Uploading files |
 | `credits:share` | Giving credits from the shared wallet to a user |
+| `credits:spend-shared` | Paying from the shared wallet (7.3) |
 | `audit:read` | Reading the audit log |
 
 ## 4. Media
@@ -109,6 +110,8 @@ the key.
 
 - A key MUST use only letters, digits, `-`, `_`, `.` and `/`, so that the key and the
   address are the same text.
+- A key MUST NOT start or end with `/`, and no part between slashes may be empty, `.` or
+  `..`. Otherwise it could lead out of the place where uploads are kept.
 - A key MUST NOT be used again for another file. Browsers and sites keep a copy for a
   long time. A new upload always gets a new key, also when its name is the same.
 - The value has no host name, so content can move to another CMS. That CMS needs a
@@ -136,6 +139,8 @@ for pages in the admin under the same conditions as the actions in the plugin pr
 }
 ```
 
+- `dir` follows the rules for a key (4.1). A CMS MUST refuse or clean any other value. It
+  MUST NOT lead to files that are not uploads, such as published files or audit segments.
 - `files` holds the values to put in the lect, in the order of the stored files.
 - When at least one file is stored, the status is `200` and `success` is true. A client
   MUST look at `errors` as well.
@@ -208,10 +213,10 @@ OPTIONAL. A CMS MAY hold files that not everyone can see. If it does:
 
 - `/media/<key>` MUST answer `404` for them, exactly as for an unknown key. Otherwise
   the answer tells that the file exists.
-- When the CMS cannot find out whether a file is private, it MUST NOT send it. It
-  answers `503` with `Cache-Control: no-store`.
+- When the CMS cannot find out whether a file is private, it MUST NOT send it. It MUST
+  answer `503` with `Cache-Control: no-store`.
 - It serves them from another address that checks the user, with
-  `Cache-Control: no-store`.
+  `Cache-Control: no-store`. The other headers of 4.4 MUST be the same.
 
 A plugin or site that gets a `404` for a file SHOULD show its place as empty.
 
@@ -253,6 +258,8 @@ A term matches a text that contains it.
   one. A number is compared as decimal text.
 - The term is compared with the text itself, not with its form in JSON. So a term with a
   quotation mark finds a text with one.
+- A term and a `path` come from outside. A CMS MUST treat both as data and never as part of
+  the query itself. It MUST refuse a `path` that is not made of names, `.` and `[*]`.
 - Tags do not include their child tags.
 - A CMS with Chinese content SHOULD let traditional and simplified characters match
   each other.
@@ -287,7 +294,8 @@ notice the result, so:
   many were done and how many were refused.
 - Replacing text changes exact matches in names and field values. It MUST NOT change
   keys, pointers, encrypted values or any key that starts with `_`, apart from the
-  content inside `_blocks`.
+  content inside `_blocks`. It MUST leave out values that are masked for the user, also in
+  the numbers it reports.
 
 ## 6. Interface languages
 
@@ -331,7 +339,8 @@ admin. So a plugin cannot change a text of the CMS.
   `common.save`. Values that are not text are left out.
 - A locale that is unknown or switched off gets the catalog of `en`. When `en` is switched
   off too, or the code cannot be a locale, the answer is `404`.
-- Texts are plain text. An admin's change MUST NOT contain `<`, `>`, `{{` or `{%`.
+- Texts are plain text. Whoever shows one MUST escape it, also when it comes from a
+  plugin. An admin's change MUST NOT contain `<`, `>`, `{{` or `{%`.
 - A key without a text shows the fallback that the template gives.
 
 ## 7. Credits
@@ -365,18 +374,23 @@ The price of an action is what an admin entered for it. When nothing was entered
 the `default` in the manifest, or 0. An entered 0 means free. A new price counts from the
 next charge.
 
+A price MUST be 0 or more, and `per` (7.6) MUST be 1 or more. A CMS MUST NOT charge by any
+other value.
+
 ### 7.3 Who pays
 
 For one charge the CMS tries these wallets of the same currency, in this order:
 
 1. the wallet of the plugin that declares the price;
 2. the wallet of the user;
-3. the shared wallet.
+3. the shared wallet, if the user holds `credits:spend-shared`.
 
 - The first wallet that holds the full amount pays all of it. A charge is never split.
 - With `plugin_only`, only the first wallet counts.
 - A plugin's wallet MUST NOT pay for a price that another plugin declares.
 - An unknown user MUST be refused before the shared wallet is tried.
+- A CMS MUST check `credits:spend-shared` at every charge, recurring ones included. Only
+  an admin has it until an admin gives it to another role.
 - `source` in the answer names the wallet: `plugin`, `user` or `shared`.
 
 ### 7.4 Creating a page
@@ -460,6 +474,8 @@ The later request has the same method, path, query, `Content-Type` and body, and
   acting token bound to this user and job. It cannot prove a live browser
   session. The CMS MUST NOT store a token with the work.
 
+The stored body can hold personal data. A CMS SHOULD delete it once the work has ended.
+
 A status from 200 to 399 means done. After any other answer, or none, the CMS cannot know
 what the plugin did. It MUST NOT send the request again under another id, and SHOULD
 tell an admin.
@@ -512,8 +528,8 @@ holds pages, users, files or secrets.
   be in the file, because they differ between CMSs.
 - `page_type_extensions` are the additions of the core protocol,
   [8.1](cms-core-protocol.md#81-sources), to types from another source.
-- The keys in `system_settings` belong to the CMS that wrote the file. Another CMS
-  uses those that it knows.
+- The keys in `system_settings` belong to the CMS that wrote the file. A CMS MUST have a
+  list of settings that may be moved. It MUST NOT export or import any other.
 - `config` of a plugin MUST contain only the keys that its manifest lists in
   `portableConfigFields`.
 
@@ -571,7 +587,7 @@ as in the plugin protocol, [10.7](plugin-protocol.md#107-audit-and-holds).
 | `target_type`, `target_id` | What it was done to |
 | `target_ids`, `target_count` | For several targets, a JSON list as text, which MAY be shortened, and the full number |
 | `container_key` | The page type, plugin or table that the data belongs to |
-| `query_fingerprint` | A hash of what was searched for |
+| `query_fingerprint` | A keyed hash of what was searched for |
 | `detail` | A small JSON object as text |
 
 - A change SHOULD be stored in the same transaction as its event, so that neither exists
@@ -579,8 +595,11 @@ as in the plugin protocol, [10.7](plugin-protocol.md#107-audit-and-holds).
   ledger is the record (7.1).
 - An event MUST NOT hold content, search terms, passwords or tokens. A user appears only
   by `id`.
+- `query_fingerprint` MUST be made with a secret key, for example as HMAC-SHA-256. From a
+  plain hash, a short term such as a name or a phone number can be guessed.
 - No one can change or delete an event through the CMS, admins included. Old events
   leave only by the rule in `retention_class`.
+- An event MUST stay readable for at least 90 days, in the log or in its archive (10.2).
 - Reading the log needs `audit:read`, and is itself an event. Plugin calls
   also need the separate approval in [Plugin §10.7](plugin-protocol.md#107-audit-and-holds).
 - Record the security events required by [Security §8](cms-security-protocol.md#8-limits-and-records).
@@ -766,6 +785,7 @@ Who pays (7.3). `wallets` are the balances before. `after` are those of the wall
   { "case": "The plugin's wallet first", "amount": 50, "wallets": { "plugin": 60, "user": 100, "shared": 100 }, "source": "plugin", "after": 10 },
   { "case": "Never split", "amount": 50, "wallets": { "plugin": 49, "user": 100, "shared": 100 }, "source": "user", "after": 50 },
   { "case": "The shared wallet last", "amount": 50, "wallets": { "plugin": 0, "user": 49, "shared": 50 }, "source": "shared", "after": 0 },
+  { "case": "The user lacks credits:spend-shared", "amount": 50, "spend_shared": false, "wallets": { "plugin": 0, "user": 49, "shared": 50 }, "error": "insufficient_credits" },
   { "case": "No wallet holds enough", "amount": 50, "wallets": { "plugin": 20, "user": 20, "shared": 20 }, "error": "insufficient_credits" },
   { "case": "plugin_only", "amount": 50, "plugin_only": true, "wallets": { "plugin": 49, "user": 100, "shared": 100 }, "error": "insufficient_credits" }
 ]
@@ -899,6 +919,7 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 
 - [ ] Stores a balance and its ledger entry together (7.1)
 - [ ] Tries the plugin, the user and the shared wallet in that order, without splitting (7.3)
+- [ ] Uses the shared wallet only for users with `credits:spend-shared` (7.3)
 - [ ] Creates no page without full payment (7.4)
 - [ ] Refunds the wallet that paid (7.5)
 - [ ] Charges recurring costs as in the test vectors (7.6)
@@ -918,7 +939,8 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 **Audit log**
 
 - [ ] Stores a change of roles or permissions and its event together (10.1)
-- [ ] Keeps content and personal data out of events (10.1)
+- [ ] Keeps content and personal data out of events, and makes the fingerprint with a key (10.1)
+- [ ] Keeps every event readable for at least 90 days (10.1)
 - [ ] Deletes events only after their segment was read back (10.2)
 
 ## Appendix C: reference CMS notes
@@ -938,5 +960,10 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 - An import makes at most 25 changes per step and repeats until none are left.
   `MAX_IMPORT_CHANGES` changes the number.
 - It archives audit events in Cloudflare R2, up to 1000 per segment.
+
+It does not yet follow these points:
+
+- It lets every user pay from the shared wallet (7.3).
+- Its `query_fingerprint` is a plain SHA-256, cut to 24 hex characters (10.1).
 
 <!-- {% endraw %} -->
