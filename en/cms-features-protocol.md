@@ -856,6 +856,11 @@ charge, both in UTC. `last_billing` is the billing of the last charge:
     "case": "Not enough credits", "price": 50, "per": 5000, "billing": "advance", "balance": 10, "now": "2026-03-01 09:00:00",
     "before": { "quantity": 100, "peak_quantity": 100, "next_charge_at": "2026-03-01 00:00:00", "last_billing": "advance" },
     "charged": 0, "after": { "status": "past_due", "peak_quantity": 100, "next_charge_at": "2026-03-02 09:00:00" }
+  },
+  {
+    "case": "A retry succeeds", "price": 50, "per": 5000, "billing": "advance", "balance": 1000, "now": "2026-03-02 09:05:00",
+    "before": { "status": "past_due", "quantity": 100, "peak_quantity": 100, "next_charge_at": "2026-03-02 09:00:00", "last_billing": "advance" },
+    "charged": 50, "after": { "status": "active", "peak_quantity": 100, "next_charge_at": "2026-04-02 09:00:00" }
   }
 ]
 ```

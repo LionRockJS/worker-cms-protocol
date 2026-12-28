@@ -115,6 +115,7 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C16 | Reader | For both blocks and repeatable items, read four nonempty entries A, B, C, D with `_weight` values 1, absent, 0, absent respectively | Both display B, C, D, A. Missing weights count as 0 and ties preserve array order |
 | C17 | CMS | Give A and B equal numbers of permissions. Only B can publish. A otherwise has authority to manage accounts. Have A separately attempt to remove B and to change B's roles, email address and sign-in method | All four attempts are denied. B's account is unchanged |
 | C18 | CMS whose page access can add rights | Take a user without any `content:` permission or `pii:reveal`. Give them read and edit access to the fixture only, which holds a value that is masked for them. Have them edit it, edit another page, then publish the fixture, change its window and delete it | Only the edit of the fixture succeeds. The value stays masked. The other attempts are refused and change nothing |
+| C19 | CMS | With unlabelled names, create a page that asks for the slug `Summer Ball!`, one that asks for 201 `b` characters, and one named `Autumn Fair` that asks for `!!!`. Then update the last one, asking for `???` | No request is refused. The slugs are `summer-ball`, 200 `b` characters and `autumn-fair`. The update keeps `autumn-fair` |
 
 ## 4. Hosts and plugins
 

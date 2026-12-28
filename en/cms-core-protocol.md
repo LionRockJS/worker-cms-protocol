@@ -152,7 +152,9 @@ lect, where it can be translated.
 - A locally requested slug that breaks the pattern or the length MUST NOT cause rejection.
   The CMS MUST apply the steps for a name to it, so `Spring Gala!` becomes `spring-gala`.
   If nothing is left, treat the slug as not requested: a new page gets one made from its
-  name, and an existing page keeps its own.
+  name, and an existing page keeps its own. This does not apply to imported submissions.
+  There, such a slug is replaced by a random one, see the publish protocol,
+  [11.3](cms-publish-protocol.md#113-importing).
 - When the name is personal data, the slug MUST be random and not made from the name, see
   the plugin protocol, [5.7](plugin-protocol.md#57-content-types).
 
@@ -827,6 +829,7 @@ A CMS announces changes to plugins as in the plugin protocol,
 | Change | Event |
 | --- | --- |
 | Create | `create` |
+| Import a submission (Publish §11.3) | `submission`, never `create` |
 | Save, change of weight | `update` |
 | Publish, withdraw | `publish`, `unpublish` |
 | Move to trash | `delete` |
