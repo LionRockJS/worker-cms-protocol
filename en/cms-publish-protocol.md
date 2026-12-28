@@ -203,7 +203,9 @@ A CMS MUST refuse the whole page, and send nothing to any target, when:
 - its window is invalid under [Core §4.2](cms-core-protocol.md#42-publication-window),
   in which case the reason is `invalid_publication_window`;
 - its page type is a submission type (11), because the original is already in the store;
-- the rules of its page type are not known (4.1); or
+- the rules of its page type are not known (4.1);
+- its name is labelled by `pageName` and its slug is not verified as random (4.1), in which
+  case the reason is `personal_slug_not_random`; or
 - its type or one of its tags is classified as health data, if the CMS has such a
   classification, or that classification cannot be read.
 
@@ -613,6 +615,9 @@ each one whose `uuid` the CMS does not know:
    longer than 200 characters, the importer MUST generate a fresh valid
    random draft slug with at least 64 random bits (Plugin §5.7). Apply
    the same collision rule to the generated slug.
+   If the window is invalid ([Core §4.2](cms-core-protocol.md#42-publication-window)), the
+   importer MUST set `start`, `end` and `timezone` to null in the draft and import the rest.
+   This makes nothing public, because a submission is never published.
 2. Keep `parent_uuid`, and set `parent_id` to the `id` of the draft that it names, or to null
    when there is none.
 3. Add a first version if the CMS keeps version history.

@@ -945,7 +945,9 @@ blank items in older content.
 A host merges a partial lect into the stored one by core protocol
 [section 7](cms-core-protocol.md#7-merging). To add, remove or move an item of an array, a
 plugin MUST send the complete array, and SHOULD send the `_id` of each item, so that the host
-knows which item is which.
+knows which item is which. When it adds or moves items it MUST also send the `_weight` values
+that give the order it wants, unless no item in the array has one. Readers sort by `_weight`,
+not by array order (core protocol, [5.3](cms-core-protocol.md#53-reading)).
 
 ### 8.5 Masked values
 
@@ -1640,7 +1642,8 @@ are.
 
 Item errors: `invalid_id`, `duplicate_id`, `not_found`, `forbidden_page_type`,
 `no_publish_targets`, `publish_failed`, `submission_publish_refused`,
-`regulated_publish_refused`, `invalid_publication_window`, `publish_rules_unavailable`. The last one means that
+`regulated_publish_refused`, `invalid_publication_window`, `personal_slug_not_random`
+(Publish §5.1), `publish_rules_unavailable`. The last one means that
 the plugin that owns the type is away and its rules are not known (5.7), so it can
 work later. If any eligible destination has not confirmed, report
 `publish_failed` with those destinations in `failed_targets`. Include only
@@ -2634,7 +2637,9 @@ or redirect them.
 
 **Translations.** `GET /admin/i18n/catalog/<locale>` answers one flat JSON object of
 message keys and texts, including those of the plugins. Client views use it through
-`t`. A script MAY fetch it. An unknown locale gets the host's default one.
+`t`. A script MAY fetch it. A locale that is unknown or switched off gets the catalog of
+`en`, or `404` when `en` is switched off too (features protocol,
+[6.3](cms-features-protocol.md#63-the-catalog)).
 
 **Media.** A media value in a lect can be a path on the host, such as
 `/media/2026/cover.jpg`. A host with media storage MUST serve public media there
@@ -2758,7 +2763,8 @@ absent, the value goes to the form's `language`. A double underscore is part of 
 name, so `.link__label|en` writes to `link__label.en`. The host merges the posted
 content into the stored lect by the rules in 8.4. A form that shows a repeatable
 MUST therefore post all of its items, and SHOULD post the `_id` of each as a hidden field,
-such as `.speakers[0]@_id` or `#0@_id`.
+such as `.speakers[0]@_id` or `#0@_id`. When a form adds or moves items or blocks, it MUST
+also post their `_weight` values as in 8.4, such as `.speakers[0]@_weight` or `#0@_weight`.
 
 ## 15. Errors, limits and retries
 

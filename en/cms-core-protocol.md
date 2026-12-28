@@ -318,7 +318,7 @@ Keys that start with `_` are reserved for the protocol and the CMS.
 | `_type` | Page type or block type |
 | `_id` | Opaque string of 1 to 64 characters that names a block or an item of a repeatable, see below |
 | `_name` | A label for a block, shown to editors |
-| `_weight` | Sort order of an item or block |
+| `_weight` | Number. Sort order of an item or block, see below |
 | `_pointers` | Pointers |
 | `_blocks` | Blocks |
 | `_tags` | Embedded tags |
@@ -329,7 +329,9 @@ MUST keep the ones that are there. An `_id` MUST be unique within its array. Any
 is not such a string counts as missing.
 
 A block without `_type` is of type `default`. A missing `_weight` counts
-as 0 for both blocks and repeatable items.
+as 0 for both blocks and repeatable items. Forms send text, so whoever sorts by `_weight`
+MUST read a number written as text as that number: `"10"` comes after `"2"`. Any other
+value that is not a number counts as 0.
 
 A field SHOULD NOT be named `attributes`, `pointers`, `values`, `blocks` or `tags`.
 An older content shape used these keys, and a CMS that still reads it can mistake a
@@ -500,7 +502,9 @@ lect into the stored one as follows.
 1. Objects merge recursively.
 2. Arrays merge item by item. The result has the length and the order of the **incoming**
    array, so to add, remove or move an item, send the complete array. Which items belong
-   together is stated below.
+   together is stated below. Readers sort by `_weight` (5.3), so a sender that adds or moves
+   items MUST also send the `_weight` values that give the order it wants. If no item in the
+   array has a weight, the array order is enough.
 3. Scalars replace, null included. A scalar also replaces an object or array,
    and the other way round.
 4. Keys that are absent from the incoming lect keep their stored value.
@@ -766,7 +770,8 @@ A CMS SHOULD detect concurrent edits. When an ordinary plugin supplies
 `If-Match`, the CMS MUST compare it with the current strong ETag for the entire
 authorized page representation and apply the update atomically, even without
 version history. See
-[Plugin §9.7](plugin-protocol.md#97-updates) and §15.3 for retries.
+[Plugin §9.7](plugin-protocol.md#97-updates) and
+[Plugin §15.3](plugin-protocol.md#153-retries) for retries.
 
 For a peer update the host MUST compare the strong validator and persist the
 change, incremented revision and operation receipt in one atomic operation

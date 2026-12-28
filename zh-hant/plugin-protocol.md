@@ -49,7 +49,7 @@
 - 標頭名稱不分大小寫，本文以小寫表示。
 - `KiB` 及 `MiB` 是 1024 的次方。
 - 結構中欄位名稱後的 `?` 表示該欄位為可選。
-- 除非有章節訂明格式，否則回應中的時間戳是不透明的文字，在同一主機內按時間先後排序。使用者**不建議**假設它們採用某一種確切格式。
+- 除非有章節訂明格式，否則回應中的時間戳是不透明的文字，在同一主機內按時間先後排序。接收方**不建議**假設它們採用某一種確切格式。
 
 | 用語 | 意思 |
 | --- | --- |
@@ -603,7 +603,7 @@ Admin        Host                                  Plugin
   |           |<------ 200 { ok: true, ... } --------|
 ```
 
-插件會自行聯絡所聲稱的 origin，因此謊報自己是哪個主機的呼叫者不會得到任何好處。
+插件會自行聯絡所聲稱的 origin，因此謊報自己是哪個主機的呼叫方不會得到任何好處。
 
 ### 7.2 `POST /__plugin/tenants/enroll`
 
@@ -705,7 +705,7 @@ Admin        Host                                  Plugin
 
 ### 8.4 合併規則
 
-主機按核心協定[第 7 節](cms-core-protocol.md#7-合併)把部分 lect 合併到已儲存的 lect。要加入、移除或移動陣列中的項目，插件**必須**傳送完整的陣列，並**建議**傳送每個項目的 `_id`，讓主機知道哪個項目是哪個。
+主機按核心協定[第 7 節](cms-core-protocol.md#7-合併)把部分 lect 合併到已儲存的 lect。要加入、移除或移動陣列中的項目，插件**必須**傳送完整的陣列，並**建議**傳送每個項目的 `_id`，讓主機知道哪個項目是哪個。加入或移動項目時，除非陣列中所有項目均沒有 `_weight`，否則插件亦**必須**傳送能得出所需次序的 `_weight` 值。讀取端按 `_weight` 而非陣列次序排序（核心協定[第 5.3 節](cms-core-protocol.md#53-讀取)）。
 
 ### 8.5 已遮蔽的值
 
@@ -761,7 +761,7 @@ Admin        Host                                  Plugin
 
 即使沒有標示，已遮蔽的欄位仍適用以上規則。直接篩選或搜尋被遮蔽的電郵地址**必須**回應 `403 masked_field`。自由文字搜尋、上層路徑、排序及總數均須排除被遮蔽的值。批次請求亦須作相同檢查。知道某地址（包括透過 `identity:email` 得知）並不授權配對。要配對呼叫方無權讀取的地址，唯一例外是按 8.7 另行批准的查找。
 
-已標示欄位亦須檢查有效的搜尋模式（5.7）。獲准使用者仍須有 `exact` 才可作完全相符配對，或有 `ngram` 才可作子字串配對。`exact+ngram` 兩者皆可。`none` 表示從一般搜尋排除該值，並拒絕直接篩選或搜尋。檢查所有適用類別。擁有者在啟用複寫前**必須**為個人資料欄位分類。政策不明時停用受影響的類型。
+已標示欄位亦須檢查有效的搜尋模式（5.7）。獲准使用者仍須有 `exact` 才可作完全相符配對，或有 `ngram` 才可作子字串配對。`exact+ngram` 兩者皆可。`none` 表示從一般搜尋排除該值，並拒絕直接篩選或搜尋。檢查所有適用類別。擁有者在啟用複寫前**必須**為個人資料欄位分類。政策不明時封鎖受影響的類型。
 
 ### 8.7 查找電郵地址
 
@@ -944,7 +944,7 @@ Admin        Host                                  Plugin
 }
 ```
 
-- `page_types` 或 `page_type` 指明類型。如沒有提供或為 `"all"`，搜尋涵蓋呼叫者讀取範圍內的所有類型。
+- `page_types` 或 `page_type` 指明類型。如沒有提供或為 `"all"`，搜尋涵蓋呼叫方讀取範圍內的所有類型。
 - 沒有 `path` 的 `term` 會配對頁面名稱及內容。`path` 是來自 `path_specs`（9.10）的 lect 路徑，其中 `[*]` 配對任何項目。
 - 同一條件中的 `tags` **必須**全部存在於頁面。
 - `operator` 為 `AND`（預設）、`OR` 或 `NOT`。
@@ -961,7 +961,7 @@ Admin        Host                                  Plugin
 }
 ```
 
-回應中的 `sealed` 說明是否已搜尋已標示欄位，這需要獲准使用者（8.6）。呼叫者**不得**能夠藉提出要求而啟用它。呼叫者**可以**傳送 `"sealed": false` 以略去這些欄位。
+回應中的 `sealed` 說明是否已搜尋已標示欄位，這需要獲准使用者（8.6）。呼叫方**不得**能夠藉提出要求而啟用它。呼叫方**可以**傳送 `"sealed": false` 以略去這些欄位。
 
 錯誤：400 `invalid_body`、`invalid_criteria`、`page_type_required`；403 `masked_field` 及 429 `sensitive_search_limited`（8.6）。
 
@@ -1008,7 +1008,7 @@ ETag: "p7-vB2"
 { "created": [], "errors": [{ "index": 3, "error": "parent_not_found" }], "count": 0 }
 ```
 
-配額及點數檢查適用於整批：要麼全部符合，要麼一個也不建立。其他問題按項目回報，因此 `200` 回應可能載有錯誤。呼叫者**必須**查看 `errors`。條目**可以**以同一批中另一條目所要求的 `uuid` 或 `id` 作為其 `parent_id`。
+配額及點數檢查適用於整批：要麼全部符合，要麼一個也不建立。其他問題按項目回報，因此 `200` 回應可能載有錯誤。呼叫方**必須**查看 `errors`。條目**可以**以同一批中另一條目所要求的 `uuid` 或 `id` 作為其 `parent_id`。
 
 ### 9.7 更新
 
@@ -1025,7 +1025,7 @@ ETag: "p7-vB2"
 一般單頁 PUT 及 PATCH 可選用 `If-Match`。如變更取決於先前讀取的內容，**推薦**使用此標頭。原樣傳送 9.4 的 ETag，保留雙引號。使用相同的遮蔽方式。如 GET 使用了 `include_live_status=1`，更新時亦須帶上此參數。省略標頭時，主機略過此檢查。
 
 - 只接受一個強驗證器。弱驗證器、萬用字元、多個驗證器或格式錯誤的值均回應 `400 invalid_precondition`。
-- 授權後，主機**必須**在同一原子操作中，按 9.4 比對此呼叫者及所選 GET 呈現方式下的當前 ETag 並套用更新。不符時回應 `412 precondition_failed`，不作變更。重試前重新讀取及核對（15.3）。
+- 授權後，主機**必須**在同一原子操作中，按 9.4 比對此呼叫方及所選 GET 呈現方式下的當前 ETag 並套用更新。不符時回應 `412 precondition_failed`，不作變更。重試前重新讀取及核對（15.3）。
 - PATCH 成功時**必須**傳回對應 GET 在更新後的 ETag。PUT 後以 GET 取得當前 ETag。
 
 `PATCH /pages/batch` 如收到 `If-Match`，**必須**在處理任何項目前以 `400 invalid_precondition` 拒絕整個請求。
@@ -1098,7 +1098,7 @@ ETag: "p7-vB2"
 }
 ```
 
-`page_types` 永遠列出呼叫者的整個讀取範圍。在 `types` 中指明該範圍以外的類型，會得到 `403 forbidden_page_type`。`sensitive_fields` 只列出有已標示欄位的類型，而 `tags` 只在要求時出現。
+`page_types` 永遠列出呼叫方的整個讀取範圍。在 `types` 中指明該範圍以外的類型，會得到 `403 forbidden_page_type`。`sensitive_fields` 只列出有已標示欄位的類型，而 `tags` 只在要求時出現。
 
 ### 9.11 標籤與分類
 
@@ -1154,7 +1154,7 @@ ETag: "p7-vB2"
 }
 ```
 
-項目錯誤：`invalid_id`、`duplicate_id`、`not_found`、`forbidden_page_type`、`no_publish_targets`、`publish_failed`、`submission_publish_refused`、`regulated_publish_refused`、`invalid_publication_window`、`publish_rules_unavailable`。最後一項表示擁有該類型的插件不在線，而其規則不明（5.7），因此稍後可能成功。只要有合資格的目的地尚未確認，便回報 `publish_failed`，並在 `failed_targets` 列出這些目的地。`published` 及 `count` 只計入所有合資格目的地均已確認的頁面。部分成功仍按發佈協定第 5.2 節觸發一次 `publish` 事件。
+項目錯誤：`invalid_id`、`duplicate_id`、`not_found`、`forbidden_page_type`、`no_publish_targets`、`publish_failed`、`submission_publish_refused`、`regulated_publish_refused`、`invalid_publication_window`、`personal_slug_not_random`（發佈協定第 5.1 節）、`publish_rules_unavailable`。最後一項表示擁有該類型的插件不在線，而其規則不明（5.7），因此稍後可能成功。只要有合資格的目的地尚未確認，便回報 `publish_failed`，並在 `failed_targets` 列出這些目的地。`published` 及 `count` 只計入所有合資格目的地均已確認的頁面。部分成功仍按發佈協定第 5.2 節觸發一次 `publish` 事件。
 
 `POST /pages/unpublish` 撤回已發佈副本，草稿維持不變（[發佈協定第 6 節](cms-publish-protocol.md#6-撤回)）。它接收的主體，以及所需的範圍、能力及授權，均與 `POST /pages/publish` 相同：
 
@@ -1195,7 +1195,7 @@ ETag: "p7-vB2"
 - `GET /sequences/:key` 回應 `{ "key": "invoice", "value": 0 }`。未使用過的序號讀作 0。
 - `POST /sequences/:key/next` 把數值加一，並回應新的值。
 
-同時進行的呼叫**必須**得到不同的值。容許有空缺，因為呼叫者取得號碼後可能失敗。序號**建議**在插件移除後仍然保留。主機**可以**限制數目，超出時回應 `409 too_many_sequences`。
+同時進行的呼叫**必須**得到不同的值。容許有空缺，因為呼叫方取得號碼後可能失敗。序號**建議**在插件移除後仍然保留。主機**可以**限制數目，超出時回應 `409 too_many_sequences`。
 
 ### 10.4 檔案
 
@@ -1747,7 +1747,7 @@ JSON 範本按次序列出各 section：
 - `color-tag-picker` 顯示一個色點。有 `action` 時，它是一個選單，會把 `color`（以及如有提供的 `return_to`）提交至該網址。顏色為 `red`、`orange`、`yellow`、`green`、`blue`、`purple`、`gray`，空白則表示沒有顏色。
 - `snippets/pagefield/<type>/basic` 是主機編輯器的控制項。`inputName` 是第 14 節所述的欄位名稱。主機**必須**提供 `picture`，並**建議**提供其編輯器支援的其他類型。插件經 13.6 加入的類型，其名稱形式相同。
 
-**翻譯**：`GET /admin/i18n/catalog/<locale>` 回應一個扁平的 JSON 物件，載有訊息鍵及文字，包括各插件的文字。用戶端檢視經 `t` 使用它。指令碼**可以**取得它。未知的語系會得到主機的預設語系。
+**翻譯**：`GET /admin/i18n/catalog/<locale>` 回應一個扁平的 JSON 物件，載有訊息鍵及文字，包括各插件的文字。用戶端檢視經 `t` 使用它。指令碼**可以**取得它。未知或已停用的語系會得到 `en` 的目錄；如 `en` 亦已停用，則回應 `404`（功能協定[第 6.3 節](cms-features-protocol.md#63-文字目錄)）。
 
 **媒體**：lect 內的媒體值可以是主機上的路徑，例如 `/media/2026/cover.jpg`。有媒體儲存的主機，**必須**在該處提供公開媒體，毋須登入。在另一網站上顯示它的插件，**必須**在前面加上主機的 origin。上載及提供檔案的規則載於功能協定[第 4 節](cms-features-protocol.md#4-媒體)。
 
@@ -1835,7 +1835,7 @@ JSON 範本按次序列出各 section：
 | `.days[0].slots[1]@time` | 巢狀的可重複欄位 |
 | <code>#0.body&#124;en</code> | 區塊 0 的欄位 |
 
-在表單中，可重複欄位最多巢狀兩層。沒有語言後綴時，值會寫入表單的 `language`。雙底線是名稱的一部分，因此 `.link__label|en` 會寫入 `link__label.en`。主機按 8.4 的規則把提交的內容合併到已儲存的 lect。因此顯示可重複欄位的表單，**必須**提交其所有項目，並**建議**以隱藏欄位提交每個項目的 `_id`，例如 `.speakers[0]@_id` 或 `#0@_id`。
+在表單中，可重複欄位最多巢狀兩層。沒有語言後綴時，值會寫入表單的 `language`。雙底線是名稱的一部分，因此 `.link__label|en` 會寫入 `link__label.en`。主機按 8.4 的規則把提交的內容合併到已儲存的 lect。因此顯示可重複欄位的表單，**必須**提交其所有項目，並**建議**以隱藏欄位提交每個項目的 `_id`，例如 `.speakers[0]@_id` 或 `#0@_id`。表單新增或移動項目或區塊時，亦**必須**按 8.4 提交其 `_weight` 值，例如 `.speakers[0]@_weight` 或 `#0@_weight`。
 
 ## 15. 錯誤、限制及重試
 
