@@ -38,8 +38,10 @@ effect until approved under **Plugins → plugin → Page types**. An approved
 `x-acting-user-id` can carry user attribution. It cannot name a credit payer:
 charging needs the host-signed `x-acting-user-token`, otherwise the call returns
 `401 acting_token_required`. This covers metered charges, priced page creates,
-batches and duplicates, and starting a monthly subscription. `x-acting-user-id` does not authenticate a user or grant that user's permissions;
-guarded mutation evidence identifies the credential-authenticated plugin and
+batches and duplicates, and starting a monthly subscription. A call that names no user at all
+is different: a metered charge returns `400 acting_user_required`, and pages are created
+without a charge. `x-acting-user-id` does not authenticate a user or grant that user's
+permissions; guarded mutation evidence identifies the credential-authenticated plugin and
 records user assertions separately.
 
 Automatic connection uses `autoTenant: true`, the plugin's enrollment/revocation

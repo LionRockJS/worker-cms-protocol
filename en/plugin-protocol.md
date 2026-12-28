@@ -1686,6 +1686,10 @@ a connected account.
 | `PUT /state/:key` with `{ "value": ... }` | `{ "ok": true, "key": "..." }` |
 | `DELETE /state/:key` | `{ "ok": true, "key": "..." }` |
 
+In the answers to `GET`, `value` MUST be a string that holds the value as JSON text. For
+example, after a `PUT` with `{ "value": { "a": 1 } }`, a `GET` answers
+`"value": "{\"a\":1}"`. The plugin decodes it.
+
 Keys match `^[a-z0-9._-]{1,64}$`. A host MUST support values of at least 64 KiB
 and at least 100 keys per plugin. Errors: 400 `invalid_key`, `invalid_prefix`,
 `missing_value`, `unserializable_value`; 409 `too_many_keys` with `max_keys`; 413 `value_too_large` with
@@ -2850,6 +2854,10 @@ malformed ids return `400 invalid_operation`. Apply these rules to both routes:
 - Check for intervening writes before repeating `PUT /state/:key`. Before
   repeating a page deletion, verify the selection. A child selector can match
   new rows.
+- `POST /holds` with unchanged input is safe to repeat. For `POST /credits/usage` send the
+  current total, not the old one.
+- Before repeating `POST /pages/publish`, check the page. It can have been changed or
+  withdrawn since. A repeated `POST /audit/events` can record the same event twice.
 - Not safe to repeat blindly: `POST /pages` and `POST /pages/batch` without a `uuid` for
   every page, `POST /pages/duplicate`, and `POST /sequences/:key/next`. With a `uuid` the
   repeat answers `uuid_conflict` when the first call created the page. On a host that knows
@@ -3179,7 +3187,7 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 - [ ] Drops a cached secret on rotation and revocation, and after five minutes at most (7.4)
 - [ ] Reads the stored record again before it refuses a call on a cached one (7.4)
 - [ ] Deletes what it keeps from a purged page before it confirms (11)
-- [ ] Returns the `_id` of items when it sends an array (8.4)
+- [ ] Returns the `_id` of items when it sends an array, and sends `_weight` when it adds or moves items (8.4)
 - [ ] Refunds a charge when the work has failed, if it charges credits (10.6)
 - [ ] Does not follow redirects from the host (4.1)
 - [ ] Returns `acting_token` when it serves a signed-in user (4.6)
@@ -3261,8 +3269,10 @@ It does not yet follow these points:
   `note` (10.6).
 - It sends no `ETag` for a page and ignores `If-Match` (9.4, 9.7). An update can send `if_lect`
   instead, which has to equal the stored lect.
-- It has no service grants (Security §5). It lets a plugin create, copy, upload and report
-  usage without a user.
+- It has no service grants (Security §5). It lets a plugin create, copy, change, delete and
+  publish pages, upload files and report usage without a user. It then creates pages without
+  charging their price (10.6).
+- It republishes the types in `autoPublishTypes` without an approval for each type (6.3).
 - It lets anyone with `plugin:manage` approve access to personal data (6.3).
 - It lets a plugin add tags to any taxonomy (9.11).
 - Its proof for approvals can be used again for the whole session and for every kind

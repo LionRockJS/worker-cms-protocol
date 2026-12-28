@@ -484,7 +484,7 @@ initialize missing fields added to the blueprint. This step MUST preserve
 stored values, including empty arrays.
 
 Readers MUST ignore items without any content, including blank rows in older
-records. Neither `_id` nor `_weight` alone counts as content.
+records. Neither `_id` nor `_weight` counts as content.
 
 ### 6.3 Blocks
 

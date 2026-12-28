@@ -44,7 +44,9 @@ queue. A plugin running for several tenants applies the rules separately to each
 | Site and reader | Window checks, safe display, cache handling and the site's existing access rules |
 | All | Applicable limits, error handling and conformance reporting |
 
-The [Publish Protocol §8.3](cms-publish-protocol.md#83-several-cmss) governs
+[Publish §8.3](cms-publish-protocol.md#83-several-cmss),
+[Publish §8.4](cms-publish-protocol.md#84-administrative-control-and-replication) and
+[Plugin §10.8](plugin-protocol.md#108-cms-peer-replication) govern
 communication between CMSs. The existing privacy rules in Plugin §§5.7, 6.3
 and 8.5–8.9, Publish §§4 and 11–12 and Features §§4–5 continue to apply.
 Section 6.1 governs changes to those rules. It adds no data classes or
