@@ -1012,10 +1012,9 @@ A host that supports `sensitiveFields` MUST apply these rules:
 | `sort` on a labelled field | Ignored, as an unknown value is |
 
 A *permitted user* is one the host has confirmed from `x-acting-user-token`, whose
-session is still live, and whose role allows the specific class under §8.8.
-For a labelled search the plugin also needs the matching reveal approval. The
-host MUST NOT accept `x-acting-user-id`, a statement by the plugin, or the token of
-a background job instead. Owning the page type is no exception.
+session is still live, and whose own role and the plugin's approvals both allow
+reading the specific class and page under §8.8. The host MUST NOT accept
+`x-acting-user-id`, a statement by the plugin, or the token of a background job instead. Owning the page type is no exception.
 
 - A refused request answers `403 { "error": "masked_field", "field": "email" }`.
   Refuse a direct field search across types if any requested type disallows
@@ -1072,6 +1071,10 @@ or `{"ids":[],"uuids":[]}` respectively.
   or write access.
 - An approved plugin gets an answer whoever is using it: no user, or a user who may
   not see the field. This differs from section 8.6 on purpose.
+- Pages with limited access are the exception. The host MUST leave them out unless a
+  verified user has access to them (core protocol,
+  [11.4](cms-core-protocol.md#114-page-access)). An empty answer therefore does not prove
+  that no page holds the address.
 - The host MUST match the whole address, ignoring case. It MUST NOT accept part of
   one, a pattern, a range or several values.
 - The host MUST also match addresses it stored before the field was labelled, or
@@ -1120,8 +1123,8 @@ corresponding capability and the matching actor authority. For `guest`:
   values. Mask each unauthorized value under §8.5. Never treat a partial
   mask as authorization. The signed-in user's own address follows §8.9.
 - For unattended work require a distinct, expiring service identity under
-  [Security §5](cms-security-protocol.md#5-service-actions). This module
-  extends the action list with `page-read` for scheduled page reads. Require
+  [Security §5](cms-security-protocol.md#5-service-actions). Scheduled
+  page reads of real values use the action `page-read`. Require
   the action for the route, a separate administrator-approved disclosure
   decision for that job, destination, type and each class, and the matching
   plugin grants. A service token alone confers no disclosure. Limit unattended

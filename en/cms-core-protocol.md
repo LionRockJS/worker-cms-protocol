@@ -128,7 +128,7 @@ document alone does not make plugins work.
 | `parent_id` | `id` of the parent page, or null, see 4.3 |
 | `parent_uuid` | `uuid` of the parent page, or null, see 4.3 |
 | `created_at`, `updated_at` | Set by the CMS. Every change to the draft sets `updated_at`, also a new weight, an import and a restore |
-| `revision` | Server-managed draft revision. Required for replicated records under §4.5, otherwise optional |
+| `revision` | Server-managed draft revision. REQUIRED for replicated records under §4.5, otherwise OPTIONAL |
 | `lect` | Structured content, see section 5 |
 
 The page's `name` is for editors and lists. A title for visitors belongs in the
@@ -149,6 +149,10 @@ lect, where it can be translated.
   outside `a-z` and `0-9` with one `-`, then remove `-` from both ends. Cut it
   to the maximum length. If nothing is left, apply the same steps to
   the page type, so `press_release` becomes `press-release`.
+- A locally requested slug that breaks the pattern or the length MUST NOT cause rejection.
+  The CMS MUST apply the steps for a name to it, so `Spring Gala!` becomes `spring-gala`.
+  If nothing is left, treat the slug as not requested: a new page gets one made from its
+  name, and an existing page keeps its own.
 - When the name is personal data, the slug MUST be random and not made from the name, see
   the plugin protocol, [5.7](plugin-protocol.md#57-content-types).
 
@@ -1090,7 +1094,8 @@ It does not yet follow these points:
 - Its editor saves every attribute as text, so `29.99` becomes `"29.99"` (5.1).
 - It does not refuse a parent that makes a loop of pages (4.3).
 - It takes a `_type` that a plugin sends in a lect (7).
-- It does not limit the length of a slug (4.1).
+- It does not limit the length of a slug. An update that asks for a slug without any letter
+  `a` to `z` or digit leaves the page with an empty one (4.1).
 - It merges arrays by index only, gives an `_id` to blocks and not to items (5.2), and keeps
   the fields of a block that another type replaces. A block sent without a type becomes
   `default` (7).

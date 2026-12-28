@@ -448,7 +448,9 @@ charge is `ceil(units / per) * price`.
   nothing, because that month is paid. From `arrears` to `advance`, it charges the old month
   and the coming one together.
 - When no wallet holds the amount, the status becomes `past_due` and the CMS tries again
-  every day. What the user may still do meanwhile is up to the plugin.
+  every day. Each retry date becomes the new due date, so after a successful retry the next
+  charge is one month after that date. What the user may still do meanwhile is up to the
+  plugin.
 - After a report of 0, the next due date settles what is owed and the status becomes
   `canceled`. A later report above 0 starts again as new.
 - When the plugin does not answer, the CMS waits and charges nothing. When its manifest no

@@ -16,7 +16,7 @@
 
 `x-acting-user-id` 可用來記錄操作歸屬哪名使用者，但不能指定由誰支付點數。收費須提供由主機簽署的 `x-acting-user-token`，否則呼叫回應 `401 acting_token_required`。這適用於按量收費、須付費的頁面建立、批次建立及複製，以及開始按月訂閱。`x-acting-user-id` 不能驗證使用者身分，亦不會授予該使用者的權限。受保護的變更記錄會識別已通過憑證驗證的插件，另行記錄插件聲稱的使用者身分。
 
-自動連接使用 `autoTenant: true`、插件的登記及撤銷處理程序，以及 `POST /__cms/tenant/claim`。領取憑證時毋須以密鑰驗證，但須提供綁定至該插件、有效期為五分鐘的一次性登記票據。主機回傳租戶身分、CMS 網址及配對密鑰。可選的 `tenantVars` 列出管理員可按租戶覆寫的插件環境變數名稱。主機永遠看不到變數值，設定畫面只顯示哪些變數已設定。由 SDK 0.5.0 起，只有營運者在 `TENANT_ENROLL_ORIGINS` 列出的新 origin才可向插件登記。
+自動連接使用 `autoTenant: true`、插件的登記及撤銷處理程序，以及 `POST /__cms/tenant/claim`。領取憑證時毋須以密鑰驗證，但須提供綁定至該插件、有效期為五分鐘的一次性登記票據。主機回傳租戶身分、CMS 網址及配對密鑰。可選的 `tenantVars` 列出管理員可按租戶覆寫的插件環境變數名稱。主機永遠看不到變數值，設定畫面只顯示哪些變數已設定。由 SDK 0.5.0 起，只有營運者在 `TENANT_ENROLL_ORIGINS` 列出的新 origin 才可向插件登記。
 
 插件會自行向主機指定的正規 origin 呼叫領取端點。因此，插件的執行環境必須能透過 HTTPS 連到該 origin，且憑證須受公眾信任。只有 `localhost` 可使用明文 `http`。部署於 Cloudflare 的插件無法連到只供區域網絡使用的網址，例如 `https://cms.local`。此時領取會失敗，後台會顯示「The plugin refused the enrollment」（插件拒絕登記）。插件其後呼叫 CMS 時亦須能連到該 origin。請為這類主機提供公開網址，例如透過 Cloudflare Tunnel，詳見 [Raspberry Pi 指南](https://github.com/LionRockJS/worker-cms/blob/main/docs/install/raspberry-pi.md#public-address-with-a-cloudflare-tunnel)。
 
