@@ -7,6 +7,7 @@
 **原文：** [英文版](../en/plugin-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考主機：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **參考插件 SDK：** `@lionrockjs/worker-cms-plugin`
+**相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 功能協定](cms-features-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 安全協定](cms-security-protocol.md)、[CMS 符合性協定](cms-conformance-protocol.md)
 
 本文件規定內容管理系統（稱為「主機」）與獨立部署的擴充程式（稱為「插件」）如何經 HTTPS 互相發現、驗證身分及呼叫。本文件的寫法，讓開發者毋須閱讀參考實作，也能建立任何一方：可執行現有插件的新 CMS，或可在任何符合規定的 CMS 上執行的新插件。雙方共用的內容模型載於配套文件 [CMS 核心協定](cms-core-protocol.md)。媒體、搜尋、點數及其他選用功能載於 [CMS 功能協定](cms-features-protocol.md)。
 
@@ -22,6 +23,7 @@
 8. [內容模型](#8-內容模型)
 9. [主機 API：核心](#9-主機-api核心)
 10. [主機 API：選用模組](#10-主機-api選用模組)
+    - [CMS 對等複寫](#108-cms-對等複寫)
 11. [生命週期 hook](#11-生命週期-hook)
 12. [發佈目標](#12-發佈目標)
 13. [後台介面](#13-後台介面)
@@ -82,6 +84,8 @@
 
 ## 3. 符合性
 
+各參與方**必須**按自身角色及已啟用的功能遵守 [CMS 安全協定](cms-security-protocol.md)。請依照 [CMS 符合性協定](cms-conformance-protocol.md)測試並報告已實作的部分。選用模組仍屬選用。
+
 一個實作符合 **Core**，以及任意一組選用模組。
 
 | 模組 | 主機提供 | 插件提供 | 章節 |
@@ -89,6 +93,7 @@
 | **Core** | 註冊、批准、身分驗證、頁面及標籤 API | Manifest、密鑰檢查 | 4, 5, 6, 8, 9, 15 |
 | Enrollment | 發出票據及領取端點 | 登記及撤銷端點 | 7 |
 | Hooks | 事件傳送 | Hook 端點 | 11 |
+| Replication | 限定範圍的讀取及有條件的更新 | 私有複本及排隊回傳 | 10.8 |
 | Publishing | 向各目標發佈、發佈 API | 發佈端點 | 12, 10.1 |
 | Admin UI | 後台代理、導覽、消毒、共用頁面及資源 | 後台路由及範本 | 13 |
 | Editor views | 委託的編輯、建立及閱讀檢視 | 檢視端點 | 14 |
@@ -101,7 +106,7 @@
 
 規則：
 
-- 沒有某個選用模組的主機，**必須**以 `404` 回應該模組的路由。它仍**必須**接受宣告了該模組欄位的 manifest，並忽略這些欄位。
+- 沒有某個選用模組的主機，**必須**以 `404` 回應該模組的路由。它仍**必須**接受宣告了該模組欄位的 manifest，並忽略這些欄位。明確列出的 `requiresSecurity` 要求仍然適用（5.2）。複寫沿用現有路由。主機如不支援第 10.8 節，**必須**讓要求對等複寫的註冊維持停用，不能當作一般插件啟用。
 - 插件**必須**把選用模組集合路由的 `404` 視為「不支援」，並降級運作，或清楚回報缺少的模組。
 - 插件**必須**只宣告它已實作的功能。
 - 主機在 `GET /__cms/protocol` 說明它有哪些模組，見 16.2。
@@ -111,9 +116,9 @@
 ### 4.1 網址
 
 - 所有呼叫**必須**使用 HTTPS。主機**可**容許以 `http://localhost` 作開發之用。
-- 插件的基本網址由管理員註冊。主機**必須**拒絕解析至 loopback、私有、link-local 或其他內部位址的網址，除非其營運者已明確容許該網址。它**應**在註冊時檢查，並在每次呼叫時再次檢查。
+- 插件的基本網址由管理員註冊。主機**必須**拒絕解析至 loopback、私有、link-local 或其他內部位址的網址，除非其營運者已明確容許該網址。它**必須**在註冊時檢查，並按安全協定第 3 節在每次建立連線時再次檢查。
 - 主機呼叫插件時**不得**跟隨重新導向，插件呼叫主機時亦**不得**跟隨重新導向。兩者都帶有配對密鑰，重新導向會把它交給另一個 origin。
-- 主機**應**為插件呼叫設定逾時。**建議**為 15 秒。
+- 主機**必須**為插件呼叫設定逾時。**建議**為 15 秒。
 - 插件**必須**以主機的正規 origin 呼叫主機。對任何其他 origin 上的請求，主機**可**回應 `308`（GET、HEAD）或 `404`（所有其他方法）。
 
 ### 4.2 配對密鑰
@@ -134,6 +139,7 @@
 | `x-cms-user` | 後台及檢視呼叫 | JSON，見 4.4 |
 | `x-cms-ui-locale` | 後台呼叫 | 後台介面的語系代碼 |
 | `x-cms-operation-id` | Hook、發佈呼叫及重新送出的工作 | 冪等鍵。同一操作重試時保持相同的 id |
+| `x-cms-page-revision` | 發佈及移除頁面 | 該目標上此頁面遞增的修訂號（12） |
 | `x-cms-background-job` | 重新送出的後台工作 | 沒有人在等待回應時為 `1` |
 
 插件**必須**從**同一份**已儲存的記錄得出租戶及密鑰：先查找 `x-cms-tenant`，再把所給的密鑰與該記錄的密鑰比較。它**必須**從該記錄取得主機的網址，**不得**接受請求輸入中的主機網址。
@@ -172,7 +178,7 @@
 | `role` | 以逗號分隔的角色名稱。每個主機都有 `admin`、`editor`、`moderator` 及 `viewer`，見核心協定[第 11.2 節](cms-core-protocol.md#112-角色) |
 | `permissions` | 只包括**此插件**所宣告而該使用者擁有的權限 |
 | `pii_reveal` | 使用者可否在主機上看到受保護的欄位。它本身不給予插件任何權利，見 8.8 |
-| `acting_token` | **選用**。證明此使用者的請求，見 4.6 |
+| `acting_token` | 已登入的後台及檢視呼叫的**必需**證明，見 4.6 |
 
 插件**必須**在檢查密鑰之後才信任此標頭，並**必須**根據 `permissions` 執行自己的權限檢查。主機授權的是進入插件，而非插件內的每個動作。
 
@@ -182,7 +188,10 @@
 | --- | --- | --- |
 | `x-plugin-id` | 是 | Manifest 的 `id` |
 | `x-plugin-secret` | 是 | 配對密鑰 |
-| `x-acting-user-token` | 否 | 正在處理的請求中的 `acting_token` |
+| `x-acting-user-token` | 代使用者操作時必需 | 正在處理的請求中的 `acting_token` |
+| `x-cms-service-token` | 無人值守的操作按規定提供 | 由主機簽發且限定範圍的服務憑證（安全協定第 5 節及本協定 8.8、10.8） |
+| `If-Match` | 對等端 PATCH 必需 | 來源頁面的強驗證器（10.8） |
+| `x-cms-operation-id` | 對等端 PATCH 必需 | 每次邏輯修改的唯一 UUID，重試時不變（10.8） |
 | `x-acting-user-id` | 否 | 使用者 id。未經核實的聲稱，見 4.6 |
 | `x-mask-style` | 否 | `partial` 要求以部分遮蔽取代 `***`，見 8.5 |
 
@@ -199,10 +208,11 @@
 
 ### 4.6 代使用者行事
 
-當插件因已登入使用者的要求而呼叫主機時，**應**把該使用者的 `acting_token` 以 `x-acting-user-token` 送回。主機因此可以有憑據地把變更歸於某人、決定搜尋可配對甚麼（8.6），以及向該使用者收費（10.6）。
+當插件因已登入使用者的要求而呼叫主機時，**必須**把該使用者的 `acting_token` 以 `x-acting-user-token` 送回。主機因此可以有憑據地把變更歸於某人、決定搜尋可配對甚麼（8.6），以及向該使用者收費（10.6）。
 
 - 該 token 是不透明的。插件**不得**解析、儲存或把它寫入日誌。
-- 主機**必須**把 token 與租戶、插件、使用者及短暫的有效期綁定。**建議**為 15 分鐘。它**應**把 token 與工作階段綁定，並再次檢查使用者是否仍然啟用。
+- 主機**必須**把 token 與租戶、插件、使用者及短暫的有效期綁定。**建議**為 15 分鐘。互動操作**必須**綁定有效的工作階段。執行時重新檢查當前角色、使用者狀態及相關頁面的存取權。主機重播見[功能協定第 8.2 節](cms-features-protocol.md#82-插件的動作)。
+- 使用者呼叫適用[安全協定第 4 節](cms-security-protocol.md#4-代使用者操作)。無人值守的更新、刪除、發佈及保留令須按[安全協定第 5 節](cms-security-protocol.md#5-服務操作)另行授權。不得以服務 token 代替必需的使用者證明。定時讀取及獨立的披露檢查見 8.8 及 10.8。
 - 單獨的 `x-acting-user-id` 只是插件自己的聲稱。主機**必須**把它記錄為未經核實，並**可**拒絕它。主機**不得**憑此聲稱向任何人收費。
 - 插件交給自己的佇列或背景工作、但在 token 有效期內完成的工作，可以附上該 token。**不得**把它儲存留待日後使用。
 - 排程及公開流程沒有行事使用者。插件**不得**虛構一個。
@@ -211,7 +221,10 @@
 | --- | --- | --- |
 | 401 | `invalid_acting_token` | 已過期、格式錯誤，或與其他對象綁定 |
 | 400 | `acting_user_conflict` | Token 與 `x-acting-user-id` 不一致 |
-| 401 | `acting_token_required` | 主機需要此使用者的證明 |
+| 401 | `acting_token_required` | 缺少必需的證明 |
+| 400 | `acting_context_conflict` | 同時提供服務及使用者的憑證或聲稱 |
+| 401 | `invalid_service_token` | 服務證明無效、過期、已撤銷或不相符 |
+| 403 | `forbidden_service_action`、`forbidden_user_action` | 呼叫方無權執行此操作 |
 
 ## 5. Manifest
 
@@ -223,6 +236,7 @@
   "name": "Events",
   "version": "1.4.0",
   "protocolVersion": 1,
+  "requiresSecurity": ["tenant-isolation", "acting-user-required"],
   "trustLevel": "trusted-ui",
   "autoTenant": true,
   "hooks": ["publish", "delete"],
@@ -240,7 +254,7 @@
 }
 ```
 
-主機**必須**忽略它不認識的欄位。
+主機**必須**忽略它不認識的欄位。已知的 `requiresSecurity` 陣列中的未知要求按安全協定第 2 節處理。
 
 ### 5.1 身分欄位
 
@@ -258,11 +272,14 @@
 
 | 欄位 | 類型 | 意思 |
 | --- | --- | --- |
+| `requiresSecurity` | string[] | 主機必須支援的安全控制。未能滿足要求時不可啟用，見[安全協定第 2 節](cms-security-protocol.md#2-安全要求) |
 | `trustLevel` | string | `server-only`、`sandboxed-ui` 或 `trusted-ui`，見 5.3 |
-| `capabilities` | string[] | 需要另行批准的額外能力。已定義的有：`taxonomy:create`、`publish:trigger`、`identity:email`（8.9），以及後接頁面類型的 `lookup:`（8.7）或 `reveal:`（8.8）。`reveal:*` 要求任何類型 |
+| `capabilities` | string[] | 需要另行批准的額外能力。已定義的有 `taxonomy:create`、`publish:trigger`、`audit:read`、`holds:place`（10.7）、`identity:email`（8.9），以及後接頁面類型的 `lookup:`（8.7）、`reveal:`、`reveal-spi:`、`reveal-phi:`（8.8）及 `replicate:`（10.8）。只有 `reveal:*` 可一次提交多個類型供審批 |
 | `hooks` | string[] | `create`、`submission`、`update`、`publish`、`unpublish`、`delete` 中的任何一個 |
+| `replication` | boolean | 請求以對等 CMS 身分註冊（10.8）。預設為 false，本身不授予權限 |
 | `publishTarget` | boolean | 接收發佈內容，見第 12 節 |
-| `autoPublishTypes` | string[] | 一旦已發佈，主機便在儲存時重新發佈的自有類型 |
+| `pageRevisions` | boolean | 支援第 12 節有次序的發佈及移除。傳送新頁面時必需 |
+| `autoPublishTypes` | string[] | 建議一經發佈便在儲存時重新發佈的自有類型。須逐一按類型批准（6.3） |
 | `autoTenant` | boolean | 支援登記，見第 7 節 |
 | `tenantVars` | string[] | 管理員可按租戶設定的插件設定名稱，見 5.8 |
 | `nav` | object[] | 後台導覽，見 5.4 |
@@ -364,14 +381,15 @@
 
 `spi` 是在版本 1 首次發表之後加入的。不認識某個類別的主機**必須**拒絕該 manifest，因此插件**應**在其主機支援之後才使用 `spi`，在此之前使用 `phi`。
 
-只有在插件有回應時才能取得 manifest，而插件可隨時更改它。兩種情況都不可令資料外洩，因此主機**必須**為每個自有類型保存自己的一份 `publishLect` 及 `sensitiveFields` 副本：
+主機**必須**按租戶及自有類型保存最近接納的 `publishLect` 和 `sensitiveFields`，與主機規則分開儲存。插件停用、無法連接或不再宣告該類型時，仍使用此副本。如無法確定適用政策，拒絕發佈及複寫，並隱藏受影響的值。缺少副本不等於空白宣告。
 
-- 當插件無法連接或已停用，或不再宣告該類型時，主機**必須**採用該副本。
-- 如主機沒有某個插件可寫入類型的副本，亦無法判斷該插件是否擁有它，則**必須**拒絕發佈該類型的頁面。
-- 新增或收緊的標示即時生效。
-- 移除或放寬的標示，在管理員批准之前**不得**生效（6.3）。放寬是指按 `pii`、`spi`、`phi` 的次序，由較後的類別改為較前的類別，或由 `strip` 改為 `ciphertext`。
+**合併規則。** 主機**必須**同時執行主機強制政策、已接納的插件規則及主機管理員的限制。管理員**可**隨時增加受保護路徑或收緊規則。更新 manifest **不得**覆蓋主機限制。對每個欄位（包括可重複路徑）：
 
-`publishLect` 的變更毋須批准即可生效。
+- 保護任何來源涵蓋的所有路徑。各來源容許的搜尋模式及發佈欄位分別取交集。同一規則中兩份清單並存時，`keep` 優先，但 `keep` 不能恢復另一規則排除的欄位。發佈模式不同時以 `strip` 為準。
+- 按 `pii`、`spi`、`phi` 的次序判斷是否降低保護級別。切勿以此順序授權披露。類別有衝突時，執行所有適用限制，並要求具備第 8.8 節所有相應授權。如無法安全執行或表達合併政策，隱藏該值。變更類別令更多人可讀取資料時，亦須取得降級批准。
+- 新增及收緊的限制立即生效，包括同時有放寬及收緊的變更中較嚴格的部分。移除標示、降低類別、新增可用搜尋模式或從 `strip` 改為 `ciphertext`，在按 6.3 批准前均維持原有保護。任何擴大發佈範圍的變更，另按[發佈協定第 4.1 節](cms-publish-protocol.md#41-縮減-lect)審批。
+
+例如，插件把 `guest.email` 標示為可作完全相符搜尋的個人資料，主機仍可停用搜尋。資料仍在時，解除這項主機限制須經審批，亦不能移除插件的標示。
 
 ### 5.8 租戶變數
 
@@ -387,13 +405,13 @@
 
 ### 5.10 驗證
 
-身分欄位、協定版本、信任級別、blueprint 鍵、敏感欄位、租戶變數或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
+身分欄位、協定版本、`requiresSecurity` 陣列、`replication` 旗標、信任級別、blueprint 鍵、敏感欄位、租戶變數或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
 
 ## 6. 註冊、身分與批准
 
 ### 6.1 註冊
 
-管理員以基本網址註冊插件。主機取得 manifest，向管理員顯示它所請求的內容，建立配對密鑰，並儲存該註冊。新註冊**應**以停用狀態開始。
+管理員以基本網址註冊插件。主機取得 manifest，向管理員顯示它所請求的內容，建立配對密鑰，並儲存該註冊。新註冊**必須**以停用狀態開始。啟用前及每次更新 manifest 時，**必須**按[安全協定第 2 節](cms-security-protocol.md#2-安全要求)檢查 `requiresSecurity`。未知要求會阻止啟用。設定、探索及經驗證的清理仍可進行。
 
 ### 6.2 身分
 
@@ -415,18 +433,26 @@ Manifest 的 `id` 只是提供該網址的一方的聲稱。主機**必須**：
 | `assets` 條目 | 向瀏覽器提供完全相同的該等位元組 |
 | `filePrefixes` 條目 | 獨家使用該前綴及其下的一切 |
 | `capabilities` 條目 | 該項能力 |
+| `autoPublishTypes` 條目 | 按發佈協定第 5 節自動重新發佈此自有類型 |
+| 服務授權 | 僅限安全協定第 5 節批准的操作、記錄及有效期 |
+| CMS 對等配對 | 將經核實的 CMS 綁定至其專用註冊（10.8）。配對本身不授予資料存取權 |
+| `replicate:<type>` | 保留此類型獲批記錄的私有複本。須已配對並有讀取權 |
+| 每個披露類別及類型 | 僅限 8.8 指明的類別。複寫不會自動授權披露 |
 | `publishTarget`，就一個或所有頁面類型 | 接收該類型的已發佈頁面，見 12.1 |
 | `publishTarget`，就聯絡資料 | 接收未遮蔽的電郵地址及電話號碼，見 12.1 |
 | `trusted-ui` | 在後台介面之內顯示 |
-| 放寬或缺少的 `sensitiveFields` 標示，就一個類型 | 減少對該等欄位的保護，見 5.7 |
+| 放寬某類型的欄位保護 | 僅限按 5.7 及安全協定 6.1 審批的政策變更 |
+| 擴大某類型的發佈範圍 | 僅限按發佈協定 4.1 審批的欄位及目的地 |
 
 - 有效的寫入範圍，是已批准的自有類型加上已批准的 `writeTypes`。有效的讀取範圍再加上已批准的 `readTypes`。
 - 批准或宣告任何一項被移除時，存取**必須**停止。
 - 插件**不得**重新定義屬於主機或另一插件的類型。
 - 兩個插件**不得**持有相同或互相包含的檔案前綴。
-- 取消註冊插件時，**必須**移除其批准及已儲存的狀態。這包括按 5.7 保存的規則，因此主機不再限制其頁面類型發佈的內容。其提交內容類型（5.7）則屬例外，會維持不變。
-- 對放寬標示的批准，**必須**只涵蓋管理員所看到的宣告。如 manifest 其後有所改變，主機**必須**拒絕該批准。
-- 插件**不得**能夠自行提交決定。它的頁面與主機共用 origin，因此其 HTML 中的表單會帶著管理員的工作階段到達，並通過同源檢查。主機**必須**要求證明請求來自它自己的批准頁面，例如與工作階段綁定的 token，並且**不得**把該 token 放在任何顯示插件 HTML 的頁面上。這適用於所有註冊、批准或設定插件的路由。
+- 取消註冊插件時，**必須**撤銷其存取權及批准，移除憑證及插件擁有的狀態。主機繼續管理按 5.7 生效的規則，保留提交內容類型、決定歷史及待處理的清理工作。如無法核實政策，暫停相關複寫。
+- 預設保留記錄及規則。取消註冊後，管理員**可**保留資料，並按[安全協定第 6.1 節](cms-security-protocol.md#61-管理私隱規則)修改或清除留下的插件規則。清除規則**不得**移除強制或獨立設定的主機規則、變更提交狀態、刪除資料或授權擴大發佈範圍。停用插件或與其失去聯絡不適用此程序。
+- 管理員**可**另按一般的刪除、保留及撤回規則要求刪除資料。須取得相應權限及確認。維持保護，直至核實清理完成後才可使用空白類型程序。單憑取消註冊並不授權任何一項操作。
+- 重新安裝或轉移類型時，**必須**重新核實擁有者並取得新批准。id 或類型名稱相符並不授予存取權。啟用存取前，須核對 manifest、保留的規則及主機規則。任何放寬均適用安全協定第 6.1 節。manifest 已變更時拒絕批准。
+- 插件**不得**能夠自行提交決定。它的頁面與主機共用 origin，因此其 HTML 中的表單會帶著管理員的工作階段到達，並通過同源檢查。主機**必須**要求證明請求來自它自己的批准頁面，例如與工作階段綁定的 token，並且**不得**把該 token 放在任何顯示插件 HTML 的頁面上。這適用於所有註冊、批准或設定插件的路由。按[安全協定第 6 節](cms-security-protocol.md#6-後台操作)執行確認要求。
 
 超出已批准範圍的請求**必須**回應 `403`：
 
@@ -557,7 +583,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 ### 8.5 已遮蔽的值
 
-主機**可**在 API 回應中遮蔽個人資料。預設的遮蔽是 `***`，沒有插件會誤以為它是值。管理員可讓插件看到某頁面類型的真實值，見 8.8。頁面被遮蔽時，`name` 及 `slug` 亦可能被遮蔽。
+主機**必須**預設在 API 回應中遮蔽個人資料。預設遮罩為 `***`。只可按 8.8 披露真實值。檢查範圍包括 `name` 及 `slug` 中的個人資料。公開快照另按第 12 節處理。
 
 向人顯示記錄的插件，可傳送 `x-mask-style: partial` 以便分辨各記錄。不支援部分遮蔽的主機會忽略該標頭，並傳送 `***`。支援的主機**必須**使用以下格式：
 
@@ -589,7 +615,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 搜尋回傳哪些頁面，會透露這些頁面的某些資料。如插件可以搜尋一個顯示為 `***` 的值，便可逐個字元推算出該值。因此對已遮蔽的值作篩選或搜尋，本身就是一種披露。
 
-「已標示欄位」是指在 `sensitiveFields`（5.7）中，由擁有該類型的插件或由主機自己的設定，為該頁面類型宣告的欄位。以標示為準，而非欄位的名稱：名為 `email` 但沒有標示的欄位不受涵蓋，名為 `badge` 而有標示的則受涵蓋。`GET /content-meta` 以 `sensitive_fields` 列出每個類型的已標示欄位。
+「已標示欄位」指該頁面類型按 `sensitiveFields`（5.7）生效的欄位，包括主機設定及保留的規則。標示可涵蓋名為 `badge` 的欄位。沒有標示的 `email` 仍受遮蔽及搜尋規則保護。`GET /content-meta` 以 `sensitive_fields` 列出每個類型的已標示欄位。
 
 支援 `sensitiveFields` 的主機**必須**採用以下規則：
 
@@ -600,13 +626,15 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | 自由文字，或已標示欄位的上層路徑 | 容許，但除非有獲准使用者，否則會略去已標示欄位 |
 | 對已標示欄位使用 `sort` | 忽略，與未知的值一樣 |
 
-「獲准使用者」是指主機已從 `x-acting-user-token` 確認、其工作階段仍然有效，而且本身角色容許看到個人資料的使用者。主機**不得**以 `x-acting-user-id`、插件的陳述或背景工作的 token 代替。擁有該頁面類型亦非例外。
+「獲准使用者」是指主機已從 `x-acting-user-token` 確認、其工作階段仍然有效，而且本身角色及插件授權均容許按 8.8 讀取相應類別及頁面的使用者。主機**不得**以 `x-acting-user-id`、插件的陳述或背景工作的 token 代替。擁有該頁面類型亦非例外。
 
-- 被拒絕的請求回應 `403 { "error": "masked_field", "field": "email" }`。跨越多個類型的搜尋，只要其中任何一個類型標示了該欄位，便會被拒絕。
+- 拒絕直接篩選或搜尋時回應 `403 { "error": "masked_field", "field": "email" }`。跨越多個類型的搜尋，只要其中任何一個類型不容許，便會被拒絕。
 - 結果的遮蔽方式與任何其他讀取相同（8.5, 8.8）。
 - 主機**應**限制一個使用者可經一個插件進行多少次這類搜尋，超出時回應 `429 sensitive_search_limited`。它**應**記錄每次搜尋，但不記錄搜尋文字。
 
-主機**可**遮蔽已標示欄位以外的內容（8.5）。這些其他值仍可搜尋，因此對該類型有讀取權的插件**可以推算出**它們。擁有頁面類型的插件**應**標示其中每個個人資料欄位。
+即使沒有標示，已遮蔽的欄位仍適用以上規則。直接篩選或搜尋被遮蔽的電郵地址**必須**回應 `403 masked_field`。自由文字搜尋、上層路徑、排序及總數均須排除被遮蔽的值。批次請求亦須作相同檢查。知道某地址（包括透過 `identity:email` 得知）並不授權配對。要配對呼叫方無權讀取的地址，唯一例外是按 8.7 另行批准的查找。
+
+已標示欄位亦須檢查有效的搜尋模式（5.7）。獲准使用者仍須有 `exact` 才可作完全相符配對，或有 `ngram` 才可作子字串配對。`exact+ngram` 兩者皆可。`none` 表示從一般搜尋排除該值，並拒絕直接篩選或搜尋。檢查所有適用類別。擁有者在啟用複寫前**必須**為個人資料欄位分類。政策不明時停用受影響的類型。
 
 ### 8.7 查找電郵地址
 
@@ -628,7 +656,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 - 已獲批准的插件，不論由誰使用都會得到回應：沒有使用者，或使用者不可看到該欄位，均是如此。這是刻意與第 8.6 節不同的。
 - 主機**必須**配對整個地址，不分大小寫。它**不得**接受地址的一部分、模式、範圍或多個值。
 - 主機亦**必須**配對在欄位標示之前已儲存的地址，否則在能夠做到之前須拒絕查找。
-- `fields` 列出 1 至 8 個已標示欄位，類別為 `pii`、種類為 `email`，並容許完全相符的搜尋。主機**必須**拒絕任何其他欄位。電話號碼及身分證明號碼很短，足以逐一嘗試。
+- `fields` 列出 1 至 8 個種類為 `email` 的已標示欄位，唯一有效類別須為 `pii`，有效搜尋模式須容許完全相符配對。任何路徑不合資格，包括未標示的電郵地址或同時受 `spi` 或 `phi` 保護的路徑，均以 `400 invalid_fields` 拒絕整個請求。
 - 主機**必須**只回傳 id（由小至大排列）及其 uuid（9.12），而不說明哪個欄位相符。以 id 讀取的頁面仍然遮蔽。多個頁面可能載有同一地址，而最小的 id 不一定是最舊的頁面。使用哪個頁面由插件選擇。
 - 主機**必須**限制一個插件可進行多少次查找。它**應**給予每個經 `x-acting-user-token` 確認的使用者獨立的額度，使公開頁面的流量不會用盡他們的額度。它**必須**記錄每次查找，但不記錄地址。
 
@@ -640,20 +668,20 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 ### 8.8 看到真實的聯絡資料
 
-有些插件無法以已遮蔽的值運作。向賓客發送電郵的插件需要他們的地址。這類插件在 `capabilities` 中請求 `reveal:` 並後接頁面類型，例如 `reveal:guest`。
+主機**必須**按頁面類型及類別分別決定是否披露。須具備讀取範圍、當前頁面存取權、管理員明確批准的相應能力及操作者的相應權限。以 `guest` 為例：
 
-- 插件需要該類型的讀取範圍，**以及**已批准的能力。主機**不得**由讀取或寫入權，或由擁有該類型，推斷出這項能力。
-- 適用於任何頁面類型的插件，例如匯出工具，**可**請求 `reveal:*`。主機隨後提供每個頁面類型以供批准。它**不得**提供或接受對 `reveal:*` 本身的批准，因此每個類型仍是獨立的決定。
-- `reveal:*` 是在版本 1 首次發表之後加入的。不認識它的主機不會提供任何選項，而有關值會保持遮蔽。
-- 對已批准的類型，主機在每個頁面回應中，按儲存的原樣傳送姓名、電郵地址、電話號碼及類別為 `pii` 的已標示欄位。類別為 `phi` 的欄位**必須**保持遮蔽。
-- 類別為 `spi` 的欄位，單有批准並不足夠。只有在 `x-acting-user-token` 證明了一位擁有 `pii:reveal` 的使用者，**並且**指明其工作階段時，主機才傳送它們。對於背景工作，它們**必須**保持遮蔽，即使該工作指明了使用者。
-- 如請求指明行事使用者，主機亦**必須**檢查該使用者。只有在 `x-acting-user-token` 證明了該使用者，而該使用者擁有 `pii:reveal` 時，才傳送真實值。單獨的 `x-acting-user-id` 不是證明，因此有關值保持遮蔽。
-- 沒有指明使用者的請求，是背景工作或公開頁面。這時只由批准決定。
-- 在沒有使用者的情況下傳送真實值的插件，例如按排程傳送，**必須**確保傳送甚麼及送往何處是由擁有 `pii:reveal` 的人選定。否則不可看到該等值的使用者便可令它們送到自己手上。
-- 插件為已登入使用者作出的每次呼叫，都**必須**傳送行事使用者的 token。主機無法察覺插件略去了它，因此批准即是決定把資料託付給該插件。主機**應**在管理員批准之處說明這一點。
-- 插件隨時可能被拒絕：批准可以撤銷，而另一位使用者可能沒有該權限。它仍**必須**按 8.5 所述處理已遮蔽的值，並且**不得**把兩個已遮蔽的記錄當作同一人。
-- `x-mask-style: partial` 仍會遮蔽有關值。插件可在不需要真實值之處使用它。
-- 主機**必須**記錄每次披露，載明插件、使用者（如有）及頁面，但不記錄有關值。
+| 欄位 | 插件能力 | 工作階段有效的使用者權限 |
+| --- | --- | --- |
+| 一般個人資料，包括姓名、電郵地址及電話號碼 | `reveal:guest` | `pii:reveal` |
+| 敏感個人資料 | `reveal-spi:guest` | `spi:reveal` |
+| 受保護的健康資料 | `reveal-phi:guest` | `phi:reveal` |
+
+- 以確切頁面類型代替 `guest`。`reveal:*` 請求逐項審批一般 PII，切勿批出萬用字元授權。即使插件擁有該類型，批准一個類別也不會涵蓋其他類別。明確的 SPI 或 PHI 標示優先於一般聯絡資料的處理方式。
+- 按 4.6 核實互動使用者的工作階段仍然有效。公開請求、聲稱的使用者 id、缺少證明或主機重播均不得披露受保護值。按 8.5 遮蔽每個未獲授權的值。部分遮蔽不代表獲授權。已登入使用者本人的地址按 8.9 處理。
+- 無人值守的工作須按[安全協定第 5 節](cms-security-protocol.md#5-服務操作)使用獨立且設有期限的服務身分。本模組在操作清單加入 `page-read`，用於定時讀取頁面。須有該路由的操作權、管理員就該工作、目的地、類型及每個類別另行批准的披露決定，以及相應的插件授權。服務 token 本身不授權披露。無人值守的 SPI 及 PHI 存取只限 10.8 的配對複寫。切勿把被拒絕的使用者請求改為定時工作。
+- 主機如無法保護所請求的類型或為其分類，**必須**隱藏受保護值並拒絕複寫該類型。巢狀物件、清單結果、hook 內容及變更回應均須通過相同檢查才可傳回受保護原值。遵守個別路由較嚴格的規則。
+- 記錄授權、拒絕及每次披露，包括租戶、註冊、操作者或工作、類型、類別、頁面 UUID 及結果。排除欄位值及密鑰。執行時再次檢查當前授權。插件**必須**能處理撤銷，並**不得**以配對遮蔽值識別個人。
+- 獲准為指定工作處理資料不代表可保留同步的 CMS 複本。後者須符合 10.8。
 
 ### 8.9 得知誰已登入
 
@@ -664,7 +692,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 - 該批准只涵蓋已登入的使用者。它不給予對其他使用者地址或頁面內地址的存取權。
 - 插件**必須**把已遮蔽的電郵地址或姓名當作不屬於任何人。它**不得**把 `***` 與 `***` 比較，亦**不得**把它儲存為擁有人、批准人或收件人。
 - 如某規則取決於某人是誰，而任何一方已被遮蔽，插件**必須**拒絕該動作。例如「任何人不可批准自己的申請」這條規則。
-- 沒有 `pii:reveal` 的已登入使用者，在頁面中讀取自己的地址時會得到 `***`。知道該地址的插件，如該欄位沒有標示（5.7），可以在 `GET /pages` 使用 `field_key` 及 `field_values`，查詢哪些頁面載有它。
+- 已登入使用者本人的電郵地址在頁面中仍可能被遮蔽。插件要按該地址尋找頁面，**必須**使用[第 8.7 節](#87-查找電郵地址)的查找功能，具有讀取權及另行批准的 `lookup:<type>`。如不支援查找、請求被拒絕或操作失敗，結果為未知。插件**不得**改用清單篩選、搜尋或其他欄位。
 
 ## 9. 主機 API：核心
 
@@ -689,6 +717,8 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | `GET /content-meta` | 類型、語言、分類、路徑 |
 | `POST /tags/ensure` | 尋找或建立標籤 |
 | `POST /taxonomies/ensure` | 尋找或建立分類 |
+
+對等註冊的整個請求，包括選取範圍及回應，均適用[第 10.8 節](#108-cms-對等複寫)。該節收窄以下路由及寫入範圍。省略請求標頭不能繞過這些限制。
 
 ### 9.1 `GET /pages`
 
@@ -788,6 +818,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 ### 9.4 `GET /pages/:id`
 
 回應 `{ "page": Page }`。此處的 `tags` 是標籤 **id** 的清單。接受 `include_live_status=1`。錯誤：400 `invalid_id`、404 `not_found`。
+對等端 GET 額外傳回 `replica` 成員及驗證器，見 10.8。
 
 ### 9.5 `POST /pages`
 
@@ -796,7 +827,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
   page_type: string,
   uuid?: string, id?: number, name?: string, slug?: string, lect?: object,
   weight?: number, start?: string, end?: string, timezone?: string,
-  page_id?: string | number, tags?: (string | number)[]   // uuid 或 id，見 9.12
+  page_id?: string | number, tags?: (string | number)[]   // uuids or ids, see 9.12
 }
 ```
 
@@ -804,7 +835,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 | 狀態碼 | `error` |
 | --- | --- |
-| 400 | `invalid_body`、`page_type_required`、`invalid_id`、`invalid_tags`、`invalid_page_id`、`parent_not_found`、`unknown_acting_user`、`invalid_uuid` |
+| 400 | `invalid_body`、`page_type_required`、`invalid_id`、`invalid_tags`、`invalid_page_id`、`parent_not_found`、`unknown_acting_user`、`invalid_uuid`、`invalid_publication_window` |
 | 401 | `acting_token_required`（該頁面須付費，見 10.6） |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
@@ -839,6 +870,8 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 `PATCH /pages/batch` 接收 `{ "pages": [{ id, lect, version_action? }] }`，最多 100 個條目，並回應 `{ updated, errors, count }`。項目錯誤：`invalid_item`、`invalid_id`、`duplicate_id`、`invalid_lect`、`not_found`、`forbidden_page_type`。
 
+對等端更新**必須**按 10.8 使用附有 `If-Match` 的單頁 PATCH。一般插件仍可使用 `if_lect` 比較及 `409 version_conflict`。對等端**不得**改用無條件更新。
+
 ### 9.8 `POST /pages/duplicate`
 
 複製某一類型中具有相同上層頁面或相同指標的所有頁面。
@@ -846,11 +879,11 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 ```ts
 {
   source_page_type: string,
-  source_page_id?: number,            // 只可使用一種選擇條件
+  source_page_id?: number,            // exactly one selector
   source_pointer_key?: string, source_pointer_value?: string,
   target_page_id?: number,
-  lect?: object,                      // 合併到每個副本
-  drop_lect?: string[],               // 先移除的頂層鍵
+  lect?: object,                      // merged into every copy
+  drop_lect?: string[],               // top-level keys to remove first
   cursor?: number
 }
 ```
@@ -865,9 +898,11 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 刪除會把頁面移到回收筒，管理員可從那裏還原。
 
-- `DELETE /pages/:id` 回應 `{ "ok": true, "id": 1201 }`。它亦會撤回已發佈副本。
-- `DELETE /pages/batch` 接收 `{ "ids": [...] }`，最多 100 個，並回應 `{ "ok": true, "trashed": 2 }`。
-- `DELETE /pages/children` 接收 `page_type`，連同 `parent_page_id`，或連同 `pointer_key` 及 `pointer_value`（兩者均為文字）。它回應 `{ "trashed": 1000, "done": false }`，每次呼叫最多處理 1000 個頁面。重複相同的請求，直至 `done`。它不會撤回已發佈副本。選擇條件的錯誤與 9.8 相同。
+- `DELETE /pages/:id` 回應 `{ "ok": true, "id": 1201, "withdrawal": "complete" }`。此例已確認撤回已發佈副本。
+- `DELETE /pages/batch` 接收 `{ "ids": [...] }`，最多 100 個，並回應 `{ "ok": true, "trashed": 2, "withdrawal": "complete" }`。
+- `DELETE /pages/children` 接收 `page_type`，連同 `parent_page_id`，或連同 `pointer_key` 及 `pointer_value`（兩者均為文字）。它回應 `{ "trashed": 1000, "done": false, "withdrawal": "pending" }`，每次呼叫最多處理 1000 個頁面。重複相同的請求，直至 `done`。每頁亦會撤回已發佈副本。選擇條件的錯誤與 9.8 相同。
+
+三條路由在移入回收筒時均**必須**一併記錄尚未完成的撤回（發佈協定第 6 節）。操作成功但本次仍有任何必要的移除尚未確認時，傳回 `"withdrawal": "pending"`，否則傳回 `"withdrawal": "complete"`。`done` 只表示選取進度。切勿以重複刪除來重試撤回。
 
 ### 9.10 `GET /content-meta`
 
@@ -902,9 +937,9 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 ### 9.12 Id 與 uuid
 
-頁面或標籤的 `id` 只屬於主機的資料庫內部，見核心協定[第 4.4 節](cms-core-protocol.md#44-id-與-uuid)。插件以 `uuid` 識別頁面及標籤。由於先有 id，版本 1 兩者都支援，而本文件的例子仍顯示 id。
+頁面或標籤的 `id` 只屬於主機的資料庫內部，見核心協定[第 4.4 節](cms-core-protocol.md#44-id-與-uuid)。插件以 `uuid` 識別頁面及標籤。由於先有 id，一般註冊兩者都支援，而本文件的例子仍顯示 id。
 
-在版本 1，本節對主機屬**選用**，並**建議**遵從。遵從本節的主機在 `/protocol`（16.2）列出 `uuids`。在其他主機上，只有 id 有效。
+複寫**必需**支援 UUID，其他情況亦**建議**支援。遵從本節的主機在 `/protocol`（16.2）列出 `uuids`。在其他主機上，只有 id 有效。
 
 **請求。** 凡路徑、查詢、標頭或主體中需要頁面或標籤的 id，主機**必須**同樣接受其 `uuid`。在 JSON 中，uuid 是文字，id 是數字。同一清單**可**兩者兼有。這涵蓋 `:id`、`ids`、`page_id`、`parent_page_id`、`source_page_id`、`target_page_id`、`tags` 及 `tag_ids`，以及 13.7 及 13.9 的主機路徑。錯誤維持不變，例如 `invalid_id`。
 
@@ -949,7 +984,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 }
 ```
 
-項目錯誤：`invalid_id`、`duplicate_id`、`not_found`、`forbidden_page_type`、`no_publish_targets`、`publish_failed`、`submission_publish_refused`、`regulated_publish_refused`、`publish_rules_unavailable`。最後一項表示擁有該類型的插件不在線，而其規則不明（5.7），因此稍後可能成功。`failed_targets` 列出沒有確認的目的地。其他目的地可能已成功。
+項目錯誤：`invalid_id`、`duplicate_id`、`not_found`、`forbidden_page_type`、`no_publish_targets`、`publish_failed`、`submission_publish_refused`、`regulated_publish_refused`、`invalid_publication_window`、`publish_rules_unavailable`。最後一項表示擁有該類型的插件不在線，而其規則不明（5.7），因此稍後可能成功。`failed_targets` 列出沒有確認的目的地。其他目的地可能已成功。
 
 `POST /ingest/submissions` 要求主機匯入公開網站直接寫入發佈庫、屬於提交內容類型（5.7）的記錄。它需要 `submission` hook，否則主機回應 `403 submission_hook_required`。它回應 `{ "ok": true, "scanned": 40, "created": 8, "more": true }`。每次呼叫只做有限的工作。當 `more` 為 true 時請重複呼叫。
 
@@ -1023,9 +1058,9 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 {
   key: string,                 // ^[a-z0-9_]{1,64}$
   label?: string, description?: string,
-  page_type?: string,          // 除 per_second 外均為必需
+  page_type?: string,          // required except for per_second
   scope: "total" | "per_parent" | "per_pointer" | "per_second",
-  pointer_key?: string,        // per_pointer 必需
+  pointer_key?: string,        // required for per_pointer
   default?: number
 }
 ```
@@ -1055,11 +1090,11 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
   key: string,                 // ^[a-z0-9_]{1,64}$
   label?: string, description?: string, unit?: string,
   charge: "page_create" | "metered" | "recurring",
-  currency?: string,           // 預設為 "credit"
-  page_type?: string,          // page_create 必需
+  currency?: string,           // default "credit"
+  page_type?: string,          // required for page_create
   default?: number,
-  per?: number, period?: "month", billing?: "advance" | "arrears",   // 經常性費用
-  plugin_only?: boolean        // 只由插件自己的錢包支付
+  per?: number, period?: "month", billing?: "advance" | "arrears",   // recurring
+  plugin_only?: boolean        // pay only from the plugin's own wallet
 }
 ```
 
@@ -1122,15 +1157,120 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 
 回應為 `{ recorded, errors }`。項目錯誤包括 `not_found` 及 `forbidden_page_type`。
 
-**`GET /audit/events?page_id=&limit=&before=`** 回應 `{ events: [...], next }`，由新至舊排列，每次最多 200 個。每個事件有 `seq`、`event_id`、`occurred_at`、`action`、`event_class`、`outcome`、`actor_user_id`、`actor_name`、`actor_email` 及 `detail`。兩個用於顯示使用者的欄位**可**一直為 null。
+**`GET /audit/events?page_id=&limit=&before=`** 須有插件獲批的 `audit:read` 能力及頁面讀取權，並須有已核實、具 `audit:read` 及頁面存取權的使用者。主機**必須**記錄此次讀取（功能協定第 10 節）。回應 `{ events: [...], next }`，由新至舊排列，每次最多 200 個。每個事件有 `seq`、`event_id`、`occurred_at`、`action`、`event_class`、`outcome`、`actor_user_id`、`actor_name`、`actor_email` 及 `detail`。兩個用於顯示使用者的欄位**可**一直為 null。
 
-**`POST /holds`** 令頁面在某日期之前不會被永久刪除。
+**`POST /holds`** 令頁面在某日期之前不會被永久刪除。須另行批准 `holds:place`，並對每頁有寫入權。須由已核實且具主機保留管理權限的使用者（未定義時只限管理員）或獲授權的 `place-hold` 服務執行。兩條路由在缺少插件批准時均回應 `403 forbidden_capability`。
 
 ```json
 { "holds": [{ "page_id": 1201, "keep_until": "2033-12-31", "reason": "Tax record" }] }
 ```
 
 最多 100 個不同的頁面，`reason` 為 1 至 500 個字元。回應為 `{ holds: [{ page_id, status, keep_until? }] }`，其中 `status` 為 `placed`、`extended`、`unchanged`、`held_by_other`、`not_found` 或 `forbidden_page_type`。插件可以延長保留，但**不得**能夠縮短保留。
+
+### 10.8 CMS 對等複寫
+
+*選用模組：`replication`，插件協定第 1 版。* CMS A 提供主機 API，擁有原始記錄。CMS B 經插件介面註冊為對等端。A 發出通知，B 讀取獲授權的草稿、儲存私有複本，並將本機修改推送至 A。A 不會輪詢 B。毋須反向註冊、直接存取資料庫或增設 HTTP 路由。
+
+#### 配對與探索
+
+**對等 CMS** 是雙方營運者均已明確配對的註冊。一般插件不能透過更改 manifest、`trusted-ui`、登記或成功呼叫探索端點取得這個身分。
+
+1. 管理員經獨立可信的渠道核實對方營運者、正規 HTTPS origin、租戶、註冊 id、記錄選取範圍、用途及保留條款。雙方均**必須**記錄批准。按第 4 節設定專用配對密鑰，與其他註冊分開。可使用現有登記機制，或由營運者安全配置。啟用內容交換前，B **必須**核實指定主機，A **必須**核實指定接收方。
+2. A 在本機記錄對等身分。須明列類型，每個類型均須有讀取權及 `replicate:<type>`。`contentTypes.writeTypes` 包含讀取權，只容許回寫已批准的選取範圍。複寫不得使用萬用字元授權。須有 `replication: true`、`uuids: true`、`trustLevel: "server-only"`，並訂閱第 11 節全部六種 hook。拒絕向一般插件授權。任何先決條件不再成立時暫停同步。身分、origin 或管理營運者變更時，暫停配對關係，直至雙方重新核實。
+3. 雙方**必須**支援第 1 版、`uuids`、`hooks` 及 `replication`。B **必須**從 A 經驗證的 `GET /__cms/protocol`（16.2）核實以下六項控制。A **必須**核實 B 在 `requiresSecurity` 中明確要求 `replica-class-sets`，即使 B 漏列其他要求，A 仍**必須**執行全部六項控制。更新時重新檢查。任何一方不支援時，在交換資料前暫停複寫。切勿退回單一類別、公開快照或共用儲存方式。
+
+B 的 manifest 例子。此例請求可編輯且含一般 PII 的賓客複本，並未授予 SPI 或 PHI 存取權。
+
+```json
+{
+  "id": "cms-b",
+  "name": "Event operations",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "trustLevel": "server-only",
+  "replication": true,
+  "uuids": true,
+  "requiresSecurity": [
+    "tenant-isolation", "acting-user-required", "scoped-service-identity",
+    "field-level-protection", "audit-log", "replica-class-sets"
+  ],
+  "hooks": ["create", "submission", "update", "publish", "unpublish", "delete"],
+  "contentTypes": { "writeTypes": ["guest"] },
+  "capabilities": ["replicate:guest", "reveal:guest"]
+}
+```
+
+#### 範圍與授權
+
+每次呼叫均適用 4.5。對等憑證只容許探索、`GET /__cms/content-meta`、`GET /__cms/pages`、`GET /__cms/pages/:uuid` 及 `PATCH /__cms/pages/:uuid`。清單、計數、元資料、通知、讀取及寫入均限於獲批租戶、類型、頁面存取權及選取範圍。對等授權不包括建立、刪除、批次變更、發佈或轉交其他系統複寫。其他角色須另行註冊。
+
+互動操作如代表 A 的使用者，須按 4.6 取得 A 有效的工作階段證明及權限。B 的使用者 token 不能代替 A 的 token。獨立獲授權的同步工作須按[安全協定第 5 節](cms-security-protocol.md#5-服務操作)提供有效的 `x-cms-service-token`。讀取資料須有 `page-read`（8.8），PATCH 須有 `page-update`。寫入後傳回同步複本時兩者均須具備。B **必須**在接納修改及推送前檢查本機編輯者的權限。B 記錄本機操作者，A 記錄經驗證的工作。切勿將 token 放進佇列，或以工作重試被拒絕的互動操作。
+
+傳回資料或提交修改前，A **必須**檢查當前配對、複寫批准、記錄存取權、類型範圍、類別批准及操作者權限。B **必須**為複本提供同等保護。雙方授權取交集，保留來源分類。路徑涵蓋多個類別時，下表所有適用條件均**必須**通過。如缺少任何必要授權，讀取時遮蔽該值，並拒絕修改。B **必須**合併來源與本機限制，保留雙方的所有限制。管理員毋須維護可編輯欄位清單。
+
+| 複寫 lect 的變更 | 除有效複寫及操作者授權範圍外的要求 |
+| --- | --- |
+| 一般可編輯值 | 已批准此類型的 `writeTypes` |
+| 個人資料 | 寫入權、`reveal:<type>` 及 8.8 的 PII 權限 |
+| 敏感個人資料 | 寫入權、`reveal-spi:<type>` 及 8.8 的 SPI 權限 |
+| 健康資料 | 寫入權、`reveal-phi:<type>` 及 8.8 的 PHI 權限 |
+| 身分、政策、系統元資料或發佈狀態 | 一律不可透過複寫寫入 |
+
+本模組首版只支援局部修改 `lect`。除 `version_action` 外，拒絕請求主體中的其他鍵。按 8.4 合併後驗證實際變更，包括刪除、null、陣列、各語言的值及取代上層物件。如未經授權變更受保護路徑、變更系統欄位或包含約定結構以外的未知欄位，以 `403 forbidden_field` 拒絕整項修改。未改動的遮罩會保留原值（8.5）。切勿以遮罩取代原值。B 如無法安全合併只顯示部分內容的集合，**必須**保持原狀。任何操作如可能因重編部分可見陣列的索引而將受保護值移至另一項目，A **必須**拒絕。即使同一索引的值維持不變，亦須檢查每條受影響路徑。
+
+#### 首次複製與其後讀取
+
+1. B 以 `GET /__cms/pages?page_type=guest&fields=uuid` 列出獲批的 UUID，按 9.1 分頁。對等清單只容許 `page_type`、`fields=uuid`、`limit` 及 `offset`，只傳回 UUID 及分頁資料。跨系統一律使用 UUID，切勿使用本機 id。A **必須**在計數或分頁前套用選取條件。
+2. B 以 `GET /__cms/pages/:uuid` 逐一取得來源。A 傳回獲授權的 `page` 及其[草稿修訂號](cms-core-protocol.md#45-可編輯的複本)、強 `ETag` 標頭及與 `page` 同層的 `replica` 物件。對等端單頁 GET 及 PATCH 的成功回應均**必需**包含以下兩個成員。
+
+   - `classes` 將每條受保護的 lect 路徑（5.7 語法）對應至非空且類別名稱不重複的陣列，亦包括隱藏的路徑。取所有適用來源類別的聯集，按 `pii`、`spi`、`phi` 排列。單一類別仍使用陣列。沒有受保護路徑時使用 `{}`。此格式只適用於複本的有效政策。5.7 中單項 manifest 宣告的 `class` 仍用純量。
+   - `masked` 列出隱藏的 lect 路徑，每條均須存在於 `classes`。沒有隱藏值時使用 `[]`。遮蔽可重複路徑時，涵蓋每個相符項目。只可使用完整遮罩。B **必須**維持隱藏值不可用，包括按 8.8 遮蔽的頂層聯絡資料。隱藏值不能成為可編輯的預設值。
+
+   A 如無法提供完整政策，**必須**拒絕相關傳送。B **必須**拒絕缺少或格式錯誤的對應表、未知類別、已發現的遺漏或無法執行的政策。暫停使用及回寫該記錄，直至重新讀取有效資料。切勿以被拒絕的回應取代有效基準。A 在兩條路由均**必須**傳回 `Cache-Control: private, no-store`。B 按約定保留政策保存獲授權的應用程式複本。
+3. 來源修訂號、傳回的表示形式、適用政策或遮蔽集合有變時，驗證器**必須**隨之變更。B **必須**原樣儲存驗證器及獲授權的基準。B **不得**從欄位名稱推斷分類、將政策不明的資料當作公開資料複製，或使用發佈標頭 `x-cms-page-revision`。政策無法確定時，停止相關同步並限制本機存取，直至問題解決。
+4. hook 的每個項目均適用第 11 節。A 只傳送獲批範圍內的識別碼，並向對等端傳送 `user: null` 以省略使用者詳情。每個 hook 只提示重新讀取當前狀態。儲存時可能只發送 `publish`。單純撤回不會刪除草稿。更新資料時切勿覆蓋待處理修改，亦不可因此產生新的外送修改。
+
+以下賓客回應中，B 可讀取電郵地址。身分證明號碼另須 SPI 批准，醫療備註則須同時取得 SPI 及 PHI 批准。
+
+```json
+{
+  "classes": {
+    "email": ["pii"],
+    "id_no": ["pii", "spi"],
+    "visits[*].note": ["spi", "phi"]
+  },
+  "masked": ["id_no", "visits[*].note"]
+}
+```
+
+#### 推送修改
+
+B **必須**先將待處理修改及其基準驗證器持久儲存，才可報告已加入佇列。按 8.4 只傳送已修改的值。以下請求例子省略驗證標頭：
+
+```http
+PATCH /__cms/pages/0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d HTTP/1.1
+Host: a.example.test
+Content-Type: application/json
+If-Match: "guest-15-v3"
+x-cms-operation-id: 4ba311cd-a391-4dbf-a5ed-8d2c438ce41f
+
+{"lect":{"attendance":true,"checkin_at":"2026-12-28T08:30:00Z"}}
+```
+
+- 每次邏輯修改使用新的 UUID。須提供一個強 [If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) 值。缺少前置條件時回應 `428 precondition_required`。以 `400 invalid_precondition` 拒絕弱驗證器、萬用字元、多個驗證器或格式錯誤的驗證器，操作 id 缺少或格式錯誤時回應 `400 invalid_operation`。
+- 查閱操作回執前先驗證身分並重新檢查當前範圍。將回執綁定至租戶、註冊及操作 id。安全記錄來源 UUID、操作者或工作、基準驗證器及可準確識別請求的資料。重用時有衝突則回應 `409 operation_conflict`。獲授權重試已提交且完全相同的修改時，略過變更，傳回當前獲授權的表示形式。切勿重播已儲存的敏感回應主體。
+- 新操作按核心協定 12.2 以原子方式比較及寫入。驗證器過時則回應 `412 precondition_failed`，不作變更。成功時一併提交草稿、修訂號、回執及審計事件。回應 `200`，使用與 GET 相同的獲授權結構及最新驗證器。驗證器須對應當前獲授權的 GET 表示形式。勿將回應放入共用快取。切勿自動重新發佈。B 更新基準，只確認本次修改，並保留其後待處理的修改。
+- 逾時或暫時失敗時按 15.3 採用有上限的退避重試。沿用同一 id、基準及請求主體。回執至少保留至約定重試期結束。其後須先讀取並核對，才可再次傳送。每筆來源記錄的寫入須依次執行。重複的 hook 或成功更新資料**不得**觸發另一次 PATCH。
+
+#### 衝突、核對與終止
+
+收到 `412` 時，取得當前獲授權的複本，與已儲存的基準及本機修改比較。保留本機未改動路徑的遠端變更。結果相同便毋須寫入。修改互不重疊時，只在相關路徑的基準完整且權限不變的情況下，才可用新驗證器及新操作 id 重試。重疊修改、項目沒有穩定識別碼的陣列、隱藏的相依關係及不相容的結構變更均視為須審查的衝突。切勿以系統時鐘決定取捨。
+
+定期核對整個獲授權範圍，亦須在重新啟動或斷線後核對。掃描結果不穩定時重掃，並逐一核實清單中缺少的 UUID。切勿因未收到 hook 或單頁清單未列出記錄便推斷已刪除。收到刪除提示時暫停寫入，直至核實。確認刪除、失去存取權或來源無法存取時，封鎖本機使用及外送寫入。切勿重建缺失的來源。區分暫時失敗與已核實的清除。
+
+授權撤銷後，A **必須**立即拒絕相關操作。B 收到通知或失去有效授權時，**必須**停止相關工作並隔離無權存取的資料。離線使用限於約定期限內。到期後須重新授權才可使用。按約定保留時間表移除未獲授權的複本、待處理值、歷史及衍生資料，另行隔離須依法或依令保留的資料。重新配對不會恢復舊佇列的寫入。撤回發佈另按發佈協定第 6 節處理。進一步分發須另獲來源及本機雙方批准。
+
+雙方**必須**審計配對、授權、存取、推送、衝突、重試、撤銷及處置，記錄租戶、註冊、適用時的 UUID、操作者或工作、適用時的操作 id 及結果。日誌不得包含欄位值、請求主體或憑證。A 可撤銷日後的存取權，但無法從遠端保證 B 已刪除收到的複本。
 
 ## 11. 生命週期 hook
 
@@ -1188,9 +1328,15 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 - `tags` 是頁面的「連結」。其 `uuid` 識別該連結，`tag_uuid` 則識別標籤。`tagCatalogue` 載有「標籤」本身。
 - 目標**必須**以 `uuid` 尋找及連結頁面與標籤。id 只供早於 9.12 的目標使用。
 - `page` **可**載有主機的其他欄，例如 `creator` 及 `editors`。插件**不得**重新發佈它不認識的欄。
-- 主機在傳送前**必須**套用 `publishLect` 及 `sensitiveFields`，即使無法連接宣告它們的插件亦然（5.7）。
+- 主機傳送前**必須**套用第 5.7 節的有效規則及[發佈協定第 4.1 節](cms-publish-protocol.md#41-縮減-lect)的所有限制，取消註冊後亦然。
 - 操作**必須**具冪等性。相同的 `x-cms-operation-id` 表示同一操作。`publish/page` 按 `uuid` 新增或更新，而移除未知的 `uuid` 亦視為成功。
 - 另行儲存標籤的目標**應**實作 `publish/tags`。否則改名後的標籤會一直過時，直至其頁面再次發佈。
+
+符合協定的目標**必須**在 manifest 宣告 `pageRevisions: true`。主機在傳送新頁面前**必須**檢查此值。如缺少或為 false，表示目標未確認支援，須報告該目標暫不可接收新頁面。對以往目標繼續執行經驗證的移除，並按發佈協定第 6 節跟進未確認的結果。升級時停止舊傳送方，完成舊的待傳送工作，重新啟動後亦須保留最新修訂號。
+
+`publish/page` 及 `publish/remove` 的主機**必須**以 `x-cms-page-revision` 傳送 1 至 9007199254740991 之間、不帶前置零的十進制整數。同一租戶、目標及頁面 UUID 的每個新操作均遞增，包括移除。重試沿用相同修訂號、操作 id 及內容。容許跳號。移入回收筒或還原時切勿重設計數器。
+
+目標**必須**以原子方式更新頁面、最新修訂號及操作 id。移除後保留此回執。較高修訂號一律套用，即使首次收到的是移除操作。較低修訂號或完全重複當前操作時，回應 `204`，不作變更。相同修訂號但 id 或主體衝突時回應 `409 revision_conflict`。修訂號或操作 id 缺少或無效時回應 `400 invalid_operation`。以相同操作 id 傳送不同內容屬無效。目標**不得**讓較舊的發佈重新可見。
 
 ### 12.1 目標接收甚麼
 
@@ -1222,7 +1368,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 | JavaScript | 以 `text/plain` 傳送。指令碼只可來自已批准的資源（5.6） |
 | SVG、XHTML、XML、未知類型或沒有類型 | 連同阻擋指令碼的政策傳送，例如 `default-src 'none'; sandbox`。它仍可用作圖片或下載檔案 |
 
-- 插件的重新導向**應**為 `/admin/plugins/<id>/` 之下的路徑。
+- 只接受解析後位於主機正規 origin 且在本插件 `/admin/plugins/<id>/` 下的瀏覽器重新導向，拒絕其他目的地。伺服器不跟隨重新導向（4.1）。
 
 ### 13.2 回應模式
 
@@ -1322,7 +1468,7 @@ JSON 範本按次序列出各 section：
 
 - `batch-weight` 設定草稿的排序。主機**必須**在一次呼叫中接受至少 1000 項更新；如 id 重複或某值不是數字，則回應 `400`。它要麼套用全部，要麼一項也不套用。
 - 主機**必須**在每個動作檢查使用者本身的權限，沒有權限時回應 `403` 或 `404`。`x-cms-user` 只列出該插件的權限，因此插件無法預先得知使用者可否發佈。
-- 主機**必須**拒絕並非來自自己 origin 的動作。一般表單或同源的 `fetch` 便已足夠。
+- 主機**必須**拒絕並非來自自己 origin 的動作。插件表單或同源 `fetch` 可發起發佈、撤回或刪除。主機**必須**按[安全協定第 6 節](cms-security-protocol.md#6-後台操作)取得確認後才提交。成功欄描述確認後的結果。
 - 這些動作以已登入使用者的身分進行，而非以插件的身分。插件自行進行的工作應使用主機 API（第 9 節）。
 - 沒有發佈或搜尋功能的主機，以 `404` 回應該等路徑。
 
@@ -1374,7 +1520,7 @@ JSON 範本按次序列出各 section：
 
 用戶端在頁面開啟期間約每 30 秒提交一次，離開時刪除自己的條目。主機從工作階段得知使用者，永不從主體得知，並會移除沒有續期的條目。
 
-`GET /admin/api/sync/<id>` 開啟 WebSocket。主機**必須**檢查其 `Origin`。訊息為 JSON，`path` 是表單欄位的名稱，而接收方**必須**忽略不認識的類型：
+`GET /admin/api/sync/<id>` 開啟 WebSocket。主機**必須**檢查其 `Origin`。傳回快照或轉送變更前，重新檢查當前頁面存取權。修改須有寫入權。撤銷後**必須**停止進一步存取。訊息為 JSON，`path` 是表單欄位的名稱，而接收方**必須**忽略不認識的類型：
 
 | 方向 | 訊息 | 意思 |
 | --- | --- | --- |
@@ -1405,16 +1551,16 @@ JSON 範本按次序列出各 section：
 ```ts
 {
   mode: "new" | "edit",
-  action: string,                 // 表單必須提交至此
+  action: string,                 // where the form MUST post
   backHref: string,
   language: string, uiLocale: string, uiDirection: "ltr" | "rtl",
   pageType: string,
   page: {
-    id: number | "", uuid: string,  // 新頁面的兩者均為空白
+    id: number | "", uuid: string,  // both empty for a new page
     name: string, slug: string, pageType: string,
     weight: number, start: string | null, end: string | null,
     timezone: string | null, editors: string | null,
-    lect: string                  // 以 JSON 編碼
+    lect: string                  // JSON-encoded
   },
   versions: { id: number, created_at: string, action: string }[],
   flash?: string, errors?: string[]
@@ -1427,7 +1573,7 @@ JSON 範本按次序列出各 section：
 
 表單提交至主機上的 `action`。由主機儲存它。插件不會自行寫入該頁面。
 
-**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`page_id`、`editors`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。
+**頁面欄位**：`name`、`slug`、`weight`、`start`、`end`、`timezone`、`page_type`、`page_id`、`editors`、`tag_ids`（可重複）、`language`、`return_to`。`action` 選擇操作，一般儲存時為空白，或為 `publish`。經此表單發佈時，須按 13.7 作相同檢查及確認。
 
 **內容欄位**：
 
@@ -1464,6 +1610,7 @@ JSON 範本按次序列出各 section：
 | 413 | `batch_too_large`，並附 `max` | 項目過多 |
 | 503 | `service_mutation_unavailable`、`audit_unavailable` | 主機無法完成或記錄該工作 |
 | 503 | `regulated_writes_unavailable` | 主機的政策已暫停寫入 |
+| 503 | `security_control_unavailable` | 所需安全控制暫時無法使用 |
 
 ### 15.2 最低限額
 
@@ -1484,12 +1631,18 @@ JSON 範本按次序列出各 section：
 
 - 除 `429` 外，**不得**原封不動地重試得到 `4xx` 回應的請求。
 - 寫入時如遇 `5xx` 或逾時，結果是**不明**的。寫入可能已經生效。插件在重複不具冪等性的寫入之前，**必須**先檢查。
-- 可安全重複的有：讀取、`tags/ensure`、`taxonomies/ensure`、`PUT /state/:key`、`DELETE`、附有 `charge_id` 的收費，以及附有 `if_lect` 的更新。
+- 可安全重複的有：讀取、`tags/ensure`、`taxonomies/ensure`、`PUT /state/:key`、附有 `charge_id` 的收費，以及附有 `if_lect` 的更新。重複刪除前先核對所選記錄。下層頁面的選取條件可能配對到新記錄。
 - 不可盲目重複的有：沒有 `id` 的 `POST /pages`、`POST /pages/duplicate` 及 `POST /sequences/:key/next`。
 
 ## 16. 版本與擴充
 
-這是協定版本 1。其演變規則如下：
+這是協定第 1 版。較早的草案亦報告第 1 版。啟用選用功能前，檢查雙方協定的模組及安全控制。單憑版本號無法確定是否支援 8.8 或 10.8。
+
+- 將協定版本綁定至註冊。版本有變時**必須**暫停存取，直至重新審批。
+- 從較早草案升級時，按 8.8 檢討現有披露批准。切勿從 `reveal:` 推斷 SPI、PHI 或複寫權限。任何一方無法執行當前類別規則時，暫停存取相關類型。
+- 按 10.8 要求明確配對及經驗證的探索。如主機缺少 `replication` 或任何必要控制，即使雙方均報告第 1 版，對等端仍**必須**停用複寫。
+
+本版本的演變規則如下：
 
 - 同一版本內**可**加入新的選用欄位、標頭、錯誤代碼、路由及模組。接收方**必須**忽略不認識的欄位及標頭。
 - 移除此處任何內容或改變其意思，均需要新版本。
@@ -1508,23 +1661,34 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 `GET /__cms/protocol` 需要 4.5 的標頭，並回應：
 
 ```json
-{ "version": 1, "modules": ["core", "hooks", "state"] }
+{
+  "version": 1,
+  "modules": ["core", "hooks", "uuids", "replication"],
+  "security": {
+    "version": 1,
+    "capabilities": [
+      "tenant-isolation", "acting-user-required", "scoped-service-identity",
+      "field-level-protection", "audit-log", "replica-class-sets"
+    ]
+  }
+}
 ```
 
 `version` 是主機支援的最高版本。`modules` 列出此部署目前可提供的模組。此版本定義的名稱有：
 
-`core`、`enrollment`、`hooks`、`publishing`、`admin-ui`、`editor-views`、`state`、`sequences`、`files`、`limits`、`credits`、`audit-holds`，以及供遵從 9.12 的主機使用的 `uuids`。
+`core`、`enrollment`、`hooks`、`publishing`、`admin-ui`、`editor-views`、`state`、`sequences`、`files`、`limits`、`credits`、`audit-holds`、`replication`（10.8），以及供遵從 9.12 的主機使用的 `uuids`。
 
 - 主機**必須**只列出已實作的模組，並且**必須**一律列出 `core`。
 - 已列出的模組仍可能需要批准。例如 `files` 並沒有說明此插件可使用哪些前綴。
 - 插件**必須**忽略不認識的名稱。
-- 早於此路由的主機回應 `404`。此時插件**必須**假設為版本 1，並把各模組視為不明，而非不存在。
+- 早於此路由的主機回應 `404`。此時插件**必須**假設為版本 1，並把各模組視為不明，而非不存在。這不能證明主機具備任何必要的安全控制。
+- 本草案**必需**提供 `security`。按[安全協定第 2 節](cms-security-protocol.md#2-安全要求)分別檢查安全能力、模組及批准。插件**不得**執行依賴未經核實控制的工作。
 
 ## 17. 安全考慮
 
 **對主機而言**
 
-- *伺服器端請求偽造*：插件網址是管理員的輸入。每次呼叫都應採用 4.1，並在可行時於 DNS 解析後再檢查。
+- *伺服器端請求偽造*：插件網址由管理員輸入。每次連線均須按 4.1 檢查目的地，包括 DNS 解析後實際使用的位址。
 - *最小權限*：每次請求都要檢查已宣告**及**已批准的範圍。
 - *冒用身分*：沒有 6.2 的綁定，插件便可藉提供另一插件的 id 而取得其批准。
 - *程式碼改變*：如不固定雜湊值，批准資源一次便等於批准該插件日後在該處提供的一切。
@@ -1549,7 +1713,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 
 ## 附錄 A：最小插件
 
-一個完整的 server-only 插件，採用標準網絡 API。它經主機 API 讀取及更新每個新活動，為其加上標記。
+以下單一租戶例子示範身分驗證、探索及無人值守的更新。部署環境從密鑰儲存庫提供有效的服務憑證，並提供持久儲存的 `runOnce` 介面。它按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。此例省略儲存實作。
 
 ```js
 const MANIFEST = {
@@ -1557,6 +1721,7 @@ const MANIFEST = {
   name: 'Labeler',
   version: '1.0.0',
   protocolVersion: 1,
+  requiresSecurity: ['scoped-service-identity'],
   trustLevel: 'server-only',
   hooks: ['create'],
   contentTypes: { writeTypes: ['event'] },
@@ -1583,28 +1748,44 @@ export default {
       return new Response('forbidden', { status: 403 });
     }
 
+    const tenant = request.headers.get('x-cms-tenant') ?? env.CMS_URL;
+    if (tenant !== env.CMS_URL) return new Response(null, { status: 403 });
+    const op = request.headers.get('x-cms-operation-id');
+    if (!op) return new Response(null, { status: 400 });
     const headers = {
       'content-type': 'application/json',
       'x-plugin-id': MANIFEST.id,
       'x-plugin-secret': env.PLUGIN_SECRET,
     };
-    const { pages } = await request.json();
-    for (const { id, page_type: type } of pages) {
+    const offer = await fetch(`${tenant}/__cms/protocol`, {
+      headers, redirect: 'manual', signal: AbortSignal.timeout(15000)
+    });
+    if (!offer.ok) return new Response(null, { status: 503 });
+    const { version, security } = await offer.json();
+    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
+        security?.version !== 1 || !Array.isArray(security.capabilities) ||
+        !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
+        !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
+    const { pages, page } = await request.json();
+    for (const { id, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
-      const response = await fetch(`${env.CMS_URL}/__cms/pages/${id}`, {
-        method: 'PATCH',
-        headers,
-        redirect: 'manual',
-        body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
+      if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
+      await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
+        const response = await fetch(`${tenant}/__cms/pages/${id}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'x-cms-service-token': env.SERVICE_TOKEN },
+          redirect: 'manual', signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }),
+        });
+        if (!response.ok) throw new Error('update failed');
       });
-      if (!response.ok) return new Response('update failed', { status: 502 });
     }
     return new Response(null, { status: 204 });
   },
 };
 ```
 
-執行方法：部署它，在主機上註冊其網址，把所產生的密鑰儲存為 `PLUGIN_SECRET`，把主機的正規 origin 儲存為 `CMS_URL`，批准對 `event` 的寫入權，然後啟用它。它只訂閱 `create`，因此它自己的更新不會再次觸發它。
+執行方法：部署它，在主機上註冊其網址，把所產生的密鑰儲存為 `PLUGIN_SECRET`，把主機的正規 origin 儲存為 `CMS_URL`，批准對 `event` 的寫入權，為指定活動配置 `page-update` 授權並以 `SERVICE_TOKEN` 儲存，然後啟用它。它只訂閱 `create`，因此它自己的更新不會再次觸發它。
 
 ## 附錄 B：實作檢查清單
 
@@ -1615,6 +1796,9 @@ export default {
 - [ ] 為每個插件建立一個密鑰，並以固定時間比較（4.2）
 - [ ] 綁定 manifest 的 id，並把 id 有變的插件下線（6.2）
 - [ ] 儲存批准，並在每次請求時檢查（6.3）
+- [ ] 啟用、更新 manifest 及執行操作時均落實所需控制（16.2）
+- [ ] 分別驗證使用者及服務權限（4.6）
+- [ ] 跟進所有刪除路由尚未完成的撤回（9.9）
 - [ ] 只接受附有插件頁面永不會收到的證明的批准（6.3）
 - [ ] 如有點數功能，只向經 acting token 證明的使用者收費（10.6）
 - [ ] 拒絕需要不受支援版本的插件，並提供 `/protocol`（16）
@@ -1622,18 +1806,34 @@ export default {
 - [ ] 如列出 `uuids`，凡使用 id 之處都接受並提供 uuid（9.12）
 - [ ] 遵從核心協定，包括其測試向量（8）
 - [ ] 寫回遮蔽值時保留已儲存的值（8.5）
-- [ ] 拒絕會洩露已標示欄位的篩選及搜尋（8.6）
+- [ ] 排除所有已遮蔽值，包括沒有標示的地址，拒絕直接搜尋（8.6）
+- [ ] 切勿將 `identity:email` 視為 `lookup:<type>`（8.7 至 8.9）
 - [ ] 如提供電郵查找，必定有其獨立的批准、限額及日誌（8.7）
-- [ ] 只在按類型批准後，並只向可看到的使用者，顯示真實的聯絡資料（8.8）
+- [ ] 按類型及類別逐一核實插件及操作者的披露權（8.8）
 - [ ] 只在獲批准後把使用者的電郵地址傳送給插件，並永不傳送多人共用的地址（8.9）
 - [ ] 不執行任何未經批准的插件指令碼，不論其類型或路徑（13.1, 13.4）
 - [ ] 不讓插件範本及 HTML 得到其 CSP nonce（13.3）
 - [ ] 如有後台介面，提供插件頁面所用的主機頁面、動作、圖示及共用範本（13.7, 13.8）
 - [ ] 忽略其後台以外的 `return_to`，以及並非自己所寫的查詢文字（13.7）
-- [ ] 按自己保存的插件規則副本發佈，並拒絕沒有副本的類型（5.7）
-- [ ] 只在管理員批准後才放寬或移除私隱標示（5.7）
+- [ ] 合併主機、插件及保留的規則，政策不明時拒絕發佈及複寫（5.7）
+- [ ] 更新、取消註冊及重新安裝後仍保留主機限制（5.7、6.3）
+- [ ] 放寬保護及擴大發佈範圍須分別審批（安全協定 6.1、發佈協定 4.1）
 - [ ] 只向發佈目標傳送已批准的頁面類型，並遮蔽聯絡資料（12.1）
 - [ ] 對沒有的模組回應 `404`（3）
+
+**CMS 對等複寫（選用，10.8）**
+
+每個支援的方向均須執行[符合性協定第 4.3 節](cms-conformance-protocol.md#43-cms-對等複寫)。
+
+- [ ] 協商 `replica-class-sets`，讀寫時檢查所有來源及本機類別。
+- [ ] 一般註冊不可藉更改 manifest 取得複寫權。沒有複寫模組的第 1 版主機不能啟用同步。
+- [ ] 其他租戶的相同 UUID 不授予存取權。失去必要控制時暫停工作。
+- [ ] 一般 PII 批准仍會遮蔽 SPI 及 PHI。取代上層物件不能清除隱藏欄位。
+- [ ] 回應遺失後，離線修改只提交一次。重用操作 id 傳送不同內容會失敗。
+- [ ] 過時的驗證器不能覆蓋並行修改。測試互不影響及重疊的修改。
+- [ ] 遺漏、重複或次序相反的 hook 最終仍能同步，且不會觸發回寫。測試只發出 `publish` 的儲存。
+- [ ] 回寫後，已發佈來源的公開內容不變。撤回、刪除及撤銷授權各有不同結果。
+- [ ] 撤銷後，即使重新啟動亦不能執行佇列中的修改。日誌沒有敏感值。
 
 **核心插件**
 
@@ -1643,6 +1843,8 @@ export default {
 - [ ] 只登記已列出的 origin，並且永不回傳設定（7.2, 7.4）
 - [ ] 不跟隨來自主機的重新導向（4.1）
 - [ ] 為已登入使用者服務時送回 `acting_token`（4.6）
+- [ ] 為每個租戶檢查必要安全控制（16.2）
+- [ ] 作為目標時，撤回後拒絕過時的頁面寫入（12）
 - [ ] 清楚處理 `forbidden_page_type` 及缺少的模組（3, 6.3）
 - [ ] 查看 `200` 批量回應中每個項目的 `errors`（9.6）
 - [ ] 在列出 `uuids` 的主機上，以 uuid 識別頁面及標籤（9.12）
@@ -1665,7 +1867,7 @@ export default {
 - 其批准證明（6.3）是表單欄位 `_cms_form` 或標頭 `X-CMS-Form-Token`。`/admin/plugins-manage`、`/admin/users`、`/admin/roles`、`/admin/settings`、`/admin/erasure` 及 `/admin/audit/classes` 之下的所有變更都需要它。指令碼從 `GET /admin/plugins-manage/proposals` 的該回應標頭讀取它。它在整個工作階段內有效。
 - 獲准使用者（8.6）擁有 `pii:reveal` 權限。每個使用者每小時可經一個插件對已標示欄位進行 600 次搜尋。
 - 它容許每個插件每小時進行 300 次電郵查找（8.7），而該插件的每個已登入使用者另有 300 次。
-- 它按欄位名稱遮蔽電郵地址、電話號碼及其旁邊的姓名，並按標示遮蔽已標示欄位。只有已標示欄位不納入搜尋。表單設定不會按名稱遮蔽：即以 `label_` 開頭者，例如 `label_email`，以及開關 `require_email`。
+- 它按欄位名稱遮蔽電郵地址、電話號碼及其旁邊的姓名，並按標示遮蔽已標示欄位。它只從搜尋排除已標示欄位，對其他遮蔽值的處理未達 8.6 的要求。表單設定不會按名稱遮蔽：即以 `label_` 開頭者，例如 `label_email`，以及開關 `require_email`。
 - 發佈批准位於 Plugins 之下，在該插件的頁面類型畫面。
 - 在遮蔽聯絡資料之處，它亦遮蔽儲存在旁邊的姓名，例如 `first_name`。
 - `batch-weight`（13.7）接受 5000 項更新。刪除動作一律返回後台首頁。它為通知簽署，只供該通知所屬的使用者觀看。
