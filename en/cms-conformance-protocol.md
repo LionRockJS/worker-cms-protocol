@@ -1,6 +1,7 @@
 # CMS Conformance Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md)
 
@@ -27,9 +28,13 @@ implementing a CMS. A publisher can be tested without installing an admin UI.
 MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL
 have the meanings in RFC 2119 and RFC 8174 when written in capitals.
 
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
+
 Name each role, its supported modules, store forms and security capabilities.
-A claim covers one build and configuration. Include the revision of these
-drafts because earlier drafts also identify themselves as version 1.
+A claim covers one build and configuration. Include the draft revision at the top
+of this document because earlier drafts also identify themselves as version 1.
 
 | Role in a report | Contract | Required checks when applicable |
 | --- | --- | --- |
@@ -279,7 +284,7 @@ data. The following example is an incomplete report, not a test of Worker CMS.
 ```json
 {
   "version": 1,
-  "draftRevision": "example-revision",
+  "draftRevision": 1,
   "implementation": "example-host",
   "build": "example-build",
   "configuration": "single-tenant",

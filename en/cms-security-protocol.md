@@ -1,6 +1,7 @@
 # CMS Security Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
@@ -25,6 +26,10 @@ each participant which checks it makes before accepting work.
 
 MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL
 have the meanings in RFC 2119 and RFC 8174 when written in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 Apply the rules for the roles and features you implement. A reader of static
 files needs no plugin endpoints. A host without publishing needs no delivery

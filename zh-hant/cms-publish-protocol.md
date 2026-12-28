@@ -1,6 +1,7 @@
 # CMS 發佈協定
 
 **版本：** 1（草案）
+**草案修訂號：** 1（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-publish-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -33,6 +34,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 頁面、lect、標籤、分類及其他內容用語，定義見[核心協定](cms-core-protocol.md#1-慣例)。JSON 以 UTF-8 編碼。
 
@@ -129,7 +132,7 @@ lect 送往任何目標之前，CMS **必須**按以下次序縮減：
 
 遇到以下情況，CMS **必須**拒絕整個頁面，並且不向任何目標傳送任何內容：
 
-- 發佈時段按[核心協定第 4.2 節](cms-core-protocol.md#42-發佈時段)屬無效，拒絕原因為 `invalid_publication_window`。
+- 發佈時段按[核心協定第 4.2 節](cms-core-protocol.md#42-發佈時段)屬無效，拒絕原因為 `invalid_publication_window`；
 - 其頁面類型是提交內容類型（第 11 節），因為原件已在發佈庫中；
 - 不知道其頁面類型的規則（第 4.1 節）；或
 - 如 CMS 設有健康資料的分級，而頁面的類型或其中一個標籤被列為健康資料，或無法讀取該分級。
@@ -429,7 +432,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 本文件為版本 1。採用較早草案的部署**必須**按第 8.4 節檢討共用工作資料庫的存取權，並在使用第 8.3 節前移除跨營運者的存取權。快照格式不變。複寫屬可選。
 
 - 同一版本內**可以**加入新的可選欄、資料表及檔案欄位。網站**必須**忽略不認識的內容。
-- 移除本文件任何內容，或改變其意思，均需要新版本。
+- 移除本文件任何內容，或改變其意思，均需要新版本。版本 1 仍屬草案期間，只需新的草案修訂號，見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 ## 14. 安全考慮
 
@@ -509,7 +512,11 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
   { "case": "A date alone starts at 00:00", "now": "2026-05-01T00:00:00Z", "start": "2026-05-01", "end": null, "timezone": null, "status": "live" },
   { "case": "The end is checked first", "now": "2026-05-01T10:00:00Z", "start": "2026-06-01T00:00", "end": "2026-04-01T00:00", "timezone": null, "status": "ended" },
   { "case": "An unreadable bound hides the page", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "invalid" },
-  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" }
+  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" },
+  { "case": "A date that does not exist hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-02-30", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "A local time that the clock skips hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-03-29T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "A local time that comes twice hides the page", "now": "2026-12-01T10:00:00Z", "start": "2026-10-25T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "An offset says which of the two is meant", "now": "2026-10-25T00:30:00Z", "start": "2026-10-25T01:30+01:00", "end": null, "timezone": "Europe/London", "status": "live" }
 ]
 ```
 
@@ -632,7 +639,7 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
-- 程式碼在 `src/features/publish`，資料表在 `migrations/published`。測試向量在 `test/cms-publish-protocol.test.ts` 對它執行。
+- 程式碼在 `src/features/publish`，資料表在 `migrations/published`。測試向量在 `test/cms-publish-protocol.test.ts` 對它執行。這些向量取自其 `docs` 資料夾內的本文件副本，該副本可能較舊。
 - `PUBLISH_TARGETS` 選擇發佈庫：`d1` 是資料庫，`r2` 是檔案。資料庫為 Cloudflare D1，即 SQLite。
 - 使用 `keep` 時，它亦會留下 `_draft` 鍵。
 - 它在 `pages` 及 `tags` 加入 `last_operation_id` 欄，並把相同的 id 加入頁面檔案的 metadata，以查明操作是否已送達。
@@ -649,3 +656,6 @@ CMS 在它發佈到的每個資料庫中，讀取屬於其提交內容類型的�
 - 它不會鎖定 `index.json`，因此兩次同時進行的發佈可能遺失一個項目（第 9 節）。下次發佈該頁面時會重新加入。
 - 它把已匯入提交內容的 `name` 留在發佈庫（第 11.3 節）。
 - 它仍可發佈加密的 `pii` 欄位，並把其金鑰存於 `published_page_keys`（第 12 節）。
+- 它不會拒絕發佈時段無效的頁面（第 5.1 節）。它把無法解讀的界限當作不設限，把未知的時區當作 UTC，並在出現兩次的本地時間中取其一。因此第 10.1 節要求隱藏的頁面，它會顯示為 `live`。
+- 它在儲存時重新發佈 `autoPublishTypes` 所列的每個類型，而沒有逐一按類型批准（第 5 節）。
+- 它不向插件目標傳送頁面修訂號，亦不檢查 `pageRevisions`（第 5.3 節）。

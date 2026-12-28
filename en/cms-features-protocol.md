@@ -3,6 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -39,6 +40,10 @@ features and leave out the rest.
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
 only when, they appear in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 Page, lect, tag, blueprint and the other content terms are defined in the
 [core protocol](cms-core-protocol.md#1-conventions). JSON is encoded as UTF-8.
@@ -637,7 +642,9 @@ This is version 1.
   A program MUST ignore what it does not know.
 - A new field in an audit event goes at the end of the line. Older segments stay as they
   are.
-- Removing or changing the meaning of anything here requires a new version.
+- Removing or changing the meaning of anything here requires a new version. While version 1
+  is a draft, a new draft revision is enough, see
+  [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 ## 12. Security considerations
 
@@ -949,7 +956,8 @@ Archive (10.2). Fields that are not listed are null. Each entry is one segment w
 
 - Each feature is a folder in `src/features`, switched on in `cms.features.json`. The
   settings file is in `src/core/config-transfer`. The test vectors run against it in
-  `test/cms-features-protocol.test.ts`.
+  `test/cms-features-protocol.test.ts`. They come from the copy of this document in its
+  `docs` folder, which can be older.
 - An upload can have 10 files of 25 MiB each. `MAX_UPLOAD_MB` changes the size.
 - It also serves small WebP versions of images at `/media-preview/<key>` for its own
   screens. Private files are at `/admin/media/<key>` and need `media:regulated`.

@@ -3,6 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference host:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Reference plugin SDK:** `@lionrockjs/worker-cms-plugin`
@@ -48,6 +49,10 @@ features are in the [CMS Features Protocol](cms-features-protocol.md).
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
 only when, they appear in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 - JSON bodies are UTF-8 and sent with `content-type: application/json`.
 - Regular expressions use ECMAScript syntax.
@@ -405,6 +410,7 @@ the recognized `requiresSecurity` array follow Security §2.
 | `name` | string | REQUIRED. 1 to 200 characters |
 | `version` | string | REQUIRED. 1 to 100 characters. SemVer is RECOMMENDED |
 | `protocolVersion` | integer | OPTIONAL, RECOMMENDED. The protocol version the plugin speaks, default 1, see 16.1 |
+| `protocolDraft` | integer | OPTIONAL, RECOMMENDED while version 1 is a draft. The draft revision the plugin was built for, see 16.1 |
 | `workerVersion` | string or `{ id, tag?, timestamp? }` | OPTIONAL deployment revision, used to refresh cached views and assets. Falls back to `version` |
 
 ### 5.2 Behavior fields
@@ -1295,12 +1301,12 @@ Copies all pages of one type that share a parent or a pointer.
 ```ts
 {
   source_page_type: string,
-  source_page_id?: number,            // exactly one selector
+  source_page_id?: string | number,   // uuid or id, see 9.12. Exactly one selector
   source_pointer_key?: string, source_pointer_value?: string,
-  target_page_id?: number,
+  target_page_id?: string | number,
   lect?: object,                      // merged into every copy
   drop_lect?: string[],               // top-level keys to remove first
-  cursor?: number
+  cursor?: string | number            // next_cursor, exactly as received
 }
 ```
 
@@ -1309,7 +1315,8 @@ Copies all pages of one type that share a parent or a pointer.
 ```
 
 One call copies at most 1000 pages. Repeat with `cursor` set to `next_cursor`
-until `done` is true. Tags are not copied. Errors (400):
+until `done` is true. A cursor is opaque, and a plugin MUST NOT read a page id from it.
+Tags are not copied. Errors (400):
 `source_page_type_required`, `selector_required`, `ambiguous_selector`,
 `pointer_key_and_value_required_together`, `invalid_page_id`, `invalid_cursor`.
 Copies are charged like new pages, with the same `401` and `402` answers (9.5).
@@ -2476,14 +2483,24 @@ arrives.
 - Safe to repeat: reads, `tags/ensure`, `taxonomies/ensure`, `PUT /state/:key`,
   a charge with a `charge_id`, and an update with `if_lect`. Before repeating
   a delete, verify the intended records. A child selector can match new rows.
-- Not safe to repeat blindly: `POST /pages` without an `id`, `POST
-  /pages/duplicate`, and `POST /sequences/:key/next`.
+- Not safe to repeat blindly: `POST /pages` and `POST /pages/batch` without a `uuid` for
+  every page, `POST /pages/duplicate`, and `POST /sequences/:key/next`. With a `uuid` the
+  repeat answers `uuid_conflict` when the first call created the page. On a host that knows
+  only ids (9.12), the same applies to `id` and `id_conflict`.
 
 ## 16. Versioning and extension
 
 This is protocol version 1. Earlier drafts also report version 1. Check
 the negotiated modules and security controls before enabling optional
 features. A version number alone does not establish support for §8.8 or §10.8.
+
+**Draft revision.** The six documents share one draft revision, a whole number at the top of
+each. It grows whenever a rule changes, and the [changelog](changelog.md) lists the changes.
+Drafts from before revision 1 have no number. A final version 1 has none either.
+
+- A host states its revision as `draft` (16.2), and a plugin as `protocolDraft` (16.1).
+- When the two differ or one is missing, the host SHOULD tell the admin. The number alone
+  MUST NOT stop a plugin that otherwise passes every check, and it proves no security control.
 
 Signed requests (4.7) are required, and earlier drafts did not have them. A host and its
 plugins MUST be updated together, because each refuses the unsigned calls of the other.
@@ -2502,7 +2519,8 @@ The rules for evolving this version are:
 
 - New optional fields, headers, error codes, routes and modules MAY be added
   within a version. Receivers MUST ignore fields and headers they do not know.
-- Removing or changing the meaning of anything here requires a new version.
+- Removing or changing the meaning of anything here requires a new version. This rule starts
+  when version 1 is final. Until then a new draft revision is enough.
 - Private manifest fields SHOULD start with `x-` followed by a vendor name, such
   as `x-acme-theme`. Private routes SHOULD be under `/__cms/x/<vendor>/` or
   `/__plugin/x/<vendor>/`.
@@ -2518,6 +2536,9 @@ version the plugin speaks. A missing field means 1.
   even if the host also supports newer ones.
 - A value that is not a positive integer makes the manifest invalid.
 
+While version 1 is a draft, `protocolDraft` names the draft revision that the plugin was built
+for. It is a positive integer too. A host ignores any other value.
+
 ### 16.2 The host states its version
 
 `GET /__cms/protocol` needs the headers in 4.5 and answers:
@@ -2525,6 +2546,7 @@ version the plugin speaks. A missing field means 1.
 ```json
 {
   "version": 1,
+  "draft": 1,
   "modules": ["core", "hooks", "uuids", "replication"],
   "security": {
     "version": 1,
@@ -2536,8 +2558,8 @@ version the plugin speaks. A missing field means 1.
 }
 ```
 
-`version` is the highest version the host supports. `modules` lists what this
-deployment can serve now. Names defined by this version:
+`version` is the highest version the host supports. `draft` is its draft revision while
+version 1 is a draft. `modules` lists what this deployment can serve now. Names defined by this version:
 
 `core`, `enrollment`, `hooks`, `publishing`, `admin-ui`, `editor-views`, `state`,
 `sequences`, `files`, `limits`, `credits`, `audit-holds`, `replication` (§10.8), and `uuids` for hosts that follow
@@ -2609,7 +2631,8 @@ harm. Hosts SHOULD make that plain at the moment of approval.
 ## Appendix A: minimal plugin
 
 A single-tenant example illustrates authentication, discovery and an unattended
-update. The deployment supplies a current service credential from its secret
+update. It names pages by `uuid`, so it needs a host that lists `uuids` (9.12). The
+deployment supplies a current service credential from its secret
 store and two durable adapters. `runOnce` serializes retries by tenant, plugin and
 operation id, records successful work and reconciles uncertain writes before retrying.
 `firstUse` remembers a request id (4.7) and answers true only for the first use. Their
@@ -2621,12 +2644,15 @@ const MANIFEST = {
   name: 'Labeler',
   version: '1.0.0',
   protocolVersion: 1,
+  protocolDraft: 1,
   requiresSecurity: ['scoped-service-identity'],
   trustLevel: 'server-only',
+  uuids: true,
   hooks: ['create'],
   contentTypes: { writeTypes: ['event'] },
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const bytes = text => new TextEncoder().encode(text);
 const SIGNED = /^(x-cms-(?!signature$)|x-acting-|x-plugin-|(x-mask-style|if-match|content-type)$)/;
 
@@ -2693,17 +2719,17 @@ export default {
     if (!op) return new Response(null, { status: 400 });
     const offer = await signedFetch(env.PLUGIN_SECRET, 'GET', `${tenant}/__cms/protocol`);
     if (!offer.ok) return new Response(null, { status: 503 });
-    const { version, security } = await offer.json();
-    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
+    const { version, modules, security } = await offer.json();
+    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion || !modules?.includes('uuids') ||
         security?.version !== 1 || !Array.isArray(security.capabilities) ||
         !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
         !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
     const { pages, page } = JSON.parse(new TextDecoder().decode(body));
-    for (const { id, page_type: type } of pages ?? [page]) {
+    for (const { uuid, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
-      if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
-      await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
-        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${id}`, {
+      if (!UUID.test(uuid)) return new Response(null, { status: 400 });
+      await env.runOnce([tenant, MANIFEST.id, op, uuid], async () => {
+        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${uuid}`, {
           'content-type': 'application/json', 'x-cms-service-token': env.SERVICE_TOKEN,
         }, JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }));
         if (!response.ok) throw new Error('update failed');
@@ -2859,5 +2885,19 @@ It does not yet follow these points:
 - It does not remove `<base>`, `<object>`, `<embed>` or `<meta http-equiv>` from plugin HTML
   (13.3). Its content security policy blocks the first three.
 - It does not mask live edits for each user, nor refuse an `hlc` that is ahead (13.9).
+- `GET /protocol` has no `security` object (16.2), and the host ignores `requiresSecurity`
+  (5.2). A plugin that follows this document therefore refuses work that needs a control.
+- It neither sends nor checks page revisions (12), so a target that follows this document
+  refuses its deliveries.
+- `pii:reveal` and `reveal:` cover `spi` as well. It has no separate permissions or
+  capabilities for `spi` and `phi` (8.8).
+- With an acting token it checks access to the page, but not the user's own permission for
+  the change (Security §4).
+- It places holds without a `holds:place` approval, a user or a service grant (10.7).
+- Its delete routes do not answer with `withdrawal`, and `DELETE /pages/children` does not
+  withdraw published copies (9.9).
+- It has no `privacy:` permissions and none of the steps in Security §6.1 for lowering
+  protection. An admin approves weaker labels on one screen.
+- It does not support replication (10.8).
 
 <!-- {% endraw %} -->

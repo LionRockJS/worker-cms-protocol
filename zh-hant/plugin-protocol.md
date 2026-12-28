@@ -3,6 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **版本：** 1（草案）
+**草案修訂號：** 1（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/plugin-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考主機：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -40,6 +41,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 - JSON 主體採用 UTF-8，並以 `content-type: application/json` 傳送。
 - 正規表達式採用 ECMAScript 語法。
@@ -334,6 +337,7 @@
 | `name` | string | **需要**。1 至 200 個字元 |
 | `version` | string | **需要**。1 至 100 個字元。**推薦**採用 SemVer |
 | `protocolVersion` | integer | **可選**，但**推薦**提供。插件所用的協定版本，預設為 1，見 16.1 |
+| `protocolDraft` | integer | **可選**，版本 1 仍屬草案期間**推薦**提供。插件所依據的草案修訂號，見 16.1 |
 | `workerVersion` | string 或 `{ id, tag?, timestamp? }` | **可選**的部署修訂版本，用以更新已快取的檢視及資源。沒有時採用 `version` |
 
 ### 5.2 行為欄位
@@ -953,12 +957,12 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 ```ts
 {
   source_page_type: string,
-  source_page_id?: number,            // exactly one selector
+  source_page_id?: string | number,   // uuid or id, see 9.12. Exactly one selector
   source_pointer_key?: string, source_pointer_value?: string,
-  target_page_id?: number,
+  target_page_id?: string | number,
   lect?: object,                      // merged into every copy
   drop_lect?: string[],               // top-level keys to remove first
-  cursor?: number
+  cursor?: string | number            // next_cursor, exactly as received
 }
 ```
 
@@ -966,7 +970,7 @@ Blueprint 的條目，以及主機如何據此為新頁面填入初始內容，�
 { "count": 1000, "next_cursor": 5120, "done": false }
 ```
 
-一次呼叫最多複製 1000 個頁面。把 `cursor` 設為 `next_cursor` 並重複呼叫，直至 `done` 為 true。標籤不會複製。錯誤（400）：`source_page_type_required`、`selector_required`、`ambiguous_selector`、`pointer_key_and_value_required_together`、`invalid_page_id`、`invalid_cursor`。副本的收費與新頁面相同，並有相同的 `401` 及 `402` 回應（9.5）。
+一次呼叫最多複製 1000 個頁面。把 `cursor` 設為 `next_cursor` 並重複呼叫，直至 `done` 為 true。cursor 是不透明的，插件**不得**從中讀取頁面 id。標籤不會複製。錯誤（400）：`source_page_type_required`、`selector_required`、`ambiguous_selector`、`pointer_key_and_value_required_together`、`invalid_page_id`、`invalid_cursor`。副本的收費與新頁面相同，並有相同的 `401` 及 `402` 回應（9.5）。
 
 ### 9.9 刪除
 
@@ -1712,11 +1716,16 @@ JSON 範本按次序列出各 section：
 - 除 `429` 外，**不得**原封不動地重試得到 `4xx` 回應的請求。
 - 寫入時如遇 `5xx` 或逾時，結果是**不明**的。寫入可能已經生效。插件在重複不具冪等性的寫入之前，**必須**先檢查。
 - 可安全重複的有：讀取、`tags/ensure`、`taxonomies/ensure`、`PUT /state/:key`、附有 `charge_id` 的收費，以及附有 `if_lect` 的更新。重複刪除前先核對所選記錄。下層頁面的選取條件可能配對到新記錄。
-- 不可盲目重複的有：沒有 `id` 的 `POST /pages`、`POST /pages/duplicate` 及 `POST /sequences/:key/next`。
+- 不可盲目重複的有：沒有為每個頁面提供 `uuid` 的 `POST /pages` 及 `POST /pages/batch`、`POST /pages/duplicate`，以及 `POST /sequences/:key/next`。提供 `uuid` 時，如首次呼叫已建立頁面，重複呼叫會回應 `uuid_conflict`。在只認識 id 的主機上（9.12），`id` 及 `id_conflict` 亦然。
 
 ## 16. 版本與擴充
 
 這是協定第 1 版。較早的草案亦報告第 1 版。啟用可選功能前，檢查雙方協定的模組及安全控制。單憑版本號無法確定是否支援 8.8 或 10.8。
+
+**草案修訂號。** 六份文件共用一個草案修訂號，即每份文件開首的整數。規則每次改變時，它都會增加，而[變更記錄](changelog.md)列出各項變更。修訂號 1 之前的草案沒有編號，定稿後的版本 1 亦沒有。
+
+- 主機以 `draft`（16.2）說明其修訂號，插件則以 `protocolDraft`（16.1）說明。
+- 兩者不同，或其中一方沒有提供時，主機**建議**告知管理員。插件如通過所有其他檢查，**不得**只因此編號而被停用，而此編號亦不能證明具備任何安全控制。
 
 本草案要求已簽署的請求（4.7），較早的草案則沒有。主機及其插件**必須**一同更新，因為任何一方都會拒絕另一方未簽署的呼叫。
 
@@ -1727,7 +1736,7 @@ JSON 範本按次序列出各 section：
 本版本的演變規則如下：
 
 - 同一版本內**可以**加入新的可選欄位、標頭、錯誤代碼、路由及模組。接收方**必須**忽略不認識的欄位及標頭。
-- 移除此處任何內容或改變其意思，均需要新版本。
+- 移除此處任何內容或改變其意思，均需要新版本。此規則在版本 1 定稿後生效。在此之前，只需新的草案修訂號。
 - 私有的 manifest 欄位**建議**以 `x-` 後接供應商名稱開頭，例如 `x-acme-theme`。私有路由**建議**位於 `/__cms/x/<vendor>/` 或 `/__plugin/x/<vendor>/` 之下。
 
 ### 16.1 插件說明其版本
@@ -1738,6 +1747,8 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 - 主機執行插件時，**必須**使用該插件所宣告的版本，即使主機亦支援較新的版本。
 - 並非正整數的值會令 manifest 無效。
 
+版本 1 仍屬草案期間，`protocolDraft` 指明插件所依據的草案修訂號。它亦是正整數。主機會忽略任何其他值。
+
 ### 16.2 主機說明其版本
 
 `GET /__cms/protocol` 需要 4.5 的標頭，並回應：
@@ -1745,6 +1756,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 ```json
 {
   "version": 1,
+  "draft": 1,
   "modules": ["core", "hooks", "uuids", "replication"],
   "security": {
     "version": 1,
@@ -1756,7 +1768,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 }
 ```
 
-`version` 是主機支援的最高版本。`modules` 列出此部署目前可提供的模組。此版本定義的名稱有：
+`version` 是主機支援的最高版本。版本 1 仍屬草案期間，`draft` 是其草案修訂號。`modules` 列出此部署目前可提供的模組。此版本定義的名稱有：
 
 `core`、`enrollment`、`hooks`、`publishing`、`admin-ui`、`editor-views`、`state`、`sequences`、`files`、`limits`、`credits`、`audit-holds`、`replication`（10.8），以及供遵從 9.12 的主機使用的 `uuids`。
 
@@ -1795,7 +1807,7 @@ Manifest 欄位 `protocolVersion` 是正整數，指明插件所用的協定版�
 
 ## 附錄 A：最小插件
 
-以下單一租戶例子示範身分驗證、探索及無人值守的更新。部署環境從密鑰儲存庫提供有效的服務憑證，並提供兩個持久儲存的介面。`runOnce` 按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。`firstUse` 記住請求 id（4.7），只在首次使用時回應 true。此例省略儲存實作。
+以下單一租戶例子示範身分驗證、探索及無人值守的更新。它以 `uuid` 識別頁面，因此需要列出 `uuids` 的主機（9.12）。部署環境從密鑰儲存庫提供有效的服務憑證，並提供兩個持久儲存的介面。`runOnce` 按租戶、插件及操作 id 依次處理重試，記錄成功工作，並在重試前核對結果未明的寫入。`firstUse` 記住請求 id（4.7），只在首次使用時回應 true。此例省略儲存實作。
 
 ```js
 const MANIFEST = {
@@ -1803,12 +1815,15 @@ const MANIFEST = {
   name: 'Labeler',
   version: '1.0.0',
   protocolVersion: 1,
+  protocolDraft: 1,
   requiresSecurity: ['scoped-service-identity'],
   trustLevel: 'server-only',
+  uuids: true,
   hooks: ['create'],
   contentTypes: { writeTypes: ['event'] },
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const bytes = text => new TextEncoder().encode(text);
 const SIGNED = /^(x-cms-(?!signature$)|x-acting-|x-plugin-|(x-mask-style|if-match|content-type)$)/;
 
@@ -1875,17 +1890,17 @@ export default {
     if (!op) return new Response(null, { status: 400 });
     const offer = await signedFetch(env.PLUGIN_SECRET, 'GET', `${tenant}/__cms/protocol`);
     if (!offer.ok) return new Response(null, { status: 503 });
-    const { version, security } = await offer.json();
-    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion ||
+    const { version, modules, security } = await offer.json();
+    if (!Number.isInteger(version) || version < MANIFEST.protocolVersion || !modules?.includes('uuids') ||
         security?.version !== 1 || !Array.isArray(security.capabilities) ||
         !MANIFEST.requiresSecurity.every(x => security.capabilities.includes(x)) ||
         !env.SERVICE_TOKEN) return new Response(null, { status: 503 });
     const { pages, page } = JSON.parse(new TextDecoder().decode(body));
-    for (const { id, page_type: type } of pages ?? [page]) {
+    for (const { uuid, page_type: type } of pages ?? [page]) {
       if (type !== 'event') continue;
-      if (!Number.isSafeInteger(id) || id < 1) return new Response(null, { status: 400 });
-      await env.runOnce([tenant, MANIFEST.id, op, id], async () => {
-        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${id}`, {
+      if (!UUID.test(uuid)) return new Response(null, { status: 400 });
+      await env.runOnce([tenant, MANIFEST.id, op, uuid], async () => {
+        const response = await signedFetch(env.PLUGIN_SECRET, 'PATCH', `${tenant}/__cms/pages/${uuid}`, {
           'content-type': 'application/json', 'x-cms-service-token': env.SERVICE_TOKEN,
         }, JSON.stringify({ lect: { label: 'new' }, version_action: 'labeled' }));
         if (!response.ok) throw new Error('update failed');
@@ -2004,5 +2019,13 @@ export default {
 - 如有多個已儲存項目符合某遮罩，它會取最接近的一個，而不是拒絕（8.5）。
 - 它不會從插件 HTML 移除 `<base>`、`<object>`、`<embed>` 或 `<meta http-equiv>`（13.3）。其內容安全政策會阻擋前三者。
 - 它不會按每個使用者遮蔽即時編輯，亦不會拒絕超前的 `hlc`（13.9）。
+- `GET /protocol` 沒有 `security` 物件（16.2），主機亦會忽略 `requiresSecurity`（5.2）。因此遵從本文件的插件，會拒絕執行依賴任何控制的工作。
+- 它不傳送亦不檢查頁面修訂號（12），因此遵從本文件的目標會拒絕其傳送。
+- `pii:reveal` 及 `reveal:` 亦涵蓋 `spi`。它沒有為 `spi` 及 `phi` 另設權限或能力（8.8）。
+- 收到 acting token 時，它會檢查頁面存取權，但不檢查使用者本身是否有權作該項變更（安全協定第 4 節）。
+- 它在沒有 `holds:place` 批准、使用者或服務授權的情況下，仍會加上保留（10.7）。
+- 其刪除路由的回應沒有 `withdrawal`，而 `DELETE /pages/children` 不會撤回已發佈副本（9.9）。
+- 它沒有 `privacy:` 權限，亦沒有安全協定第 6.1 節降低保護的步驟。管理員在一個畫面批准放寬標示。
+- 它不支援複寫（10.8）。
 
 <!-- {% endraw %} -->

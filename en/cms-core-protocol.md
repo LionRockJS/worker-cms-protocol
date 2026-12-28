@@ -1,6 +1,7 @@
 # CMS Core Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -39,6 +40,10 @@ over HTTPS, is in the companion documents.
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
 only when, they appear in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 - Content is JSON, encoded as UTF-8.
 - Regular expressions use ECMAScript syntax.
@@ -144,17 +149,22 @@ got the one it asked for.
 
 ### 4.2 Publication window
 
-`start` and `end` are local date-times such as `2026-05-01T18:30`. The `T` MAY be a
-space, the seconds MAY be present, and the time MAY be left out, which means
-00:00. A value MAY end in `Z` or an offset such as `+08:00`, which then wins over
+`start` and `end` are local date-times such as `2026-05-01T18:30`. A value MUST match this
+pattern and name a real date and time, with hours up to 23 and minutes and seconds up to 59:
+
+```
+^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)?(?:Z|[+-]\d{2}:?\d{2})?$
+```
+
+Without a time it means 00:00. A `Z` or an offset at the end, such as `+08:00`, wins over
 `timezone`.
 
-`timezone` is an IANA name such as `Asia/Hong_Kong`, or an offset such as `+0800`.
-When it is missing, the time is read as UTC. A bound with its own offset does
-not need the separate time zone. An unreadable non-null bound, an unknown zone
-needed to resolve it, or an ambiguous or nonexistent local time without an
-explicit offset makes the window invalid. A CMS MUST refuse a change that sets
-an invalid window and MUST NOT publish a page with one. A reader MUST hide an
+`timezone` is an IANA name such as `Asia/Hong_Kong`, or an offset that matches
+`^[+-]\d{2}:?\d{2}$`, such as `+0800`. When it is missing, the time is read as UTC. A
+bound with its own offset does not need the separate time zone. An unreadable non-null
+bound, an unknown zone needed to resolve it, or an ambiguous or nonexistent local time
+without an explicit offset makes the window invalid. A CMS MUST refuse a change that
+sets an invalid window and MUST NOT publish a page with one. A reader MUST hide an
 existing invalid window until it is corrected.
 
 For a valid window, the status of a page follows in this order:
@@ -729,7 +739,9 @@ replication module. For compatibility with earlier v1 drafts, follow
 - New optional fields, reserved keys, permissions and field types MAY be added
   within a version. Readers MUST ignore what they do not know, and a CMS MUST keep
   unknown fields in a lect when it saves a page.
-- Removing or changing the meaning of anything here requires a new version.
+- Removing or changing the meaning of anything here requires a new version. While version 1
+  is a draft, a new draft revision is enough, see
+  [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 ## 14. Security considerations
 
@@ -903,7 +915,8 @@ Merging (section 7). Each case merges `incoming` into `stored`:
 
 - Content rules are in `src/core/pages/lect`, types in `src/core/content-types`,
   roles in `src/core/auth/access` and tables in `src/core/schema.sql`. The test
-  vectors run against it in `test/cms-core-protocol.test.ts`.
+  vectors run against it in `test/cms-core-protocol.test.ts`. They come from the copy of
+  this document in its `docs` folder, which can be older.
 - It caches the effective types for 60 seconds.
 - It seeds again on every save from the editor and on every plugin update that
   carries a lect.
@@ -929,3 +942,5 @@ It does not yet follow these points:
 - It does not refuse a parent that makes a loop of pages (4.3).
 - It takes a `_type` that a plugin sends in a lect (7).
 - It does not limit the length of a slug (4.1).
+- It accepts an invalid publication window (4.2), see the publish protocol,
+  [Appendix C](cms-publish-protocol.md#appendix-c-reference-cms-notes).

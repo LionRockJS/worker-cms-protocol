@@ -1,6 +1,7 @@
 # CMS Publish Protocol
 
 **Version:** 1 (draft)
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -37,6 +38,10 @@ that feeds existing sites, or a site that works with any CMS, in any language.
 The key words MUST, MUST NOT, REQUIRED, SHOULD, SHOULD NOT, RECOMMENDED, MAY and
 OPTIONAL are to be interpreted as described in RFC 2119 and RFC 8174 when, and
 only when, they appear in capitals.
+
+An instruction in a rule that uses none of these words, such as "Require a reason" or
+"Never store a token", is as binding as MUST or MUST NOT. Parts marked informative are the
+exception.
 
 Page, lect, tag, taxonomy and the other content terms are defined in the
 [core protocol](cms-core-protocol.md#1-conventions). JSON is encoded as UTF-8.
@@ -184,7 +189,7 @@ the filtering of PII, SPI or PHI.
 A CMS MUST refuse the whole page, and send nothing to any target, when:
 
 - its window is invalid under [Core §4.2](cms-core-protocol.md#42-publication-window),
-  in which case the reason is `invalid_publication_window`, or
+  in which case the reason is `invalid_publication_window`;
 - its page type is a submission type (11), because the original is already in the store;
 - the rules of its page type are not known (4.1); or
 - its type or one of its tags is classified as health data, if the CMS has such a
@@ -616,7 +621,9 @@ using §8.3. Snapshot formats remain unchanged. Replication is optional.
 
 - New optional columns, tables and file fields MAY be added within a version. Sites
   MUST ignore what they do not know.
-- Removing or changing the meaning of anything here requires a new version.
+- Removing or changing the meaning of anything here requires a new version. While version 1
+  is a draft, a new draft revision is enough, see
+  [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 ## 14. Security considerations
 
@@ -708,7 +715,11 @@ Window (10.1). `now` is in UTC. Each page has a stored copy. The test result
   { "case": "A date alone starts at 00:00", "now": "2026-05-01T00:00:00Z", "start": "2026-05-01", "end": null, "timezone": null, "status": "live" },
   { "case": "The end is checked first", "now": "2026-05-01T10:00:00Z", "start": "2026-06-01T00:00", "end": "2026-04-01T00:00", "timezone": null, "status": "ended" },
   { "case": "An unreadable bound hides the page", "now": "2026-05-01T10:00:00Z", "start": "soon", "end": null, "timezone": null, "status": "invalid" },
-  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" }
+  { "case": "An unknown required zone hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T09:00", "end": null, "timezone": "Invalid/Zone", "status": "invalid" },
+  { "case": "A date that does not exist hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-02-30", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "A local time that the clock skips hides the page", "now": "2026-05-01T10:00:00Z", "start": "2026-03-29T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "A local time that comes twice hides the page", "now": "2026-12-01T10:00:00Z", "start": "2026-10-25T01:30", "end": null, "timezone": "Europe/London", "status": "invalid" },
+  { "case": "An offset says which of the two is meant", "now": "2026-10-25T00:30:00Z", "start": "2026-10-25T01:30+01:00", "end": null, "timezone": "Europe/London", "status": "live" }
 ]
 ```
 
@@ -840,7 +851,8 @@ above. `draft` is the page that the CMS makes of it. In the drafts its parent ha
 
 - The code is in `src/features/publish`, and the tables are in
   `migrations/published`. The test vectors run against it in
-  `test/cms-publish-protocol.test.ts`.
+  `test/cms-publish-protocol.test.ts`. They come from the copy of this document in its `docs`
+  folder, which can be older.
 - `PUBLISH_TARGETS` selects the stores: `d1` is the database and `r2` the files. The
   database is Cloudflare D1, which is SQLite.
 - With `keep` it also leaves the key `_draft`.
@@ -866,3 +878,9 @@ It does not yet follow these points:
   The next publication of that page adds it again.
 - It leaves the `name` of an imported submission in the store (11.3).
 - It can still publish encrypted `pii` fields, with their keys in `published_page_keys` (12).
+- It does not refuse a page with an invalid window (5.1). It takes an unreadable bound for an
+  open one, an unknown time zone for UTC, and one of the two readings of a local time that
+  comes twice. So it shows such a page as `live` where 10.1 hides it.
+- It publishes again on save for every type in `autoPublishTypes`, without an approval for
+  each type (5).
+- It sends no page revisions to plugin targets, and does not check `pageRevisions` (5.3).

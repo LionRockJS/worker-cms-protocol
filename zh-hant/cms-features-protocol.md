@@ -3,6 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **版本：** 1（草案）
+**草案修訂號：** 1（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-features-protocol.md)。如兩個版本有歧異，以英文版為準。
 **參考 CMS：** [Worker CMS](https://github.com/LionRockJS/worker-cms)
@@ -33,6 +34,8 @@
 ## 1. 慣例
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 頁面、lect、標籤、blueprint 及其他內容用語，定義見[核心協定](cms-core-protocol.md#1-慣例)。JSON 以 UTF-8 編碼。「管理員」指擁有 `admin` 角色的使用者。
 
@@ -484,7 +487,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 
 - 同一版本內**可以**加入新的可選欄位、檔案類型、部分及錯誤代碼。程式**必須**忽略不認識的內容。
 - 審計事件的新欄位放在行尾。較舊的區段維持不變。
-- 移除本文件任何內容，或改變其意思，均需要新版本。
+- 移除本文件任何內容，或改變其意思，均需要新版本。版本 1 仍屬草案期間，只需新的草案修訂號，見[插件協定第 16 節](plugin-protocol.md#16-版本與擴充)。
 
 ## 12. 安全考慮
 
@@ -781,7 +784,7 @@ CMS 為每個區段保存 `first_seq`、`last_seq`、`event_count` 及兩個雜�
 
 *僅供參考。* 以下描述 Worker CMS，並非要求。
 
-- 每項功能是 `src/features` 內的一個資料夾，在 `cms.features.json` 啟用。設定檔功能在 `src/core/config-transfer`。測試向量在 `test/cms-features-protocol.test.ts` 對它執行。
+- 每項功能是 `src/features` 內的一個資料夾，在 `cms.features.json` 啟用。設定檔功能在 `src/core/config-transfer`。測試向量在 `test/cms-features-protocol.test.ts` 對它執行。這些向量取自其 `docs` 資料夾內的本文件副本，該副本可能較舊。
 - 一次上載可有 10 個檔案，每個 25 MiB。`MAX_UPLOAD_MB` 可更改大小。
 - 它亦為自己的畫面，在 `/media-preview/<key>` 提供圖片的小型 WebP 版本。私有檔案在 `/admin/media/<key>`，並需要 `media:regulated`。
 - 它每 5 分鐘收取經常性費用，每次最多 25 項。如插件沒有回應，一小時後再試。

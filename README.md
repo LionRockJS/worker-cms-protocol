@@ -11,6 +11,7 @@ Open protocols for building a CMS, plugin or website that works with
 | Plugin, including CMS peer replication | [Read](en/plugin-protocol.md) | [閱讀](zh-hant/plugin-protocol.md) |
 | Security and privacy controls | [Read](en/cms-security-protocol.md) | [閱讀](zh-hant/cms-security-protocol.md) |
 | Conformance and interoperability tests | [Read](en/cms-conformance-protocol.md) | [閱讀](zh-hant/cms-conformance-protocol.md) |
+| Changes between draft revisions | [Read](en/changelog.md) | [閱讀](zh-hant/changelog.md) |
 
 If the two versions differ, the English version applies.
 

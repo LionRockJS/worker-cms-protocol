@@ -1,6 +1,7 @@
 # CMS 安全協定
 
 **版本：** 1（草案）
+**草案修訂號：** 1（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-security-protocol.md)。如兩個版本有歧異，以英文版為準。
 **相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 功能協定](cms-features-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 插件協定](plugin-protocol.md)、[CMS 符合性協定](cms-conformance-protocol.md)
@@ -23,6 +24,8 @@
 ## 1. 範圍
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
+
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
 
 按所實作的角色及功能套用規則。讀取靜態檔案毋須插件端點。沒有發佈功能的主機毋須傳送佇列。為多個租戶服務的插件須為每個租戶分別套用規則。
 

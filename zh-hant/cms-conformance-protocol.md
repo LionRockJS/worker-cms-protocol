@@ -1,6 +1,7 @@
 # CMS 符合性協定
 
 **版本：** 1（草案）
+**草案修訂號：** 1（[變更記錄](changelog.md)）
 **狀態：** 待發表草案
 **原文：** [英文版](../en/cms-conformance-protocol.md)。如兩個版本有歧異，以英文版為準。
 **相關文件：** [CMS 核心協定](cms-core-protocol.md)、[CMS 功能協定](cms-features-protocol.md)、[CMS 發佈協定](cms-publish-protocol.md)、[CMS 插件協定](plugin-protocol.md)、[CMS 安全協定](cms-security-protocol.md)
@@ -25,7 +26,9 @@
 
 本文件以粗體標示規範用語：**必須**（MUST）、**不得**（MUST NOT）、**需要**（REQUIRED）、**建議**（SHOULD）、**不建議**（SHOULD NOT）、**推薦**（RECOMMENDED）、**可以**（MAY）及**可選**（OPTIONAL）。只有以粗體出現時，這些用語才按 RFC 2119 及 RFC 8174 對相應英文大寫用語的定義解釋。
 
-列明各角色及其支援的模組、儲存形式和安全能力。每份聲明涵蓋一個建置版本及一組設定。較早的草案亦標示為第 1 版，因此須列明這些草案的修訂版本。
+規則中的指示即使沒有採用這些用語，例如「須提供理由」或「切勿儲存 token」，亦與**必須**或**不得**具同等約束力。標明僅供參考的部分除外。
+
+列明各角色及其支援的模組、儲存形式和安全能力。每份聲明涵蓋一個建置版本及一組設定。較早的草案亦標示為第 1 版，因此須列明本文件開首的草案修訂號。
 
 | 報告中的角色 | 所依據的協定 | 適用時必做的檢查 |
 | --- | --- | --- |
@@ -215,12 +218,12 @@ H18 至 H23、H30 及 P12 至 P15 須在測試資料的 `event` lect 加入模�
 
 每個案例記為 `pass`、`fail`、`not-run` 或 `not-applicable`。解釋每個省略的案例。缺少必要功能即屬失敗。必要案例未執行時，聲明仍未完成。只在沒有聲稱支援該角色或沒有該可選功能時使用 `not-applicable`。必要案例失敗時，相關範圍不能聲明通過。
 
-報告**必須**列明草案修訂版本、建置版本、設定、角色、模組、安全控制、所選向量及觀察結果。聲明互通性時亦須列出對等端的建置版本。省略憑證及真實使用者資料。以下例子是一份未完成的報告，並非 Worker CMS 的測試結果。
+報告**必須**列明草案修訂號、建置版本、設定、角色、模組、安全控制、所選向量及觀察結果。聲明互通性時亦須列出對等端的建置版本。省略憑證及真實使用者資料。以下例子是一份未完成的報告，並非 Worker CMS 的測試結果。
 
 ```json
 {
   "version": 1,
-  "draftRevision": "example-revision",
+  "draftRevision": 1,
   "implementation": "example-host",
   "build": "example-build",
   "configuration": "single-tenant",
