@@ -1,7 +1,7 @@
 # Worker CMS Protocol
 
 Open protocols for building a CMS, plugin or website that works with
-[Worker CMS](https://github.com/LionRockJS/worker-cms). Draft, version 1.
+[Worker CMS](https://github.com/LionRockJS/worker-cms). Version 1, draft revision 1.
 
 | Protocol | English | 繁體中文 |
 |---|---|---|

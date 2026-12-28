@@ -3,7 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -293,8 +293,8 @@ notice the result, so:
   neither joins nor leaves it.
 - The user's permission and page access MUST be checked for each page when it is
   changed, not only at the start.
-- Each page is changed as if the user had done it alone, with a version, its lifecycle
-  events and the rules for publishing. Events MAY be sent together.
+- Each page is changed as if the user had done it alone, with the same lifecycle
+  events and publishing rules. Add a version if history is enabled. Events MAY be sent together.
 - When part of the pages fail, the rest stay changed, and the CMS MUST tell the user how
   many were done and how many were refused.
 - Replacing text changes exact matches in names and field values. It MUST NOT change
@@ -402,6 +402,12 @@ For one charge the CMS tries these wallets of the same currency, in this order:
 
 A `page_create` price applies to every way of creating or copying a page, the CMS's own
 editor included. Restoring from trash and importing a submission are free.
+
+If any applicable fee is positive, require a verified user before creating
+or copying any page in the request, even when a plugin wallet would pay.
+For plugin calls without that proof, return `401 acting_token_required` for
+the whole request. Create nothing and debit no wallet. A `page-create`
+service grant can cover only requests with no positive fee (Plugin §10.6).
 
 - When several plugins price the same page type, all prices are due. Each plugin's wallet
   is tried for its own part. What is left is added up by currency and charged as in 7.3.

@@ -3,7 +3,7 @@
 <!-- {% raw %} Keeps Jekyll from running the template code shown in this file. -->
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference host:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Reference plugin SDK:** `@lionrockjs/worker-cms-plugin`
@@ -160,8 +160,8 @@ they derive from it (4.7). The secret itself is sent only once, in the enrollmen
 
 - The secret MUST be at least 32 characters from a cryptographically secure
   source.
-- Both sides MUST check the signature before parsing any other trusted header or
-  performing any work.
+- For calls using the pairwise secret, both sides MUST check the signature before
+  parsing any other trusted header or performing any work.
 - Neither side may log the secret, place it in a URL, or send it in a request or response,
   with the single exception of the enrollment claim.
 - A secret MUST NOT be reused for signing public links or tokens. Use a separate
@@ -171,8 +171,8 @@ they derive from it (4.7). The secret itself is sent only once, in the enrollmen
 
 | Header | Sent on | Value |
 | --- | --- | --- |
-| `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Every authenticated call | Proof of the sender, see 4.7 |
-| `x-cms-tenant` | Every authenticated call | Tenant id. Omitted only when the host has no canonical origin configured |
+| `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Every call using the pairwise secret | Proof of the sender, see 4.7 |
+| `x-cms-tenant` | Every call using the pairwise secret | Tenant id. Omitted only when the host has no canonical origin configured |
 | `x-cms-user` | Admin and view calls | JSON, see 4.4 |
 | `x-cms-ui-locale` | Admin calls | Locale code of the admin interface |
 | `x-cms-operation-id` | Hooks, publish calls and replayed work | Idempotency key. The same operation keeps its id on retry |
@@ -228,14 +228,16 @@ plugin, not each action inside it.
 
 ### 4.5 Plugin to host requests
 
+The unsigned enrollment claim follows §7.3 instead of this table.
+
 | Header | Required | Value |
 | --- | --- | --- |
 | `x-plugin-id` | Yes | The manifest `id` |
 | `x-cms-signature`, `x-cms-timestamp`, `x-cms-request-id` | Yes | Proof of the sender, see 4.7 |
 | `x-acting-user-token` | For user actions | The `acting_token` from the request being served |
 | `x-cms-service-token` | For unattended actions under Security §5, §§8.8 and 10.8 | Host-issued, scoped service credential |
-| `If-Match` | For a peer PATCH | Strong validator from the source GET (§10.8) |
-| `x-cms-operation-id` | For a peer PATCH | Unique logical edit id, unchanged on retry (§10.8) |
+| `If-Match` | Optional for ordinary page PUT/PATCH, required for peer PATCH | Copy the ETag from the single-page GET (§§9.4, 10.8) |
+| `x-cms-operation-id` | Peer PATCH, `POST /pages/unpublish`, `DELETE /files` | Unique operation UUID, unchanged on retry (§§10.8, 15.3) |
 | `x-acting-user-id` | No | A user id. An unverified claim, see 4.6 |
 | `x-mask-style` | No | `partial` asks for partial masks instead of `***`, see 8.5 |
 
@@ -287,9 +289,11 @@ that user (10.6).
 
 ### 4.7 Signed requests
 
-Every authenticated call is signed, in both directions. A receiver MUST refuse a call
-without a valid signature. Earlier drafts sent the secret itself in `x-plugin-secret`. A
-sender MUST NOT do so, and a receiver MUST NOT accept it in place of a signature.
+Both directions require signatures for calls using the pairwise secret.
+Public plugin routes (§4.3) and the ticket claim (§7.3) are exempt.
+For every other call the receiver MUST refuse a missing or invalid signature.
+A sender MUST NOT send the secret itself, for example in
+`x-plugin-secret`, and a receiver MUST NOT accept it in place of a signature.
 
 | Header | Value |
 | --- | --- |
@@ -371,8 +375,8 @@ Examples:
 
 ### 4.8 What each route needs
 
-Every route needs a valid signature (4.7). This table sums up what else it needs. The
-sections named have the details. A route that takes a user or a service grant answers
+Every route in this table needs a valid signature (4.7). The unsigned enrollment
+claim follows §7.3. A route that takes a user or a service grant answers
 `401 acting_token_required` without either. When a user token is sent, the host also checks
 the user's own permission ([Security §4](cms-security-protocol.md#4-acting-for-a-user)), except
 for a lookup (8.7).
@@ -382,7 +386,7 @@ for a lookup (8.7).
 | `GET /protocol`, `/content-meta`, `/limits` | None | Not needed |
 | `GET /pages`, `GET /pages/:id`, `POST /pages/list-batch`, `/pages/search` | Read scope | Not needed for masked values. Real values and searches of labelled fields as in 8.6 and 8.8 |
 | `POST /pages/lookup` | Read scope and `lookup:<type>` | Not needed (8.7) |
-| `POST /pages`, `/pages/batch`, `/pages/duplicate` | Write scope | User, or `page-create` |
+| `POST /pages`, `/pages/batch`, `/pages/duplicate` | Write scope | User, or `page-create` only if no positive fee applies (10.6) |
 | `PUT`, `PATCH /pages/:id`, `PATCH /pages/batch` | Write scope | User, or `page-update` |
 | All deletions of pages (9.9) | Write scope | User, or `page-delete` |
 | `POST /pages/publish`, `/pages/unpublish` | Write scope and `publish:trigger` | User, or `page-publish` |
@@ -391,7 +395,8 @@ for a lookup (8.7).
 | `POST /ingest/submissions` | The `submission` hook | Not needed |
 | All of `/state` and `/sequences` | None | Not needed |
 | `GET`, `HEAD /files` | An approved prefix | Not needed |
-| `PUT`, `DELETE /files` | An approved prefix | User, or `file-upload` and `file-delete` |
+| `PUT /files` | An approved prefix | User, or `file-upload` |
+| `DELETE /files` | An approved prefix | User, or `file-delete` |
 | `GET /credits`, `/credits/quote`, `/credits/subscriptions` | None | Not needed |
 | `POST /credits/charge` | None | User only |
 | `POST /credits/usage` | None | User, or `usage-report` |
@@ -448,17 +453,18 @@ the recognized `requiresSecurity` array follow Security §2.
 
 ### 5.2 Behavior fields
 
-All are OPTIONAL.
+All except `trustLevel` are OPTIONAL.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `requiresSecurity` | string[] | Required host controls. Missing requirements block activation, see [Security §2](cms-security-protocol.md#2-security-requirements) |
-| `trustLevel` | string | `server-only`, `sandboxed-ui` or `trusted-ui`, see 5.3 |
+| `trustLevel` | string | REQUIRED. `server-only`, `sandboxed-ui` or `trusted-ui`, see 5.3 |
 | `capabilities` | string[] | Extra powers needing their own approval. Defined: `taxonomy:create`, `publish:trigger`, `audit:read`, `holds:place` (10.7), `identity:email` (8.9), `lookup:` (8.7), `reveal:`, `reveal-spi:`, `reveal-phi:` (8.8) and `replicate:` (10.8) followed by a page type. Only `reveal:*` may request multiple types for review |
 | `hooks` | string[] | Any of `create`, `submission`, `update`, `publish`, `unpublish`, `delete`, `restore`, `purge`, `tag`, see section 11. A host ignores a name it does not know |
 | `replication` | boolean | Requests peer registration under §10.8. Default false. No authority by itself |
 | `publishTarget` | boolean | Receives publish traffic, see section 12 |
 | `pageRevisions` | boolean | Supports ordered publication and removal in section 12. Required for new page deliveries |
+| `staleRevisionErrors` | boolean | Returns `409` and `latest` as specified in §12. Required for new page deliveries |
 | `autoPublishTypes` | string[] | Owned types proposed for republication on save once live. Separate approval per type (6.3) |
 | `autoTenant` | boolean | Supports enrollment, see section 7 |
 | `tenantVars` | string[] | Names of plugin settings an admin can set per tenant, see 5.8 |
@@ -475,10 +481,6 @@ All are OPTIONAL.
 | `credits` | object[] | Prices, see 10.6 |
 | `portableConfigFields` | string[] | Names of plugin configuration fields safe to include in a settings export |
 
-The snake_case spellings `trust_level`, `auto_tenant`, `tenant_vars` and
-`worker_version_id` are legacy aliases. A host SHOULD accept them. New plugins
-SHOULD NOT use them.
-
 ### 5.3 Trust levels
 
 | Level | Meaning | MUST NOT declare |
@@ -489,8 +491,7 @@ SHOULD NOT use them.
 
 `trusted-ui` MUST require an explicit admin grant. Until it is granted, the host
 MUST treat the plugin as `sandboxed-ui` and ignore `fieldTypes`, `editViews`,
-`newViews` and `readViews`. An absent `trustLevel` is a legacy manifest and is
-treated as a request for `trusted-ui`.
+`newViews` and `readViews`. A manifest without a `trustLevel` is invalid (5.10).
 
 ### 5.4 Navigation
 
@@ -574,7 +575,7 @@ until an admin changes that, also when the plugin stops declaring it.
 
 | Key | Values |
 | --- | --- |
-| `publish` | OPTIONAL. Always `strip`: the fields are not published. A host MUST read `ciphertext`, from an earlier draft, as `strip` |
+| `publish` | OPTIONAL. Always `strip`: the fields are not published |
 | `fields` | 1 to 64 lect paths, up to four segments, where `[*]` marks a repeatable. MAY be absent beside `pageName` |
 | `pageName` | OPTIONAL. `{ "class": "pii" }` or another class, when the page `name` itself is personal data, such as the name of a guest, see below |
 | `class` | `pii`: personal, such as an email. `spi`: sensitive personal, such as an identity document number, religion or bank account. `phi`: health |
@@ -591,9 +592,8 @@ in API reads, and MUST never publish `spi` or `phi`. A host that does not suppor
 it MUST refuse the manifest or warn the admin. It MUST NOT ignore the declaration
 silently.
 
-`spi` was added after version 1 was first published. A host that does not know a
-class MUST refuse the manifest, so a plugin SHOULD use `spi` only once its hosts
-support it, and `phi` until then.
+A host that does not know a class MUST refuse the manifest, so a plugin SHOULD use
+`spi` only once its hosts support it, and `phi` until then.
 
 **Personal page names.** Everything here about a labelled field also applies to a `name`
 that `pageName` labels, with these differences:
@@ -601,13 +601,19 @@ that `pageName` labels, with these differences:
 - The host MUST mask the name (8.5) and leave it out of searches, filters and sorting (8.6).
   Peers always receive it masked (10.8). Encrypting it is RECOMMENDED only.
 - The host MUST NOT make the slug from the name. It gives a new page a random slug with at
-  least 64 random bits. For pages from before the label it SHOULD offer the admin new slugs.
-  A plugin MUST NOT put personal data in a slug that it asks for.
-- A snapshot holds the page type instead of the name
-  ([Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect)).
+  least 64 random bits. Apply this rule on import and restore too. A plugin MUST NOT
+  request a slug containing personal data.
+- When adding the label, replace every existing slug unless the host can verify it
+  was generated randomly under this rule. Until then withhold the old slug from reads,
+  search and replication and block publication. Replace or withdraw affected live
+  copies and invalidate old URLs and caches under Publish §4.1.
+- Snapshots use the page type as the name unless Publish §12 permits the name.
+  Approval never permits a personal slug.
 
-A host of an earlier draft ignores `pageName`. A plugin that has to run on one SHOULD keep
-the personal name in a labelled lect field and give the page a neutral name.
+A plugin declaring `pageName` MUST include `personal-page-names` in `requiresSecurity`
+and verify the authenticated offer before sending personal names (Security §2).
+The host MUST keep the registration inactive if either declaration or support
+is missing. Retain existing protections on loss of support.
 
 The host MUST keep the last accepted `publishLect` and `sensitiveFields` for
 each tenant and owned type separately from host rules. Use that copy while the
@@ -801,14 +807,15 @@ The plugin MUST validate `tenant` as a public HTTPS origin, and MUST enroll a ne
 only when its operator has listed that origin. Without a list, only tenants it already
 holds may enroll again. It MUST limit the request rate. It MUST answer `400`, without a
 call to the host, when `plugin_id` is not its own id or the ticket does not have the form
-above. It MUST ignore members it does not know: earlier drafts sent `tenant_vars`. On
+above. It MUST ignore unknown members, including `tenant_vars`. On
 success it answers:
 
 ```json
-{ "ok": true, "tenant": "https://cms.example.com", "ref": "3f2a91c04be7d815", "rotated": false }
+{ "ok": true, "tenant": "https://cms.example.com", "ref": "690b73ccdd458ea3", "rotated": false }
 ```
 
-`ref` is the first 16 hex characters of the SHA-256 of the tenant id. It can
+`ref` is the first 16 lowercase hex characters of the SHA-256 digest of the UTF-8
+bytes of the tenant origin, without a trailing slash. It can
 identify the tenant in public plugin URLs without revealing its origin. It is
 not a secret and authorizes nothing.
 
@@ -872,6 +879,10 @@ have the old one in their cache:
   check again before it refuses the call. It SHOULD do so at most once in ten seconds for
   each tenant, so that false calls cannot cause many reads.
 - A revocation and a changed origin end both secrets at once.
+- Before accepting even a cache hit, every instance on both sides MUST check the
+  current credential generation and revocation status against shared, strongly
+  consistent state or use equivalent synchronous invalidation. Refuse the call
+  if freshness cannot be established. Cache lifetime never extends a grace period.
 
 `POST /__plugin/tenants/revoke` is authenticated. It deletes the tenant record
 and answers `{ "ok": true, "tenant": "..." }`, or `409 legacy_tenant` when the
@@ -916,12 +927,11 @@ then use the language code `mis`, which every host supports. `GET /content-meta`
 
 ### 8.3 Blueprint entries
 
-The entries of a blueprint, and how a host seeds a new page from them, are defined
-in core protocol [section 6](cms-core-protocol.md#6-blueprints).
-
-Each repeatable of a new page starts with one empty item. A plugin MUST ignore items
-with no real value and MUST NOT use the length of an array as evidence that data
-exists.
+[Core §6](cms-core-protocol.md#6-blueprints) defines blueprint entries and
+[§6.2](cms-core-protocol.md#62-initializing-page-content) shows how a host
+initializes page content. Each repeatable starts as `[]`. On update, omit the
+field to keep its items or send `[]` to remove them all. Plugins MUST ignore
+blank items in older content.
 
 ### 8.4 Merge rules
 
@@ -967,8 +977,7 @@ becomes `***`.
   MUST restore a mask from the stored item that it came from, and never from another item
   that now has the same index. An `_id` tells which item that is. When the host cannot tell,
   it MUST refuse the update with `400 invalid_lect`.
-- An `if_lect` snapshot is compared in the style of the request that sends it.
-  A plugin MUST send the same `x-mask-style` on the read and the write.
+- A plugin MUST send the same `x-mask-style` on the read and the write.
 - A plugin MUST NOT treat a masked value as data, for example as an email
   address or a lookup key. A partial mask can look like a real address.
 - A partial mask still discloses part of the value, and common domains are easy
@@ -1201,12 +1210,22 @@ skip some. With `cursor` the host orders by `id`, ignores `offset` and adds `nex
 which is null at the end. A page that matches the whole time MUST come exactly once. A cursor
 is opaque, and fits only a request that is the same otherwise.
 
-**Reading what changed.** `as_of` is a timestamp of the host. Every change that the answer
-does not show yet MUST get an `updated_at` that is not before it. A plugin that keeps a copy
-first reads the whole list, then passes the `as_of` of the first answer as `updated_since`
-the next time, and so on. The same page can come again. Pages that are gone do not appear, so
-the plugin also needs the hooks, and SHOULD compare the uuids of the whole list from time to
-time.
+Each cursor expires 15 minutes after issue. Bind it to the tenant, registration,
+actor, effective access and query parameters other than `cursor` and `offset`.
+Recheck access on every call. Deny unauthorized calls normally. Otherwise return
+`400 invalid_cursor` on expiry, tampering or a binding change. Restart with an
+empty cursor and discard the incomplete scan. After a scope or filter change,
+start a full scan without the previous watermark.
+
+Use UTC whole seconds (`YYYY-MM-DD HH:mm:ss`) for `as_of`, `updated_since` and
+`updated_at` on this route. Reject malformed or nonexistent times with
+`400 invalid_updated_since`. Compare inclusively, including same-second writes.
+
+**Reading what changed.** Fix `as_of` at the start of a scan and return it on every
+step. Every change committed after that boundary MUST have `updated_at` at least
+that high, even across clock corrections. Advance `updated_since` to that value
+only after processing the last step successfully. Deduplicate by UUID (local id on an id-only host).
+Deleted pages disappear, so use hooks and periodically compare the full list too.
 
 `pointer_value` and `field_value` are compared as text, so they match only values
 stored as strings. A numeric range matches only values stored as numbers. Store
@@ -1300,7 +1319,22 @@ Errors: 400 `invalid_body`, `invalid_criteria`, `page_type_required`; 403
 
 Answers `{ "page": Page }`. Here `tags` is a list of tag **ids**. Accepts
 `include_live_status=1`. Errors: 400 `invalid_id`, 404 `not_found`.
-For a peer GET see §10.8 for the additional `replica` member and validator.
+
+For an ordinary single-page GET the host MUST return an `ETag` header. Hash
+the exact UTF-8 JSON bytes of the caller's `page.lect` value after masking,
+excluding the key, surrounding whitespace and page envelope. Use stable JSON
+serialization, preserving key and array order. Encode the SHA-256 digest as
+64 lowercase hexadecimal digits enclosed in double quotes.
+For an empty lect object (`{}`) the response header is
+
+```http
+ETag: "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+```
+
+This tag tracks only the visible lect. Metadata changes and edits hidden by
+the same mask can leave it unchanged. The host MUST send `Cache-Control: no-store`.
+Clients MUST NOT use this tag to revalidate a cached page. Peer GET uses the
+validator and additional `replica` member in §10.8 instead.
 
 ### 9.5 `POST /pages`
 
@@ -1321,7 +1355,7 @@ number as `id` instead.
 | Status | `error` |
 | --- | --- |
 | 400 | `invalid_body`, `page_type_required`, `invalid_id`, `invalid_tags`, `invalid_parent_id`, `parent_not_found`, `unknown_acting_user`, `invalid_uuid`, `invalid_publication_window` |
-| 401 | `acting_token_required` (no proven user and no service grant, or the page has a price, see 10.6) |
+| 401 | `acting_token_required` (no verified user and either no service grant or a positive fee, see 10.6) |
 | 402 | `insufficient_credits` |
 | 403 | `forbidden_page_type` |
 | 409 | `id_conflict`, `uuid_conflict`, `limit_exceeded` |
@@ -1352,15 +1386,26 @@ the fields in 9.5 except `id`, `uuid` and `page_type`, plus:
 | --- | --- |
 | `lect` | Merged by the rules in 8.4 |
 | `tags` | Replaces the page's tags |
-| `if_lect` | The `lect` exactly as the caller last received it, masks and key order included. If the current one differs, nothing is written and the host answers `409 version_conflict` |
 | `version_action` | A label for this version, at most 120 characters |
 
 Answers `{ "page": Page }`. Every update MUST create a new version on hosts that
-keep history. `if_lect` is RECOMMENDED whenever the change depends on what was
-read. In `start`, `end`, `timezone` and `parent_id`, null clears the value.
+keep history. In `start`, `end`, `timezone` and `parent_id`, null clears the value.
 
-Errors: those of 9.5 that apply, plus 400 `invalid_if_lect` and `invalid_lect` (8.5), 404
-`not_found` and 409 `version_conflict`.
+For ordinary updates, `If-Match` is optional and RECOMMENDED when the change
+depends on the lect read earlier. Copy the ETag from §9.4 verbatim, including
+the quotes. Without this header the host skips the lect check.
+
+- Accept one strong entity tag. Reject weak, wildcard, multiple or malformed
+  values with `400 invalid_precondition`.
+- After authorization the host MUST compare the tag with the current §9.4
+  tag for this caller and mask style in the same atomic operation as the
+  update. On mismatch return `412 precondition_failed` without writing.
+  Read again and reconcile before retrying (§15.3).
+- A successful PATCH MUST return the resulting lect ETag as in §9.4.
+  After PUT, use GET to obtain the current tag.
+
+Other errors include those of §9.5 that apply, `400 invalid_lect` (§8.5)
+and `404 not_found`.
 
 `PATCH /pages/batch` takes `{ "pages": [{ id, lect, version_action? }] }` with at
 most 100 entries and answers `{ updated, errors, count }`. Item errors:
@@ -1368,8 +1413,7 @@ most 100 entries and answers `{ updated, errors, count }`. Item errors:
 `forbidden_page_type`.
 
 Peer updates MUST use the single-page PATCH with `If-Match` under §10.8.
-The existing `if_lect` comparison and `409 version_conflict` remain available
-to ordinary plugins. A peer MUST NOT downgrade to an unconditional update.
+A peer MUST NOT downgrade to an unconditional update.
 
 ### 9.8 `POST /pages/duplicate`
 
@@ -1493,8 +1537,8 @@ answers, hooks, snapshots and view requests:
 | `tags`, when it is a list of ids (9.4) | `tag_uuids`, in the same order |
 | `published`, `unpublished` (10.1) | `published_uuids`, `unpublished_uuids`, in the same order |
 
-**Pointers.** A plugin without `uuids: true` in its manifest (5.2) can still read and write
-pointers that hold an `id`, as a string. Therefore:
+**Pointers.** A pointer can hold an `id`, as a string, for example from a plugin without
+`uuids: true` in its manifest (5.2). Therefore:
 
 - A `pointer_value` that is the `id` or `uuid` of a page MUST find the pointers in both
   forms. The same applies to a quota with the scope `per_pointer` (10.5).
@@ -1508,11 +1552,8 @@ pointers that hold an `id`, as a string. Therefore:
 
 **Plugins.** On a host that lists `uuids`:
 
-- A new plugin MUST use uuids only, and ignore the ids that it gets.
-- An older plugin SHOULD replace the ids that it has stored: in its own storage, in state
-  (10.2), and in lect fields outside `_pointers`, which the host cannot recognize as ids.
-- A signed link SHOULD name pages by `uuid`. A plugin SHOULD go on accepting the links with
-  ids that it sent before.
+- A plugin MUST use uuids only, and ignore the ids that it gets.
+- A signed link SHOULD name pages by `uuid`.
 
 A `uuid` proves nothing about who sends it. Permission checks and signatures stay as they
 are.
@@ -1538,8 +1579,10 @@ Item errors: `invalid_id`, `duplicate_id`, `not_found`, `forbidden_page_type`,
 `no_publish_targets`, `publish_failed`, `submission_publish_refused`,
 `regulated_publish_refused`, `invalid_publication_window`, `publish_rules_unavailable`. The last one means that
 the plugin that owns the type is away and its rules are not known (5.7), so it can
-work later. `failed_targets` names destinations that did not confirm. Others may
-have succeeded.
+work later. If any eligible destination has not confirmed, report
+`publish_failed` with those destinations in `failed_targets`. Include only
+fully confirmed pages in `published` and `count`. Partial success still triggers
+one `publish` event under Publish §5.2.
 
 `POST /pages/unpublish` withdraws the published copies and leaves the drafts as they are
 ([Publish §6](cms-publish-protocol.md#6-withdrawing)). It takes the same body and needs the
@@ -1555,9 +1598,9 @@ same scope, capability and authority as `POST /pages/publish`:
 ```
 
 `withdrawal` has the meaning in 9.9. Item errors: `invalid_id`, `duplicate_id`, `not_found`,
-`forbidden_page_type`, `not_published`, `submission_unpublish_refused`. Repeating the call is
-safe. A page whose withdrawal is still pending is listed as `unpublished` again and starts no
-second one.
+`forbidden_page_type`, `not_published`, `submission_unpublish_refused`. Use the operation
+id in §15.3. A new operation lists a page with a pending withdrawal as
+`unpublished` again without starting a second withdrawal.
 
 `POST /ingest/submissions` asks the host to import the records of submission types (5.7)
 that a public site wrote straight to the published store. It requires the `submission` hook, or the
@@ -1610,6 +1653,8 @@ Files live in the host's storage under approved prefixes.
 | `HEAD /files?key=` | Metadata headers |
 | `PUT /files?key=` with a raw body | `{ "ok": true, "key": "...", "size": 1024 }` |
 | `DELETE /files?key=` | `{ "ok": true, "key": "..." }`, also when there is no such file |
+
+Deletion requires the operation id in §15.3. Example listing response follows.
 
 ```json
 {
@@ -1703,14 +1748,18 @@ a user by `x-acting-user-id` alone, the host MUST NOT take credits for it, from 
 wallet:
 
 - `POST /credits/charge` answers `401 acting_token_required`.
-- Creating or copying a page that has a price answers the same, and creates
-  nothing. A page type without a price is not affected.
+- Creating or copying without valid user or service proof also returns
+  `401 acting_token_required`, even when free.
 - `POST /credits/usage` answers the same. A scheduled report has a service grant for
   `usage-report` instead of a user. It can only update a subscription that the user
   already has. When it would start or restart one, the host answers `401` as well.
 
-Without a user, such as for a public form, creating or copying needs a service grant
-(Security §5). It is not charged.
+For creation and copying, check all applicable `page_create` fees before
+writing or charging (Features §7.4). If any fee is positive, a verified user
+is REQUIRED even when a plugin wallet can pay. With only a service grant,
+return `401 acting_token_required` for the entire request, including a mixed
+batch. Create nothing and charge nothing. When all fees are zero or absent,
+a `page-create` grant permits unattended work within its scope (Security §5).
 
 **`GET /credits`** answers `{ balance, shared_balance, balances, shared_balances,
 plugin_balances, credits: [...] }`. The plural fields are keyed by currency. Each
@@ -1722,14 +1771,17 @@ credit has `key`, `label`, `description`, `charge`, `currency`, `page_type`,
 quantity, total, balance, shared_balance, plugin_balance, plugin_only,
 affordable }`.
 
-**`POST /credits/charge`** takes `{ key, quantity, charge_id?, entity_type?,
+**`POST /credits/charge`** takes `{ key, quantity, charge_id, entity_type?,
 entity_id?, note? }` and needs a proven acting user. It answers `{ ok, charged,
 currency, balance, source? }`.
 
 - `quantity` is 1 to 1,000,000.
 - `charge_id` matches `^[A-Za-z0-9._:-]{1,128}$` and makes the charge idempotent.
-  Plugins SHOULD always send one. Reuse for a different charge answers
-  `409 charge_id_conflict`.
+  The plugin MUST supply it and keep it for retries and refunds. A missing or
+  malformed id returns `400 invalid_charge_id` before any debit. Scope the id to
+  the tenant and registration. An identical retry by the same payer returns the
+  original result without charging again. A different user or changed charge
+  under that id returns `409 charge_id_conflict`.
 - A charge MUST be paid in full from one wallet or not at all.
 
 A shortfall answers `402`:
@@ -1917,7 +1969,7 @@ sides' grants and preserve the source classifications. For a path covered
 by several classes, every applicable row below MUST pass. If any required
 grant is absent, mask the value on reads and refuse changes to it. B MUST
 combine the source and local restrictions without discarding either set.
-No administrator maintains a list of editable fields.
+Administrators do not need to maintain a list of editable fields.
 
 | Change to a replicated lect | Required in addition to valid replication and actor scope |
 | --- | --- |
@@ -2087,7 +2139,8 @@ cannot remotely guarantee deletion of a copy already received by B.
 | `create` | A page was created |
 | `submission` | A record from a public site was imported |
 | `update` | A page was saved |
-| `publish`, `unpublish` | Publication changed |
+| `publish` | First confirmed delivery per page and operation (Publish §5.2) |
+| `unpublish` | Withdrawal under Publish §6 |
 | `delete` | A page was moved to trash |
 | `restore` | A page came back from trash, as a draft |
 | `purge` | A page was deleted for good |
@@ -2112,12 +2165,26 @@ purged, it MUST delete what it keeps from that page, its records in state (10.2)
 (10.4) included, unless the law requires it to keep them. For a peer, 10.8 says what happens to
 its copy.
 
-- The host MUST store the notice with the purge and repeat it, with the same operation id and
-  growing pauses, until the plugin answers `2xx`. The plugin answers `2xx` only when the data
-  is gone or a stored job is sure to delete it.
-- The host MUST show the admin which plugins have not confirmed, also when a plugin is
-  unregistered before it did.
-- The host SHOULD send the notice also to a plugin that could read the type in the past.
+- With the purge, durably record a separate obligation for every current or former
+  registration that received or may retain the page. Keep the original tenant,
+  registration, page UUID and operation id across restarts and unregistration.
+- While the original recipient can be authenticated and the notice is authorized,
+  retry with backoff under §4.7 using the same operation id. Send only the affected
+  identifiers and `user: null`. A plugin confirms with `2xx` only after deletion.
+  A durable job may finish later, but until then return `503`. Remember completion
+  so a lost response can be acknowledged again.
+- Use an authorized `file-delete` grant for plugin file deletion. If plugin access
+  ends or the grant is missing, the host MUST arrange authorized cleanup of the
+  affected host state and files, verifying ownership and object versions. Do not
+  grant broader access. Track host cleanup separately from the plugin reply.
+- Revocation takes effect immediately. Stop delivery when authentication or
+  authority ends. Never reuse revoked credentials or redirect a notice to a new
+  registration with the same plugin id. Resume only after verifying the original
+  recipient and fresh authority. If disconnected permanently, require an
+  administrator to verify and audit independent evidence of deletion.
+- Show pending obligations and legal holds to the administrator. A hold suspends
+  affected deletion until release. Neither disconnection, elapsed time nor a hold
+  counts as confirmation. Close only after verifying both plugin and host cleanup.
 
 **Tags.** A `tag` notice has `tags` in place of `page` and `pages`, with up to 100 entries:
 
@@ -2163,10 +2230,11 @@ in the [CMS Publish Protocol](cms-publish-protocol.md).
   where it is an object. The same applies to `lect` in a tag.
 - `tags` are the page's *links*. Their `uuid` identifies the link, and `tag_uuid` the tag.
   `tagCatalogue` holds the *tags* themselves.
-- A target MUST find and link pages and tags by `uuid`. The ids are for targets from before
-  9.12.
-- `page` MAY contain further host columns, such as `creator` and `editors`.
-  Plugins MUST NOT republish columns they do not recognize.
+- A target MUST find and link pages and tags by `uuid`.
+- Hosts MUST omit editing metadata under Publish §4. Targets reading older
+  snapshots MUST ignore all such metadata, including `creator`, `editors`,
+  draft `revision`, `_modifier` and `_updated_at`.
+  Plugins MUST NOT republish those fields or columns they do not recognize.
 - The host MUST apply the effective rules in §5.7 and all restrictions in
   [Publish §4.1](cms-publish-protocol.md#41-reducing-the-lect) before sending,
   including after unregistration.
@@ -2176,11 +2244,13 @@ in the [CMS Publish Protocol](cms-publish-protocol.md).
 - A target that stores tags separately SHOULD implement `publish/tags`.
   Otherwise a renamed tag stays stale until its pages are published again.
 
-A conforming target MUST declare `pageRevisions: true` in its manifest. The
-host MUST check this before sending a new page. A missing or false value
-means the target has not confirmed support. Report it as unavailable for new
-page deliveries. Continue authenticated removals for previous targets and
-track unconfirmed outcomes under Publish §6. During an upgrade, stop earlier
+A conforming target MUST declare both `pageRevisions: true` and
+`staleRevisionErrors: true` in its manifest. Before each page delivery, including
+retries, the host MUST verify both. If either is absent or not true, report the
+target as unavailable for page deliveries. Continue authenticated removals for
+previous targets. If either flag is missing or false, a success status alone
+cannot confirm removal. Keep it pending under Publish §6 until the host verifies
+absence independently and rules out outstanding older writes. During an upgrade, stop earlier
 senders, drain old deliveries and keep the latest revision across restarts.
 
 For `publish/page` and `publish/remove`, the host MUST send
@@ -2386,7 +2456,7 @@ MUST NOT rely on them.
 | `/admin/advanced-search/<type>` | Search within one type | See below |
 
 - `native=1` asks for the host's own view where a plugin has replaced it
-  (section 14). A host SHOULD accept `editor=cms` as an older spelling of it.
+  (section 14).
 - Search takes numbered criteria: `search1` is the text, `path1` a field path as in
   9.10 (empty means every field) and `tags1` a comma-separated list of tag ids. Then
   `search2`, and so on. `operator` is `AND`, `OR` or `NOT`. `pagesize` is 1 to 100,
@@ -2643,14 +2713,43 @@ arrives.
 
 ### 15.3 Retries
 
+**Withdrawal and file deletion.** Before calling `POST /pages/unpublish` or
+`DELETE /files`, verify `operation-receipts` in the authenticated security offer.
+For each new intent send a fresh random UUID in `x-cms-operation-id`. Missing or
+malformed ids return `400 invalid_operation`. Apply these rules to both routes:
+
+- Authenticate and check current authority on every attempt. Scope the id to the
+  tenant and registration. Bind it to the user or service job, method, path, query
+  and exact body bytes. Changed use returns `409 operation_conflict`.
+- Before any effect, durably reserve the id and bind each selected page to its
+  publication or the file to its object generation, including absence. Serialize
+  concurrent duplicates. Commit each effect with its receipt or use equivalent
+  conditional writes. Recovery MUST NOT affect a later publication or replacement.
+- An exact retry returns the recorded status and result without repeating effects
+  or events. A pending withdrawal continues under Publish §6. A new operation
+  observes current state. Keep receipts across restarts for at least 48 hours
+  after completion. Never expire unfinished work.
+- Retry only within 24 hours of the first attempt, with the same operation id and
+  a fresh signed request (§4.7). After that, or if the id is lost, reconcile
+  current state and obtain fresh authorization before initiating a new operation.
+
+**General rules.**
+
 - `4xx` answers other than `429` MUST NOT be retried unchanged.
 - After a `5xx` or a timeout on a write, the outcome is **unknown**. The write may
   have been committed. A plugin MUST check before it repeats a write that is not
   idempotent.
-- Safe to repeat: reads, `tags/ensure`, `taxonomies/ensure`, `PUT /state/:key`, a charge
-  with a `charge_id`, a refund, `POST /pages/unpublish`, `DELETE /files`, and an update
-  with `if_lect`. Before repeating a deletion of pages, verify the intended records. A
-  child selector can match new rows.
+- Reads, `tags/ensure`, `taxonomies/ensure`, charges with the same `charge_id`
+  and refunds with the same `refund_id` are safe to repeat with unchanged input.
+- For ordinary page updates (§9.7), `If-Match` compares only the lect. A change to
+  the name, tags or window can leave it unchanged. After an uncertain outcome,
+  the plugin MUST read the affected records again and compare all intended
+  changes before writing. If already applied, stop. If a concurrent edit or
+  an unknown outcome prevents safe reconciliation, stop for review. Never
+  blindly replay a batch. Peer PATCH uses the receipts in §10.8.
+- Check for intervening writes before repeating `PUT /state/:key`. Before
+  repeating a page deletion, verify the selection. A child selector can match
+  new rows.
 - Not safe to repeat blindly: `POST /pages` and `POST /pages/batch` without a `uuid` for
   every page, `POST /pages/duplicate`, and `POST /sequences/:key/next`. With a `uuid` the
   repeat answers `uuid_conflict` when the first call created the page. On a host that knows
@@ -2658,24 +2757,24 @@ arrives.
 
 ## 16. Versioning and extension
 
-This is protocol version 1. Earlier drafts also report version 1. Check
+This is protocol version 1. Check
 the negotiated modules and security controls before enabling optional
 features. A version number alone does not establish support for §8.8 or §10.8.
 
 **Draft revision.** The six documents share one draft revision, a whole number at the top of
-each. It grows whenever a rule changes, and the [changelog](changelog.md) lists the changes.
-Drafts from before revision 1 have no number. A final version 1 has none either.
+each. It increases when a subsequent draft changes a rule, and the [changelog](changelog.md) lists the changes.
+Revision 1 is the initial draft. Final version 1 omits the draft number.
 
 - A host states its revision as `draft` (16.2), and a plugin as `protocolDraft` (16.1).
 - When the two differ or one is missing, the host SHOULD tell the admin. The number alone
   MUST NOT stop a plugin that otherwise passes every check, and it proves no security control.
 
-Signed requests (4.7) are required, and earlier drafts did not have them. A host and its
+Signed requests (4.7) are required. A host and its
 plugins MUST be updated together, because each refuses the unsigned calls of the other.
 
 - Bind the negotiated version to the registration. A version change MUST
   suspend access pending fresh review.
-- When upgrading from an earlier draft, review existing disclosure approvals
+- When upgrading an existing installation, review existing disclosure approvals
   under §8.8. Never infer SPI, PHI or replication access from `reveal:`.
   Suspend access to affected types if either participant cannot enforce the
   current class rules.
@@ -2714,7 +2813,7 @@ for. It is a positive integer too. A host ignores any other value.
 ```json
 {
   "version": 1,
-  "draft": 2,
+  "draft": 1,
   "modules": ["core", "hooks", "uuids", "replication"],
   "security": {
     "version": 1,
@@ -2812,7 +2911,7 @@ const MANIFEST = {
   name: 'Labeler',
   version: '1.0.0',
   protocolVersion: 1,
-  protocolDraft: 2,
+  protocolDraft: 1,
   requiresSecurity: ['scoped-service-identity'],
   trustLevel: 'server-only',
   uuids: true,
@@ -2921,14 +3020,14 @@ update cannot trigger it again.
 - [ ] Fetches and validates manifests within the size limit (5, 5.10)
 - [ ] Rejects internal plugin URLs and does not follow redirects (4.1)
 - [ ] Creates one secret per plugin and never sends it outside enrollment (4.2)
-- [ ] Signs every call, and refuses unsigned, changed, old and repeated ones (4.7)
+- [ ] Signs calls using the pairwise secret and enforces §4.7, except on ticket claims (§7.3)
 - [ ] Binds manifest ids and takes changed ids offline (6.2)
 - [ ] Stores approvals and checks them on every request (6.3)
 - [ ] Lets only holders of a class approve access to it (6.3)
 - [ ] Enforces required controls on activation, refresh and execution (16.2)
 - [ ] Distinguishes user proof from scoped service authority (4.6)
 - [ ] Tracks outstanding withdrawals for every deletion route (9.9)
-- [ ] Repeats a `purge` notice until each plugin confirms it (11)
+- [ ] Retries authorized `purge` notices and tracks unresolved cleanup after revocation (11)
 - [ ] Gives each page exactly once to a reader with `cursor`, and misses no change after `as_of` (9.1)
 - [ ] Masks a page name labelled as personal, and makes the slug at random (5.7)
 - [ ] Ends the previous secret ten minutes after a rotation at the latest (7.4)
@@ -2974,7 +3073,7 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 
 - [ ] Serves a valid public manifest without secrets, with `protocolVersion` (5, 16.1)
 - [ ] Rejects every other `/__plugin` call that lacks a valid signature (4.3)
-- [ ] Signs every call to the host, and refuses changed, old and repeated ones (4.7)
+- [ ] Signs host API requests except ticket claims and enforces §4.7 on protected routes
 - [ ] Resolves tenant, secret and host URL from one record (4.3)
 - [ ] Enrolls only listed origins, limits the rate and never returns a setting (7.2, 7.4)
 - [ ] Drops a cached secret on rotation and revocation, and after five minutes at most (7.4)
@@ -2989,7 +3088,7 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 - [ ] Handles `forbidden_page_type` and missing modules clearly (3, 6.3)
 - [ ] Inspects per-item `errors` in `200` batch responses (9.6)
 - [ ] Names pages and tags by uuid on a host that lists `uuids` (9.12)
-- [ ] Ignores empty seeded items (8.3)
+- [ ] Ignores blank items in older content (8.3)
 - [ ] Treats write timeouts as unknown outcomes (15.3)
 - [ ] Uses only host paths and shared templates listed here (13.7, 13.8), and works without presence (13.9)
 - [ ] Treats a masked name or email as nobody, and refuses decisions that depend on it (8.9)
@@ -3051,6 +3150,8 @@ It does not yet follow these points:
   `invalid_parent_id` (9.1, 9.5, 9.7, 10.5, 14). For the `parent_id` of a tag it uses
   `parent_tag` (12).
 - It sends the pairwise secret in `x-plugin-secret` and does not sign requests (4.7).
+- It accepts a manifest without a `trustLevel` and treats it as a request for `trusted-ui`
+  (5.3).
 - It has no service grants (Security §5). It lets a plugin create, copy, upload and report
   usage without a user.
 - It lets anyone with `plugin:manage` approve access to personal data (6.3).
@@ -3076,7 +3177,7 @@ It does not yet follow these points:
 - It has no `privacy:` permissions and none of the steps in Security §6.1 for lowering
   protection. An admin approves weaker labels on one screen.
 - It does not support replication (10.8).
-- It does not have the routes and options that draft revision 2 added: `cursor`,
+- It does not have these routes and options: `cursor`,
   `updated_since` and `as_of` (9.1), the `POST` forms of the deletions (9.9),
   `POST /pages/unpublish` (10.1), `DELETE /files` (10.4) and `POST /credits/refund` (10.6).
 - It sends no `restore`, `purge` or `tag` hooks (11), and ignores `pageName` (5.7).

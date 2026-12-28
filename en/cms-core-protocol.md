@@ -1,7 +1,7 @@
 # CMS Core Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Publish Protocol](cms-publish-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -88,7 +88,7 @@ A CMS conforms if it follows sections 4 to 12. These parts are OPTIONAL:
 | Types defined by an admin | 8.1 | Types come only from the CMS itself and from plugins |
 | Custom roles | 11.2 | Only the four standard roles exist |
 | Page access | 11.4 | Roles alone decide who can read and change a page |
-| Version history | 12.3 | A save cannot be undone, and `if_lect` still works |
+| Version history | 12.3 | A save cannot be undone, and `If-Match` still works |
 
 A reader conforms if it follows sections 4 to 6 and 10.
 
@@ -137,7 +137,7 @@ lect, where it can be translated.
 ### 4.1 Slug
 
 - A slug MUST match `^[a-z0-9-]+$` and have at most 200 characters, with an added number
-  included. A longer one from before this rule stays valid until it changes.
+  included.
 - It MUST be unique among drafts of every page type. When a wanted slug is taken,
   the CMS appends `-2`, then `-3` and so on. It MUST NOT refuse the page.
 - To make a slug from a name: lower-case it, replace each run of characters
@@ -168,6 +168,11 @@ bound, an unknown zone needed to resolve it, or an ambiguous or nonexistent loca
 without an explicit offset makes the window invalid. A CMS MUST refuse a change that
 sets an invalid window and MUST NOT publish a page with one. A reader MUST hide an
 existing invalid window until it is corrected.
+
+For numeric offsets in a bound or in a `timezone` used to resolve it, the
+absolute offset MUST be at most 14 hours. Minutes range from 00 to 59 and
+MUST be 00 at hour 14. Both `+14:00` and `-1400` are valid. Treat either sign
+of zero as UTC. Reject out-of-range values without normalizing them.
 
 For a valid window, the status of a page follows in this order:
 
@@ -309,8 +314,7 @@ Keys that start with `_` are reserved for the protocol and the CMS.
 
 When a CMS saves a lect, it MUST give an `_id` to every block and item that has none, and
 MUST keep the ones that are there. An `_id` MUST be unique within its array. Any value that
-is not such a string counts as missing. Content from before this rule has items without
-one until its next save.
+is not such a string counts as missing.
 
 A block without `_type` is of type `default`. A block without `_weight` has its
 position in the array as its weight.
@@ -331,11 +335,6 @@ lect for one.
 - **Drift.** A blueprint can change after content was stored. A reader that
   expects a localized field and finds a scalar SHOULD use the scalar for every
   language.
-- **Nested groups.** Earlier versions of this document stored `link__url` as
-  `"link": { "url": "/more" }`. A CMS MUST read that form for every name with a double
-  underscore that a blueprint declares, and MUST write one key when it saves the page.
-  When both forms are there, the one key wins, unless it is empty. Other readers SHOULD
-  accept both forms while such content can exist.
 
 ### 5.4 Relation to LECT
 
@@ -393,34 +392,93 @@ A blueprint is a JSON array of entries:
   `*link__page` at `_pointers.link__page` (5.1).
 - Repeatables can nest. Editors and forms need to support only two levels.
 
-### 6.2 Seeding
+### 6.2 Initializing page content
 
-A CMS seeds the lect of a new page from its blueprint, before it merges the
-values it was given (section 7):
+When creating a page, the CMS first builds an empty lect from the page type's
+blueprint. If the type has no blueprint, use the one named `default`. Then merge
+the supplied values into that lect (section 7).
 
-| Entry | Seeded as |
+| Entry | Initial value |
 | --- | --- |
 | The page itself | `_type` set to the page type |
 | Attribute | `""` |
 | Pointer | `""` under `_pointers` |
 | Localized field | `{ "<default language>": "" }` |
-| Repeatable | One item with `_weight` 0, seeded from its own entries |
+| Repeatable | An empty array `[]` |
 
-So each repeatable starts with one empty item. Readers MUST ignore items with no real
-value, which `_id` and `_weight` are not, and MUST NOT use the length of an array as
-evidence that data exists.
+Every repeatable MUST start as `[]`. An editor MAY show a blank row for input,
+but MUST NOT store that row just because it displayed it. When the editor adds
+an item, initialize its fields from its own entries. Nested repeatables also
+start as `[]`.
 
-A CMS MAY seed again on later saves, so that pages gain fields added to the
-blueprint. Stored values always win over seeded ones.
+**Example.** An `event` page type has this blueprint. The default content
+language is `en`.
 
-A page type without a blueprint is seeded from the blueprint named `default`.
+```json
+[
+  "@date:date",
+  "*venue:page/venue",
+  "title",
+  { "speakers": ["name", { "talks": ["title"] }] }
+]
+```
+
+Before any values are supplied, the lect looks like this.
+
+```json
+{
+  "_type": "event",
+  "date": "",
+  "_pointers": { "venue": "" },
+  "title": { "en": "" },
+  "speakers": []
+}
+```
+
+The caller supplies a title and a date.
+
+```json
+{ "title": { "en": "Spring Gala" }, "date": "2026-05-01" }
+```
+
+The CMS stores the merged lect. There are still no speakers.
+
+```json
+{
+  "_type": "event",
+  "date": "2026-05-01",
+  "_pointers": { "venue": "" },
+  "title": { "en": "Spring Gala" },
+  "speakers": []
+}
+```
+
+An editor then adds the first speaker. The stored `speakers` field now has one
+item with its own `_id` and no talks.
+
+```json
+{
+  "speakers": [
+    { "_id": "s1", "_weight": 0, "name": { "en": "Alex" }, "talks": [] }
+  ]
+}
+```
+
+On an update, omitting `speakers` keeps the speaker. Sending `{"speakers": []}`
+removes all speakers and leaves the field as `[]`. On later saves the CMS MAY
+initialize missing fields added to the blueprint. This step MUST preserve
+stored values, including empty arrays.
+
+Readers MUST ignore items without any content, including blank rows in older
+records. Neither `_id` nor `_weight` alone counts as content.
 
 ### 6.3 Blocks
 
-A block type has a blueprint of its own. A new block is seeded in the same way,
-with `_type` set to the block type, plus `_id`, `_name` and `_weight`. Its weight
-is one more than the highest weight among the page's blocks. A new item of a
-repeatable gets its `_id` and its weight in the same way.
+Initialize a new block from its own blueprint using 6.2. Set `_type` to the
+block type and include `_id`, `_name` and `_weight`. For both blocks and repeatable
+items, assign an `_id` as in 5.2. The first entry in an empty array starts at
+weight 0. Each subsequent entry added by the editor gets one more than the
+highest weight in that array.
 
 ## 7. Merging
 
@@ -672,24 +730,30 @@ publication rule. The rules are in the
 
 ### 12.1 Create
 
-A CMS creates a page in this order: seed the lect (6.2), merge the given values
-(section 7), make the slug unique (4.1), then store the page, its tags and its
-first version together. If one of them fails, the CMS MUST keep none of them.
+A CMS creates a page in this order: initialize the lect (6.2), merge the given values
+(section 7), make the slug unique (4.1), then store the page and its tags
+together. Include the first version in the same transaction if the CMS keeps
+version history (12.3). If one of them fails, the CMS MUST keep none of them.
 
 ### 12.2 Save
 
-A save merges the lect and replaces the page fields it was given. The page, its
-tags and the new version MUST be stored together.
+A save merges the lect and replaces the page fields it was given. The CMS MUST
+store the page and its tags together, including the new version in the same
+transaction if it keeps history.
 
-Two people can save the same page. A CMS SHOULD notice that the page changed since
-it was read, and MUST do so when a plugin sends `if_lect`, see the plugin protocol,
-[9.7](plugin-protocol.md#97-updates).
+A CMS SHOULD detect concurrent edits. When an ordinary plugin supplies
+`If-Match`, the CMS MUST compare it with the current lect ETag and apply the
+update atomically, even without
+version history. This check covers only the lect. See
+[Plugin §9.7](plugin-protocol.md#97-updates) and §15.3 for retries.
 
 For a peer update the host MUST compare the strong validator and persist the
 change, incremented revision and operation receipt in one atomic operation
 under Plugin §10.8. A rejected edit MUST leave the source unchanged.
 
 ### 12.3 Versions
+
+This section applies only when the CMS keeps version history.
 
 - Each save adds a version with the complete lect as stored, a time and a short
   action label.
@@ -747,16 +811,19 @@ A CMS announces changes to plugins as in the plugin protocol,
 | Create, change or delete a tag | `tag` |
 
 - An event MUST be sent only after the change is stored.
-- A save that also publishes a live page again MAY announce `publish` alone.
+- Announce `publish` on the first confirmed delivery under Publish §5.2. An
+  ordinary save that republishes a live page MAY announce `publish` alone if
+  already confirmed. Otherwise announce `update` for the saved draft.
 - Restoring a version is a save, so it MUST announce `update`.
-- `purge` is repeated until the plugin confirms it. Every other event can get lost, so a
+- Retry `purge` while authorized and track cleanup after revocation under Plugin §11.
+  Every other event can get lost, so a
   plugin that keeps its own copy of pages SHOULD compare it with the CMS from time to time,
   see the plugin protocol, [9.1](plugin-protocol.md#91-get-pages).
 
 ## 13. Versioning and extension
 
 This is version 1. Section 4.5 applies to implementations of the optional
-replication module. For compatibility with earlier v1 drafts, follow
+replication module. For compatibility with existing implementations, follow
 [Plugin §16](plugin-protocol.md#16-versioning-and-extension).
 
 - New optional fields, reserved keys, permissions and field types MAY be added
@@ -791,7 +858,7 @@ replication module. For compatibility with earlier v1 drafts, follow
 
 These are part of the protocol. The default content language is `mis`.
 
-Seeding (6.2). The blueprint of page type `event`:
+Initializing page content (6.2). The blueprint of page type `event`:
 
 ```json
 ["@date:date", "*venue:page/venue", "name", "link__label", "@link__url", "*link__page", { "speakers": ["@email", "name", "*photo", { "talks": ["title"] }] }]
@@ -807,15 +874,7 @@ gives this lect:
   "name": { "mis": "" },
   "link__label": { "mis": "" },
   "link__url": "",
-  "speakers": [
-    {
-      "_weight": 0,
-      "email": "",
-      "name": { "mis": "" },
-      "_pointers": { "photo": "" },
-      "talks": [{ "_weight": 0, "title": { "mis": "" } }]
-    }
-  ]
+  "speakers": []
 }
 ```
 
@@ -940,7 +999,7 @@ gives to an item without one is left out of `result`:
 - [ ] Makes taken slugs unique instead of refusing them (4.1)
 - [ ] Rejects invalid windows and computes the status of valid windows (4.2)
 - [ ] Removes unsafe keys and scalar array members, and keeps unknown fields (5.1)
-- [ ] Seeds and merges as in the test vectors (6.2, 7)
+- [ ] Initializes and merges content as in the test vectors (6.2, 7)
 - [ ] Gives every block and item an `_id`, and merges by it (5.2, 7)
 - [ ] Sets `_type` and its own bookkeeping keys itself (7)
 - [ ] Builds the effective types in the stated order (8.1)
@@ -952,7 +1011,7 @@ gives to an item without one is left out of `result`:
 - [ ] Protects users from someone with fewer permissions (11.2)
 - [ ] Ignores plugin permissions named like its own (11.3)
 - [ ] Keeps page access out of the lect and applies it everywhere, if it has it (11.4)
-- [ ] Stores a page, its tags and its version together (12.1, 12.2)
+- [ ] Stores each page and its tags atomically, including its version when history is enabled (12.1, 12.2)
 - [ ] Tracks withdrawals on single, batch and child deletions (12.4)
 - [ ] Restores a page under its old id (12.5)
 
@@ -960,7 +1019,7 @@ gives to an item without one is left out of `result`:
 
 - [ ] Sorts items and blocks by `_weight` (5.3)
 - [ ] Falls back to the default language only when the key is missing (5.3)
-- [ ] Ignores empty seeded items (6.2)
+- [ ] Ignores blank items in older content (6.2)
 - [ ] Accepts pointers and parents that lead to no page (4.3)
 - [ ] Checks the publication window on each read (4.2)
 - [ ] Escapes content on output, and checks the scheme of addresses (14)
@@ -985,12 +1044,10 @@ gives to an item without one is left out of `result`:
 - It also reads an older content shape with the keys `attributes`, `pointers`,
   `values`, `items`, `blocks` and `tags`, and converts it. It takes a lect for that
   shape when it has no other keys and at least one of these besides `items`.
-- It converts nested groups (5.3) when it opens or saves a page. In searches, publish
-  rules and privacy labels, `link.url` and `link__url` name the same field. Old versions
-  and trash keep the form that they have.
 
 It does not yet follow these points:
 
+- It still puts one blank item in each new repeatable (6.2).
 - It still names `parent_id` as `page_id` for pages (4.3) and `parent_tag` for tags (9).
 - Its editor writes ids into pointers (5.1). They become uuids later, see the plugin
   protocol, [Appendix C](plugin-protocol.md#appendix-c-reference-host-notes).

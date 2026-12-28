@@ -1,7 +1,7 @@
 # CMS Conformance Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md)
 
@@ -34,7 +34,7 @@ exception.
 
 Name each role, its supported modules, store forms and security capabilities.
 A claim covers one build and configuration. Include the draft revision at the top
-of this document because earlier drafts also identify themselves as version 1.
+of this document to identify the exact rules tested.
 
 | Role in a report | Contract | Required checks when applicable |
 | --- | --- | --- |
@@ -105,6 +105,9 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C06 | CMS and reader | Use the value `<b>Gala</b>` in a plain-text title | A displaying reader treats the value as text. A storage-only implementation preserves it as data |
 | C07 | CMS | A user attempts to grant a permission they lack through a role | No new permission is granted |
 | C08 | CMS | Save three items without `_id` and read them back. Send only the `_id` of the third and the first, in that order | Each item got an `_id`. Both remain complete, in the new order, and the second is gone |
+| C09 | CMS and editor | Create the event in Core §6.2. Leave the blank row untouched and save. Add one speaker, update only the title, then send `{"speakers": []}` and save again | Initially `speakers` is `[]`. The first speaker has an `_id`, weight 0 and `talks: []`. The title edit preserves the speaker. After removal `speakers` stays `[]` |
+| C10 | CMS | Create a tagged draft and save a change. Fail the tag write during a second change. Run with each supported history configuration | Page and tags commit together. The failed change leaves both intact. With history, only the first two commits add versions. Without history, neither requires a version |
+| C11 | CMS and reader | Apply the offset vectors in Publish Appendix A to both a bound and a required numeric time zone | Accept `+14:00` and `-1400`. Reject `+14:01`, `-0860` and `+1500` on write and hide existing copies with those invalid offsets |
 
 ## 4. Hosts and plugins
 
@@ -139,7 +142,21 @@ verify that it sends the required information and handles the stated outcome.
 | H33 | Enrollment | Rotate the secret. Use the new one at once and the old one after eleven minutes. Rotate again and revoke | Accepted, then refused. After the revocation both secrets are refused at once |
 | H34 | Files | Delete an uploaded file twice with a proven user, then once with neither user nor service proof | The first two calls succeed and the file is gone. The third answers `401 acting_token_required` |
 | H35 | Host | Read a type with `cursor` in steps of one page while another page is saved. Then change only a weight and read with the first `as_of` as `updated_since` | Every page comes exactly once. The second read holds both changed pages |
-| H36 | Host with publishing | Withdraw the live fixture with `POST /pages/unpublish`, first as a user without `content:publish`, then with it, then again | Refused, then withdrawn with the draft unchanged, then `not_published` |
+| H36 | Host with publishing | Withdraw the live fixture with `POST /pages/unpublish`, first as a user without `content:publish`, then with it, then after completion. Use a new operation id each time | Refused, then withdrawn with the draft unchanged, then `not_published` |
+| H37 | Host and plugin | Declare `pageName` without requiring `personal-page-names`, then require it on a host without the control | Both registrations stay inactive. No personal name is sent |
+| H38 | Host and plugin | Revoke and unregister during an unconfirmed purge. Remove file grants. Register the same plugin id again | No delivery to either registration. Host cleanup uses verified ownership. Pending evidence survives restart. Close only after audited proof of deletion and host cleanup |
+| H39 | Enrollment | Warm two instances, rotate and revoke on one. Try both credentials on the other, then disconnect its freshness check | Neither credential works, including during the outage |
+| H40 | Host and plugin | Change a filter, narrow still-authorized scope or wait 15 minutes between steps. Separately revoke all access | First three return `400 invalid_cursor`. Revocation denies access. Discard partial scans and keep the last completed watermark only for unchanged scope and filters |
+| H41 | Host | Save two pages in the same second as the first step. Scan from that `as_of`, then send an impossible date | Stable UTC boundary across steps. Both changes returned. Bad date gives `400 invalid_updated_since` |
+| H42 | Publishing and files, each supported route | Lose the successful withdrawal or deletion response. Restart, republish or replace the file at the same key, then retry with the same operation id and fresh signature | Original response, one effect. The new copy survives. Changed authorized input under that id gives `409 operation_conflict` |
+| H43 | Publishing and files, each supported route | Omit the operation id, then race identical signed operations with distinct request ids. Retry after 23 hours. Simulate a lost response beyond 24 hours | Missing id gives `400 invalid_operation`. One effect with matching receipts across retries. After the retry window the plugin reconciles before a new decision |
+| H44 | Plugin | Omit `operation-receipts` from the host offer | No plugin withdrawal or file deletion |
+| H45 | Enrollment | Enroll `https://cms.example.com` with a fresh ticket. Send the enrollment and claim without signatures. Then omit the signature on `GET /__cms/protocol` | Enrollment and claim succeed. The response has `ref` equal to `690b73ccdd458ea3`. The unsigned API read returns `403 forbidden` |
+| H46 | Files with service actions | Grant only `file-upload` on one prefix. Try PUT and DELETE there. Switch to only `file-delete` and repeat with fresh operations | Only PUT succeeds first, then only DELETE. Both out-of-grant calls return `403 forbidden_service_action` |
+| H47 | Ordinary plugin | Update only the name using `If-Match` and lose the successful response. Repeat the scenario with another editor changing the name before reconciliation. Keep the lect unchanged | Read current state before writing. No duplicate save, version or event in the first run. Preserve the concurrent edit for review in the second |
+| H48 | Host | GET a page, change the visible lect, then send the old ETag in `If-Match` on PUT and PATCH. Test each supported history configuration | Both return `412 precondition_failed` without changes, even with history disabled |
+| H49 | Host | GET a masked page, then PATCH a visible lect field with the returned ETag in `If-Match`. Repeat GET | Each ETag is the quoted lowercase SHA-256 hex digest of the returned lect JSON. PATCH succeeds and its new tag matches the second GET |
+| H50 | Host | Send ordinary updates with weak, wildcard, multiple and malformed `If-Match` values, then omit the header on an otherwise valid update | Each invalid request returns `400 invalid_precondition` without changes. The unconditional update succeeds |
 
 ### 4.1 Host privacy decisions
 
@@ -196,6 +213,7 @@ Capture requests, source revision, local pending state and audit outcomes.
 | R10 | B | Deliver repeated and reversed hooks and omit a later update. Reconcile the selection after reconnecting | B converges on the current authorized draft. Refreshes do not generate writes. A missing list entry alone never deletes a copy |
 | R11 | A and B | Withdraw publication while draft access remains, then trash the source and confirm deletion | Withdrawal alone preserves draft access. Confirmed deletion blocks use and outbound writes. B never recreates the source |
 | R12 | A | Send a new peer edit without `If-Match`, then with a weak validator, then with current proof but without `page-read` on the job | Return `428 precondition_required`, `400 invalid_precondition` and `403 forbidden_service_action` respectively. No edit commits |
+| R13 | A and B | Pair using the agreed schema and grants without an administrator-maintained list of editable fields. Submit an allowed edit, then a change to a withheld field | The allowed edit succeeds. The protected change returns `403 forbidden_field` |
 
 ## 5. Publishing and sites
 
@@ -217,7 +235,14 @@ Capture requests, source revision, local pending state and audit outcomes.
 | P14 | Publisher | Start with an unlabelled, published synthetic field. Add a strip rule while one destination is offline | Replace or withdraw affected copies, invalidate caches and track cleanup through recovery |
 | P15 | Publisher | Publish the labelled `contact`, approve it as public and publish again, then change its class to `spi` | Left out, then sent readable, then removed from the live copies. Never sent encrypted |
 | P16 | Publisher with plugin targets | Publish and withdraw a page. Restore the publisher from a backup made before both, with the publication still queued | The queued publication is refused with `stale_revision` and not repeated by itself. An administrator is told. A new authorized publication gets a revision above `latest` and succeeds |
-| P17 | File publisher and reader | List pages from the index alone, one of them after its `end`. Then withdraw another | The first is hidden. The second is confirmed as withdrawn only when its file and its entry are gone |
+| P17 | File publisher and reader | Pause before index insertion, after replacing a file with an expired window, and after deleting a file before index removal | Hide each page on direct, list and cached reads. Confirm withdrawal only when both file and entry are gone |
+| P18 | Publisher with plugin targets | Offer only `pageRevisions: true` on an unnumbered target. Return `204` to an older removal. Repeat with both flags and a different draft number | No page delivery or retry to the first target. Removal remains pending without independent verification. With both flags run P05 regardless of draft number |
+| P19 | Publisher | Label a previously public name with a derived slug. Repeat with public approval of the name | Block delivery until the slug is random. Remove old URLs and cached copies. Approval permits the name alone |
+| P20 | File reader | Give two visible pages the same type, slug and publication instant. Reverse the index order | Both lookups select the greater lowercase UUID in ASCII order |
+| P21 | Publisher and target | Include `creator`, `editors`, draft `revision`, `_modifier` and `_updated_at` in the source. Include nested metadata in blocks, repeatables and tags. Capture first publication, retry and separate tag delivery where supported | No editing metadata leaves the publisher. Where applicable, legacy database columns are null and the plugin delivery revision header remains present on page calls |
+| P22 | Target and site reader | Read an older copy with editing metadata, then display or forward it where supported | Content remains readable. No editing metadata is displayed or forwarded |
+| P23 | Publisher | Try a page with no eligible targets. Then use two eligible targets that both time out. Retry the same operation until one confirms | No event before confirmation. One `publish` event on first confirmation. Where implemented, the plugin API reports `no_publish_targets` for no destination and `publish_failed` for unconfirmed delivery |
+| P24 | Publisher | Deliver to two targets. One succeeds, the other fails. Restart and retry the failed delivery successfully | Keep the confirmed copy. Announce `publish` once across both attempts. Where implemented, the initial plugin result lists the failed target in `failed_targets` and excludes the page from `published` and `count` |
 
 ### 5.1 Revision sequence
 
@@ -256,6 +281,9 @@ even when the admin search screen is absent.
 | F07 | State | Give two plugins the same state key | Each sees only its own value |
 | F08 | Live editing | Revoke page access while a browser session is connected | No further snapshots or changes for that session |
 | F09 | Credits | Charge 5 units with a charge id. Refund 2, repeat that refund, then refund 4 more under a new refund id | The 2 units go back once, to the wallet that paid. The last refund answers `409 refund_exceeds_charge` |
+| F10 | Credits and service actions | Fund the plugin wallet. With only `page-create`, try a positive fee on create, copy and a mixed free and paid batch. Repeat with verified user proof instead | Each service request returns `401 acting_token_required` with no creation or debit. User requests succeed and debit the applicable fees once |
+| F11 | Credits and service actions | Create and copy with `page-create` alone, first with no price and then with a zero price | Both configurations permit the authorized work without a debit |
+| F12 | Credits | Omit `charge_id`, then send a malformed id. Charge with a valid id, retry as the same user, then reuse it as a different authorized user. Refund with the original `charge_id` and a fresh `refund_id` | Both invalid requests return `400 invalid_charge_id`. One debit, the same result on retry, `409 charge_id_conflict` for the other user and one refund to the original wallet |
 
 ## 7. Interoperability
 
@@ -295,7 +323,7 @@ data. The following example is an incomplete report, not a test of Worker CMS.
 ```json
 {
   "version": 1,
-  "draftRevision": 2,
+  "draftRevision": 1,
   "implementation": "example-host",
   "build": "example-build",
   "configuration": "single-tenant",

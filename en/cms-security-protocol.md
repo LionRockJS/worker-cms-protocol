@@ -1,7 +1,7 @@
 # CMS Security Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Publish Protocol](cms-publish-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
 
@@ -61,6 +61,7 @@ This is an example for a host with publishing and background service actions.
 ```json
 {
   "version": 1,
+  "draft": 1,
   "modules": ["core", "publishing"],
   "security": {
     "version": 1,
@@ -68,7 +69,8 @@ This is an example for a host with publishing and background service actions.
       "tenant-isolation",
       "acting-user-required",
       "scoped-service-identity",
-      "reliable-withdrawal"
+      "reliable-withdrawal",
+      "operation-receipts"
     ]
   }
 }
@@ -88,6 +90,8 @@ implemented control. Only the host's approved grants authorize actions.
 | `audit-log` | When it implements Features §10 | Features §10.1 |
 | `replica-class-sets` | When it implements replication with complete class arrays and checks every applicable grant | [Plugin §10.8](plugin-protocol.md#108-cms-peer-replication) |
 | `field-level-protection` | When it implements protection at rest and the associated checks of Plugin §§5.7, 8.5 and 8.6 | Those existing rules |
+| `personal-page-names` | When it enforces name masking, search restrictions, random slugs, migration and snapshot rules | Plugin §5.7 and Publish §4.1 |
+| `operation-receipts` | Required when offering publishing or files. Covers withdrawal and file deletion wherever supported | Plugin §15.3 |
 
 A host MUST omit a control it cannot currently enforce. A temporary loss of a
 required control suspends affected work. Discovery and recovery remain possible.
@@ -155,7 +159,8 @@ pairwise credentials, canonical origins and header formats.
   and approval before use. A host MUST stop accepting revoked credentials and
   grants immediately. Follow Plugin §7.4 for rotation at the plugin.
 - Check authentication before using caller-supplied identity or content.
-  Public routes remain those explicitly defined by Plugin §4.3. Treat public
+  Plugin §4.3 lists public plugin routes. The host also accepts the unsigned
+  enrollment claim authenticated by a single-use ticket (Plugin §7.3). Treat public
   manifests, templates and visitor input as untrusted.
 
 ## 4. Acting for a user
@@ -201,7 +206,7 @@ The plugin MUST require `scoped-service-identity` if it depends on this facility
 | Service action | Plugin API routes under `/__cms` |
 | --- | --- |
 | `page-read` | Scheduled reads of real values under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH. An ordinary read with masked values needs no grant |
-| `page-create` | `POST /pages`, `/pages/batch`, `/pages/duplicate` |
+| `page-create` | `POST /pages`, `/pages/batch`, `/pages/duplicate` only when no positive fee applies (Plugin §10.6) |
 | `page-update` | `PUT` or `PATCH /pages/:id`, `PATCH /pages/batch` |
 | `page-delete` | `DELETE /pages/:id`, `/pages/batch`, `/pages/children`, and `POST /pages/delete-batch`, `/pages/delete-children` |
 | `page-publish` | `POST /pages/publish`, `/pages/unpublish`, or an update that would automatically republish |
@@ -301,7 +306,7 @@ edit or clear the retained plugin rules without contacting the former plugin.
 **Empty type.** To clear retained rules or approve a weaker declaration,
 require `privacy:manage` and explicit host confirmation under §6.
 Verify at commit that no affected records remain, including trash, restorable
-versions, pending imports, managed copies and outstanding withdrawals. If the
+versions, pending imports, managed copies, unresolved purges and outstanding withdrawals. If the
 host cannot establish this, it MUST NOT use the empty-type procedure. A later
 restore MUST recover the applicable protection before making data accessible.
 Quarantine records whose policy cannot be recovered.
@@ -368,8 +373,7 @@ Use a null actor for service work. Preserve the user on verified deferred work.
 
 ## 9. Compatibility
 
-This is version 1. Implementations of an earlier draft can also report version
-1. Check the security offer and required modules before enabling dependent
+This is version 1. A version number alone cannot establish support. Check the security offer and required modules before enabling dependent
 features. Keep unsupported actions unavailable. Use the [conformance cases](cms-conformance-protocol.md)
 for the roles claimed. An implementation report describes a tested build and
 configuration. It cannot grant access.

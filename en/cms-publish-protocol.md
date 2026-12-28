@@ -1,7 +1,7 @@
 # CMS Publish Protocol
 
 **Version:** 1 (draft)
-**Draft revision:** 2 ([changes](changelog.md))
+**Draft revision:** 1 ([changes](changelog.md))
 **Status:** Draft for publication
 **Reference CMS:** [Worker CMS](https://github.com/LionRockJS/worker-cms)
 **Companions:** [CMS Core Protocol](cms-core-protocol.md), [CMS Features Protocol](cms-features-protocol.md), [CMS Plugin Protocol](plugin-protocol.md), [CMS Security Protocol](cms-security-protocol.md), [CMS Conformance Protocol](cms-conformance-protocol.md)
@@ -110,14 +110,20 @@ moment. The JSON form and its fields are in the plugin protocol,
 - Pointers MUST hold uuids. When a plugin left an id in the draft, see the plugin protocol,
   [9.12](plugin-protocol.md#912-ids-and-uuids), the CMS MUST send the page's `uuid`
   instead, or an empty string when no page has that id.
-- Page access limits, versions and other data about editing MUST NOT be sent.
+- Before any delivery, omit page access limits, version history, draft
+  `revision`, `creator`, `editors` and other editing metadata. Remove `_modifier`
+  and `_updated_at` at every depth in page and tag lects, including blocks and
+  repeatables. This also applies to separate tag deliveries. No field rule or
+  approval can restore these values. Keep the delivery revision header in
+  Plugin §12 separate from the draft revision.
 - All targets of one publication MUST get the same snapshot, apart from what the
   plugin protocol hides from a single plugin,
   [12.1](plugin-protocol.md#121-what-a-target-receives).
 
 ### 4.1 Reducing the lect
 
-A CMS MUST reduce the lect before it leaves for any target, in this order:
+After removing editing metadata (§4), the CMS MUST reduce the remaining lect
+in this order before delivery to any target.
 
 1. **Field rule.** Apply every applicable `publishLect` rule, including retained
    restrictions. Keep only fields permitted by every rule.
@@ -163,6 +169,9 @@ A page's `name` and `slug` are public and not reduced, so personal data does not
 them. When the name of a type is labelled as personal by `pageName`
 ([Plugin §5.7](plugin-protocol.md#57-content-types)), the snapshot MUST hold the `page_type`
 as its `name`, unless the name is approved as public (section 12).
+Require a verified random slug for a labelled name, even with that approval.
+Block delivery until migration under Plugin §5.7 is complete. Apply the same
+cleanup as for any tighter rule to copies with old personal slugs.
 
 ## 5. Publishing
 
@@ -207,8 +216,16 @@ announce `publish`.
    NOT stop the others.
 3. Report the targets that failed, by name. When no target may receive the page, say
    so. It was not published.
-4. Announce `publish`, see the core protocol,
-   [12.7](cms-core-protocol.md#127-events).
+4. For each page in a publication operation, announce `publish` once on the
+   first confirmed delivery to an eligible target, including on retry (Core
+   [12.7](cms-core-protocol.md#127-events)). Record this decision durably with
+   the confirmation. Further confirmations, retries and restarts MUST NOT
+   generate another event for that page and operation.
+
+With no eligible target or no confirmation, do not announce `publish`. A
+timeout leaves delivery uncertain. With partial success, keep confirmed copies
+and report all unconfirmed targets. The event means at least one target
+confirmed delivery. It makes no claim about the other targets or the window.
 
 - Publishing the same page again replaces the copy completely. A field, link or tag
   that is no longer in the snapshot MUST be gone from it.
@@ -278,7 +295,7 @@ A store holds its own list of tags. A site needs it to turn a link into a name.
 - Taxonomies are not published. `taxonomy_slug` on a tag is the key to group by.
 - A tag can arrive before its parent. It is linked when the parent arrives (8.2).
 - A CMS SHOULD offer to send all tags again, for a store that missed some.
-- A store gets the `name` and the whole `lect` of a tag. Privacy labels do not apply to
+- A store gets the tag name and the `lect` after removal of editing metadata (§4). Privacy labels do not apply to
   tags, so personal data does not belong in them.
 
 Files hold tags inside each page, so there a renamed tag stays as it was until the
@@ -309,7 +326,7 @@ several CMSs is in 8.3.
 | `lect` | text or null | The reduced lect, encoded as JSON |
 | `parent_id` | 64-bit integer or null | `id` of the parent in this table, see 8.2 |
 | `parent_uuid` | text or null | `uuid` of the parent page, also when it is not in the store |
-| `creator`, `editors` | integer, text, or null | User ids of one CMS, which mean nothing elsewhere. A CMS SHOULD leave them null |
+| `creator`, `editors` | integer, text, or null | Legacy columns. Publishers MUST write null on insert and replacement |
 
 `page_tags`:
 
@@ -441,13 +458,18 @@ The index is `{ "generated_at": "...", "pages": [...] }`. An entry has `uuid`, `
 - The CMS MUST write the page file before the index. To withdraw a page it MUST remove
   the file before the entry.
 - Two publications at the same time MUST NOT lose an entry of the index (5.3).
-- A site MUST treat a listed page without a file as withdrawn.
 - The files carry no page `id`. A pointer or parent leads to `pages/<uuid>.json`.
-- A site MAY build a list from the index alone. It MUST check the window of each entry
-  (10.1). An entry without the key `start` was written before the index held windows, so the
-  site MUST read the page file first.
-- Because of such lists, a withdrawal is confirmed (6) only when both the file and the entry
-  are gone.
+- A page is visible only when the current index names its UUID and the current
+  page file exists with that UUID. The file is authoritative for content, slug,
+  ordering and the window (§10.1). Use the index to find candidates. Before
+  serving a page or list entry, verify both, including on cached reads (§10.4).
+  A consistent snapshot or equivalent validated cache MAY avoid separate reads.
+  Never display stale index fields. Hide the page if either check fails.
+- Thus a new file alone stays hidden, a replacement file supersedes stale
+  metadata, and a missing file counts as withdrawn even while listed. Invalidate
+  affected caches at each change or revalidate before serving. Retry incomplete
+  writes under §5.3. Confirm withdrawal (§6) only after both objects for the
+  page (file and index entry) are gone.
 
 ## 10. Reading
 
@@ -462,8 +484,8 @@ only one kind of site shows behind a signed link, such as the guests of an event
 - A site MUST check the window of a page on each read, see the core protocol,
   [4.2](cms-core-protocol.md#42-publication-window). A page that is `scheduled` or
   `ended`, or has an invalid window, MUST look the same as one that does not exist.
-- A site MUST NOT show `creator`, `editors` or the lect keys `_modifier` and
-  `_updated_at`.
+- Readers MUST accept older copies containing editing metadata (§4) and
+  ignore it. Never display or redistribute it.
 
 ### 10.2 Finding pages
 
@@ -471,6 +493,8 @@ only one kind of site shows behind a signed link, such as the guests of an event
   because a draft can be renamed and give its old slug to another page before either
   is published again. Take the one that was written last. If a database has the same time
   for both, take the higher `id`, so that every read finds the same page.
+  In a file store compare `published_at` instants from the files and break ties
+  by choosing the lexicographically greatest lowercase UUID in ASCII order.
 - **Lists.** Order by `weight`, then by `name`. Pages of a tag are ordered by the
   weight of the link first.
 - **Parents and pointers.** `parent_id` leads to the parent, and `parent_uuid` names it. A
@@ -531,7 +555,7 @@ A submission is one new row in `pages`:
 | `uuid` | A new random one, or left out |
 | `created_at` | Left out, or the current time. The import follows this order |
 | `name` | A short label for editors, not empty. It SHOULD NOT hold personal data unless 11.3 replaces it |
-| `slug` | Matches `^[a-z0-9-]+$` |
+| `slug` | Matches `^[a-z0-9-]+$`. Never include personal data. For a personal name use at least 64 random bits |
 | `page_type` | A submission type. It MUST NOT be a type that a site shows |
 | `lect` | A valid lect, encoded as JSON |
 | `parent_id` | `id` of the published page it belongs to, or null |
@@ -566,9 +590,10 @@ each one whose `uuid` the CMS does not know:
 1. Create a draft with the same `uuid`, an `id` of its own, and the row's `name`,
    `slug`, window, `page_type`, `weight`, `lect` and `created_at`. A slug that is taken
    gets a number, see the core protocol, [4.1](cms-core-protocol.md#41-slug).
+   For a labelled name, generate a fresh random slug instead (Plugin §5.7).
 2. Keep `parent_uuid`, and set `parent_id` to the `id` of the draft that it names, or to null
    when there is none.
-3. Add a first version.
+3. Add a first version if the CMS keeps version history.
 4. Announce `submission`, and not `create`.
 
 - An import MUST be safe to repeat. The `uuid` tells whether a row was imported.
@@ -586,7 +611,8 @@ each one whose `uuid` the CMS does not know:
 - The row stays in the store as written unless the type has privacy labels
   or retained publication restrictions. In either case, once the draft is
   stored, the CMS MUST replace the row's lect with the reduced one (4.1) and its
-  `name` with the `page_type`. The draft keeps the name.
+  `name` with the `page_type`. The draft keeps the name. For `pageName`,
+  also replace the stored submission slug with the random draft slug.
   Until then the store holds what the visitor sent. This does not apply to a
   draft of another CMS (8.3).
 
@@ -617,13 +643,13 @@ labelled by `pageName` counts as such a field.
   field gets one of these classes.
 - An approval covers no other field, page type or destination. When it is withdrawn, the
   CMS replaces or withdraws the live copies as in 4.1.
-- A CMS MUST NOT publish encrypted values, nor keys to read them. An earlier draft allowed
-  both, with keys in a table `published_page_keys`. A CMS that used it MUST publish those
+- A CMS MUST NOT publish encrypted values, nor keys to read them. A CMS that
+  stored keys in `published_page_keys` MUST publish those
   pages again without them and empty that table.
 
 ## 13. Versioning and extension
 
-This is version 1. Deployments using an earlier draft MUST review shared
+This is version 1. Existing deployments MUST review shared
 working database access against §8.4 and remove cross-operator access before
 using §8.3. Snapshot formats remain unchanged. Replication is optional.
 
@@ -663,9 +689,15 @@ Reducing the lect (4.1). `approved` lists the fields that are approved as public
 ```json
 [
   {
-    "case": "Without a rule the lect is sent whole",
+    "case": "Without a field rule all content remains after metadata removal",
     "lect": { "_type": "event", "date": "2026-05-01", "_blocks": [{ "_type": "text", "_weight": 0 }] },
     "result": { "_type": "event", "date": "2026-05-01", "_blocks": [{ "_type": "text", "_weight": 0 }] }
+  },
+  {
+    "case": "Editing metadata is stripped even when named in keep",
+    "lect": { "_type": "event", "_modifier": 42, "_updated_at": "2026-05-01 10:00:00", "speakers": [{ "_id": "s1", "name": "Alex", "_modifier": 42 }] },
+    "publishLect": { "keep": ["_modifier", "_updated_at", "speakers"] },
+    "result": { "_type": "event", "speakers": [{ "_id": "s1", "name": "Alex" }] }
   },
   {
     "case": "keep leaves the named keys, _type and _pointers",
@@ -718,6 +750,11 @@ Window (10.1). `now` is in UTC. Each page has a stored copy. The test result
   { "case": "Live at the exact start", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T10:00", "end": null, "timezone": null, "status": "live" },
   { "case": "Ended at the exact end", "now": "2026-05-01T10:00:00Z", "start": null, "end": "2026-05-01 10:00:00", "timezone": null, "status": "ended" },
   { "case": "Offset as time zone", "now": "2026-05-01T01:59:00Z", "start": "2026-05-01T10:00", "end": null, "timezone": "+0800", "status": "scheduled" },
+  { "case": "Positive offset limit", "now": "2026-05-01T10:00:00Z", "start": "2026-05-02T00:00+14:00", "end": null, "timezone": null, "status": "live" },
+  { "case": "Negative offset limit", "now": "2026-05-01T10:00:00Z", "start": "2026-04-30T20:00", "end": null, "timezone": "-1400", "status": "live" },
+  { "case": "Offset exceeds limit", "now": "2026-05-01T10:00:00Z", "start": "2026-05-02T00:00+14:01", "end": null, "timezone": null, "status": "invalid" },
+  { "case": "Offset minutes overflow", "now": "2026-05-01T10:00:00Z", "start": null, "end": "2026-05-02T00:00", "timezone": "-0860", "status": "invalid" },
+  { "case": "Offset hours overflow", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T00:00", "end": null, "timezone": "+1500", "status": "invalid" },
   { "case": "Named time zone in summer time", "now": "2026-07-01T08:30:00Z", "start": "2026-07-01T09:30", "end": null, "timezone": "Europe/London", "status": "live" },
   { "case": "Named time zone in winter time", "now": "2026-01-15T08:30:00Z", "start": "2026-01-15T09:30", "end": null, "timezone": "Europe/London", "status": "scheduled" },
   { "case": "An offset in the value wins", "now": "2026-05-01T10:00:00Z", "start": "2026-05-01T10:00Z", "end": null, "timezone": "Asia/Hong_Kong", "status": "live" },
@@ -898,4 +935,4 @@ It does not yet follow these points:
   comes twice. So it shows such a page as `live` where 10.1 hides it.
 - It publishes again on save for every type in `autoPublishTypes`, without an approval for
   each type (5).
-- It sends no page revisions to plugin targets, and does not check `pageRevisions` (5.3).
+- It sends no page revisions to plugin targets, and does not check `pageRevisions` or `staleRevisionErrors` (5.3).
