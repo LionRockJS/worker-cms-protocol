@@ -13,3 +13,5 @@ Credit checks F15–F18 cover idempotent plugin wallet adjustments under Plugin 
 
 H60–H63 cover list filters and lookup responses with and without UUID support.
 P29–P31 cover restricted tags and cleanup of published copies.
+
+C18 and H64 cover the limits of page access under Core §11.4, for users and for plugins.

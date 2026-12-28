@@ -114,6 +114,7 @@ checking an API batch, inspect each item as well as the HTTP status.
 | C15 | CMS with history | Save one speaker and no blocks. Add a speaker and a block, edit the original speaker, then restore the earlier version | Only the original speaker remains with the earlier values and `_id`. No `_blocks` key. One new version and one `update` event |
 | C16 | Reader | For both blocks and repeatable items, read four nonempty entries A, B, C, D with `_weight` values 1, absent, 0, absent respectively | Both display B, C, D, A. Missing weights count as 0 and ties preserve array order |
 | C17 | CMS | Give A and B equal numbers of permissions. Only B can publish. A otherwise has authority to manage accounts. Have A separately attempt to remove B and to change B's roles, email address and sign-in method | All four attempts are denied. B's account is unchanged |
+| C18 | CMS whose page access can add rights | Take a user without any `content:` permission or `pii:reveal`. Give them read and edit access to the fixture only, which holds a value that is masked for them. Have them edit it, edit another page, then publish the fixture, change its window and delete it | Only the edit of the fixture succeeds. The value stays masked. The other attempts are refused and change nothing |
 
 ## 4. Hosts and plugins
 
@@ -175,6 +176,7 @@ verify that it sends the required information and handles the stated outcome.
 | H60 | Host | On `GET /pages` use `ids=7,12&slugs=spring,autumn` with four distinct matching pages. Separately use `pointer_values=a%2Cb` and `field_values=a,,%20b,a` with their keys. Try `field_value=Lee%2CAnn` | All four direct matches. Each plural filter matches a or b once per page. The singular filter matches only the literal `Lee,Ann` |
 | H61 | Host | For each of `ids`, `slugs`, `pointer_values` and `field_values`, repeat the query parameter, then separately send an empty value or only commas and spaces. Supply any required key | Each request returns `400 invalid_query` without listing pages |
 | H62 | Host | In `POST /pages/list-batch` filter by `"ids":[7,12]` and separately by `"field_values":["Lee,Ann",""]` with its key. For each parameter try a comma-separated string, an empty array and an array containing null | The first filter selects both ids. The second matches the literal name and the empty string. Each malformed query returns `400 invalid_query` |
+| H64 | Host with page access | Limit the fixture to one user. Without user proof, get it by id, then list, search and count its type. Where service actions are supported, use valid grants to read, update, publish and delete it, with `PATCH` and `DELETE /pages/:id` for the update and deletion. Repeat all of this with proof of a user who has the `content:` permissions but no access to the page | The page is in no list, result or total. Every call that names it reports `not_found`. The page and its published copies do not change |
 
 ### 4.1 Host privacy decisions
 
