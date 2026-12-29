@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Worker CMS Protocol in 3D</title>
+<meta name="claude:search" content="A five-minute 3D animated explainer of the Worker CMS Protocol, played in the browser like a short captioned film with a spoken narration. A designer-toy character in a black beanie plays one page, Spring Gala, and walks it from draft to public website, through roles, publishing, replies, plugins, personal data and shared copies. Viewers can play, pause, mute, scrub, change speed and jump between 13 chapters, in English or Traditional Chinese (繁體中文). Vinyl-toy style in grey, black and lilac.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Montserrat:wght@600;700;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+<style type="text/tailwindcss">
+@theme{
+ --font-sans:Montserrat,"Noto Sans HK","PingFang HK","Microsoft JhengHei","Helvetica Neue",sans-serif;
+ --color-ink:#18181c;--color-lilac:#b3a2ec;--color-pale:#eeeef3;
+}
+@layer base{
+ html,body{@apply h-full overflow-hidden}
+ body{@apply m-0 bg-[#e2e2ea] font-sans font-semibold text-ink;color-scheme:light}
+ button,a{@apply cursor-pointer}
+ :focus-visible{outline:3px solid var(--color-ink);outline-offset:3px}
+}
+@custom-variant poster (&:is(.poster *));
+@custom-variant low (@media (max-height:520px));
+@utility ctl{@apply inline-grid h-11 min-w-10 shrink-0 place-items-center rounded-full px-1 md:min-w-11 md:px-2 font-bold transition-colors hover:bg-white/70}
+h1:lang(zh-Hant){letter-spacing:0;font-weight:900;line-height:1.08}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.rise{animation:rise .35s ease-out}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="film" class="poster relative h-full overflow-hidden">
+ <canvas id="view" class="absolute inset-0 block size-full cursor-grab touch-none active:cursor-grabbing" role="img" aria-label="Animated illustration. The caption below describes each step."></canvas>
+ <p id="brand" class="pointer-events-none absolute top-5 left-[max(4vw,16px)] m-0 text-[22px] leading-[.9] font-extrabold tracking-[-.05em] uppercase poster:invisible">Worker CMS<br>Protocol</p>
+ <button id="lang" lang="zh-Hant" class="absolute top-3.5 right-[max(4vw,16px)] h-11 rounded-full bg-white px-5 font-bold hover:bg-pale">繁體中文</button>
+ <section class="pointer-events-none absolute inset-x-0 bottom-0 px-[max(4vw,16px)] pb-2.5 *:pointer-events-auto">
+  <div class="mx-auto grid min-h-[164px] max-w-[1320px] content-start gap-x-10 gap-y-2 md:min-h-[128px] md:grid-cols-[5fr_7fr] md:content-end md:items-end low:min-h-[70px] poster:md:grid-cols-1 poster:md:gap-y-5 poster:md:pb-8">
+   <h1 id="ch" class="m-0 text-[clamp(27px,3.9vw,56px)] leading-[.9] font-extrabold tracking-[-.055em] text-balance uppercase poster:text-[clamp(40px,6vw,96px)] poster:md:max-w-[7.4em] low:text-[26px] low:poster:text-[34px]">The Worker CMS Protocol in five minutes</h1>
+   <div class="md:pb-1"><p id="cap" aria-live="polite" class="m-0 max-w-[36em] text-[clamp(17px,1.65vw,23px)] leading-[1.32] text-pretty poster:md:max-w-[24em] low:text-[16px] [&_a]:underline [&_a]:underline-offset-4">Follow one page from its first draft to the public web, and see the rules that keep it safe on the way.</p>
+    <button id="big" disabled class="fixed top-24 left-1/2 inline-flex h-[60px] -translate-x-1/2 poster:static poster:mt-4 poster:mb-1 poster:translate-x-0 md:top-4 items-center gap-3 rounded-full bg-ink pr-8 pl-6 text-[21px] font-bold text-white hover:bg-[#3b3c43] disabled:opacity-60 [&[hidden]]:hidden"><svg viewBox="0 0 24 24" class="size-7 fill-current"><path d="M6 3.500v17l15-8.500z"/></svg><span class="whitespace-nowrap">Loading…</span></button></div>
+  </div>
+  <div class="mx-auto mt-1.5 flex max-w-[1320px] flex-wrap items-center gap-x-0 md:gap-x-2">
+   <button id="prev" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+   <button id="play" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
+   <button id="next" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+   <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="319" aria-valuenow="0" class="order-first flex h-11 flex-[1_1_100%] cursor-pointer touch-none items-center gap-[2px] rounded-lg md:order-none md:flex-[1_1_260px] md:gap-[3px]"></div>
+   <span id="time" class="ml-auto text-[15px] whitespace-nowrap tabular-nums md:text-[16px]">0:00 / 5:19</span>
+   <button id="mute" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.5 4.5 0 0 1 0 7M17.5 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button id="speed" class="ctl">1×</button>
+   <button id="full" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.5 14H20v6h-6v-2.5h3.500z"/></svg></button>
+  </div>
+ </section>
+</main>
+<script type="module">
+// Same film as index.html, told by 3D toys. Captions, timings and narration tracks are shared: change them in both.
+Promise.all(['three','three/addons/geometries/RoundedBoxGeometry.js','three/addons/utils/BufferGeometryUtils.js','three/addons/math/SimplexNoise.js'].map(m=>import(m))).then(([THREE,{RoundedBoxGeometry},{mergeGeometries},{SimplexNoise}])=>{
+/* ---------- 繁體中文 for every label. Captions carry both languages beside their time ---------- */
+let lang='en',idle=0;
+const ZH={
+ "Spring Gala":"春日晚會","Websites":"網站","Plugins":"插件","Other CMSs":"其他 CMS","Publish":"發佈","Plugin":"插件",
+ "one value":"單一值","per language":"按語言","a list":"清單","a pointer":"指標","Stored page":"已儲存頁面","Sent":"送出",
+ "City Hall":"大會堂","1 May":"5 月 1 日","8 May":"5 月 8 日","kept":"保留","Stored list":"已儲存清單","Sent list":"送出清單",
+ "Draft":"草稿","Public copy":"公開副本","Taken down":"已撤回","Trash":"回收筒","Viewer":"檢視者","Moderator":"審閱者",
+ "Editor":"編輯者","Admin":"管理員","Write":"撰寫","Delete":"刪除","Everything":"所有權限","Account only":"只有帳戶",
+ "Snapshot":"快照","Privacy check":"私隱檢查","Database":"資料庫","Files":"檔案","Files: failed":"檔案：失敗","same id 7f3c":"相同 id 7f3c",
+ "Published":"已發佈","Page not found":"找不到頁面","Too early":"太早","Live":"公開中","Ended":"已結束","start":"開始",
+ "end":"結束","Ended page":"已結束的頁面","No such page":"不存在的頁面","Will you come?":"你會出席嗎？","Yes":"會","Yes!":"會！",
+ "Store":"發佈庫","Site":"網站","Visitor":"訪客","Reply":"回覆","Already here":"已經匯入","Never public":"永不公開",
+ "Events":"活動","I would like to\u2026":"我想要…","Manage events":"管理活動","Publish pages":"發佈頁面","Read contacts":"讀取聯絡人","changed":"已更改",
+ "Page updated":"頁面已更新","Guest":"賓客","Email":"電郵","ID number":"身分證號碼","Health note":"健康備註","Asthma":"哮喘",
+ "Personal":"個人","Sensitive":"敏感","Health":"健康","Needs approval":"須經批准","Owner":"來源","Copy":"複本",
+ "Revision 15":"修訂號 15","Revision 16":"修訂號 16","Revision 17":"修訂號 17","Based on 15":"依據 15","Based on 16":"依據 16","Compare":"比較",
+ "then decide":"再作決定","Media":"媒體","Search":"搜尋","Credits":"點數","Background":"背景工作","Audit log":"審計日誌",
+ "Sub-accounts":"子帳戶","Shared login":"共用登入","Not enough":"並不足夠",
+ "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
+ "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
+ "This CMS supports":"此 CMS 支援","Hooks":"Hook","Publishing":"發佈","What do you have?":"你支援甚麼？","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
+ "Saving a change":"儲存修改","The life of a page":"頁面的生命週期","Who may do what":"誰可以做甚麼","Going public":"公開頁面","On the website":"在網站上","Replies come back":"收集回覆",
+ "Adding a plugin":"加入插件","Personal data":"個人資料","Two CMSs, one page":"兩個 CMS，一個頁面","Optional extras":"可選功能","Come and join in":"一起加入","The Worker CMS Protocol in five minutes":"五分鐘認識 Worker CMS 協定",
+ "Follow one page from its first draft to the public web, and see the rules that keep it safe on the way.":"跟隨一個頁面，由第一份草稿走到公開網站，看看沿途有哪些規則保護它。","Worker CMS Protocol explained":"Worker CMS 協定動畫解說","Animated illustration. The caption below describes each step.":"動畫插圖。下方字幕說明每個步驟。","Play":"播放","Pause":"暫停","Play again":"重新播放",
+ "Previous chapter":"上一章","Next chapter":"下一章","Position":"播放位置","Mute":"靜音","Unmute":"取消靜音","Playback speed":"播放速度",
+ "Full screen":"全螢幕",
+ "Worker CMS Protocol in 3D":"Worker CMS 協定 3D 動畫","Loading…":"載入中…"};
+const tr=s=>lang=='zh-hant'&&ZH[s]||s;
+
+/* ---------- palette: studio greys and black, with lilac for yes and blush for no ---------- */
+const C={ink:'#18181c',char:'#3b3c43',grey:'#8b8d97',mid:'#b4b6c0',light:'#dfe0e7',pale:'#eeeef3',white:'#fcfcfe',lilac:'#b3a2ec',lil:'#d8cef8',blush:'#ee6a58'};
+const U=1/68,F=610; // scenes are laid out in the flat film's picture units: 68 to one 3D unit, floor at y=610
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,p)=>a+(b-a)*p;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const noise=new SimplexNoise({random:rnd});
+
+/* ---------- painted textures ---------- */
+function paint(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(...rep)}return t}
+const ribs=(u,v=1)=>paint(64,8,x=>{const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'#000');g.addColorStop(.3,'#fff');g.addColorStop(.7,'#fff');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,64,8)},[u,v]);
+const weave=(u,v)=>paint(128,128,x=>{for(let i=0;i<128;i+=2)for(let j=0;j<128;j+=2){const k=90+rnd()*130|0;x.fillStyle=`rgb(${k},${k},${k})`;x.fillRect(i,j,2,2)}},[u,v]);
+const strands=paint(256,8,x=>{for(let i=0;i<256;i+=3){const k=70+rnd()*180|0;x.fillStyle=`rgb(${k},${k},${k})`;x.fillRect(i,0,3,8)}},[1,1]);
+
+const roots=paint(256,128,x=>{const g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'#7c7c82');g.addColorStop(.35,'#c9c9cd');g.addColorStop(1,'#ffffff');x.fillStyle=g;x.fillRect(0,0,256,128);for(let i=0;i<256;i+=2){x.globalAlpha=.05+rnd()*.13;x.fillStyle=rnd()<.6?'#000':'#fff';x.fillRect(i,0,1+rnd()*3,128)}});roots.colorSpace=THREE.SRGBColorSpace;
+
+/* ---------- materials ---------- */
+const mats={};
+const mat=(c,r=.5,o={})=>mats[c+r+JSON.stringify(o)]||=new THREE.MeshStandardMaterial({color:c,roughness:r,...c==C.white||c==C.pale?{emissive:c,emissiveIntensity:.16}:{},...o});
+const tex={rib:ribs(44),ribS:ribs(22),weave:weave(5,5),weaveS:weave(3,3)};
+const cloth=(c,t='weave',b=1)=>mats['cloth'+c+t+b]||=new THREE.MeshPhysicalMaterial({color:c,roughness:.92,sheen:.55,sheenRoughness:.55,sheenColor:new THREE.Color(c).lerp(new THREE.Color('#fff'),.55),bumpMap:tex[t],bumpScale:b});
+const flat=(c,o={})=>mats['flat'+c+JSON.stringify(o)]||=new THREE.MeshBasicMaterial({color:c,toneMapped:false,...o});
+
+/* ---------- shapes ---------- */
+function mesh(g,m,x=0,y=0,z=0,s){const o=new THREE.Mesh(g,typeof m=='string'?mat(m):m);o.position.set(x,y,z);if(s)Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);o.castShadow=o.receiveShadow=true;return o}
+const G=(...k)=>{const g=new THREE.Group();k.flat(9).forEach(o=>o&&g.add(o));return g};
+const at=(o,x,y,z=0,s)=>{o.position.set(x,y,z);if(s)o.scale.setScalar(s);return o};
+const turn=(o,x=0,y=0,z=0)=>{o.rotation.set(x,y,z);return o};
+const geo={},keep=(k,f)=>geo[k]||=f();
+const sphere=keep('sphere',()=>new THREE.SphereGeometry(1,32,22));
+const ball=(r,m,x,y,z)=>mesh(sphere,m,x,y,z,r);
+const rbox=(w,h,d,m,x,y,z,r=.1)=>mesh(keep('rb'+[w,h,d,r],()=>new RoundedBoxGeometry(w,h,d,5,r)),m,x,y,z);
+const cyl=(a,b,h,m,x,y,z)=>mesh(keep('cy'+[a,b,h],()=>new THREE.CylinderGeometry(a,b,h,56)),m,x,y,z);
+const ring=(R,r,m,x,y,z)=>mesh(keep('to'+[R,r],()=>new THREE.TorusGeometry(R,r,16,64)),m,x,y,z);
+const tube=(pts,r,m)=>mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V(...p))),40,r,12),m);
+function plateShape(w,h,r){const s=new THREE.Shape(),x=w/2,y=h/2;r=Math.min(r,x,y);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.absarc(x-r,-y+r,r,-PI/2,0);s.lineTo(x,y-r);s.absarc(x-r,y-r,r,0,PI/2);s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,PI/2,PI);s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,PI,PI*1.5);return s}
+const extrude=(shape,d,b=.03)=>new THREE.ExtrudeGeometry(shape,{depth:d-2*b,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:4,curveSegments:14}).translate(0,0,b-d/2);
+// a soft-edged tile, measured in picture units, centred on its middle; `front` is where things sit on it
+function slab(w,h,c=C.white,r=22,d=.26){const g=G(mesh(keep('sl'+[w,h,r,d],()=>extrude(plateShape(w*U,h*U,r*U),d)),typeof c=='string'?mat(c,.55):c));g.front=d/2;return g}
+const on=(base,o,x=0,y=0,z=0)=>{o.position.set(x*U,-y*U,(base.front||0)+(o.front||.012)+z);base.add(o);return base};
+// a tapered, flattened tube; `out` gives the direction its thin side faces
+function sweep(pts,rad,out,n=26,m=14){
+ const c=new THREE.CatmullRomCurve3(pts),p=[],uv=[],id=[],P=V(),A=V(),B=V(),O=V();
+ for(let i=0;i<=n;i++){const t=i/n;c.getPoint(t,P);c.getTangent(t,A);B.crossVectors(A,out(P,t)).normalize();O.crossVectors(B,A).normalize();const [a,b]=rad(t);
+  for(let j=0;j<=m;j++){const q=j/m*2*PI,x=Math.cos(q)*a,y=Math.sin(q)*b;p.push(P.x+B.x*x+O.x*y,P.y+B.y*x+O.y*y,P.z+B.z*x+O.z*y);uv.push(j/m,t);
+   if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;id.push(k,l,k+1,l,l+1,k+1)}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(id);return smooth(g)}
+// normals, averaged where a seam doubles the points
+function smooth(g){g.computeVertexNormals();const p=g.attributes.position,n=g.attributes.normal,h=new Map();
+ for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*2e3)).join();const a=h.get(k)||[0,0,0];a[0]+=n.getX(i);a[1]+=n.getY(i);a[2]+=n.getZ(i);h.set(k,a);a.i=(a.i||[]).concat(i)}
+ for(const a of h.values())if(a.i.length>1){const l=Math.hypot(...a.slice(0,3))||1;a.i.forEach(i=>n.setXYZ(i,a[0]/l,a[1]/l,a[2]/l))}return g}
+function bend(g,f){const p=g.attributes.position,v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);f(v,i);p.setXYZ(i,v.x,v.y,v.z)}return smooth(g)}
+function cut(g,f){const p=g.attributes.position,ix=g.index.array,o=[];for(let i=0;i<ix.length;i+=3){let x=0,y=0,z=0;for(let j=0;j<3;j++){x+=p.getX(ix[i+j])/3;y+=p.getY(ix[i+j])/3;z+=p.getZ(ix[i+j])/3}if(f(x,y,z))o.push(ix[i],ix[i+1],ix[i+2])}g.setIndex(o);return g}
+// one mesh per material, so a whole cast stays cheap to draw
+function fuse(g){g.updateMatrixWorld(true);const by=new Map();g.traverse(o=>{if(!o.isMesh)return;const q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrixWorld);for(const k in q.attributes)if(!['position','normal','uv'].includes(k))q.deleteAttribute(k);by.has(o.material)?by.get(o.material).push(q):by.set(o.material,[q])});
+ const r=G();for(const [m,l] of by)r.add(mesh(mergeGeometries(l),m));return r}
+
+/* ---------- the toy kid, a little over four heads tall. The feet stand at 0 ---------- */
+const EY=-.1,HY=5.74,HS=.75; // eye height on the head; where the head sits, and its size
+const lathe=(pts,n,m=64)=>new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(p=>new THREE.Vector2(...p))).getPoints(n),m);
+const headGeo=keep('head',()=>{const g=new THREE.SphereGeometry(1,150,120),uv=g.attributes.uv,q=(a,b)=>Math.exp(-(a*a+b*b));
+ bend(g,(v,i)=>{const {x,y,z}=v,k=y<-.15?(-.15-y)/.85:0,w=1+.02*Math.exp(-(((y+.25)/.25)**2))-.4*k*k,a=Math.abs(x);
+  v.x=x*w;v.y=y*(y<0?.97:1);v.z=z*(z>0?.93-.14*k*k:1);
+  if(z>0)v.z+=.085*q(x/.07,(y+.315)/.06)+.018*q(x/.06,(y+.18)/.12)+.035*q((a-.45)/.24,(y+.36)/.2)-.03*q((a-.4)/.2,(y+.08)/.14)+.028*q(x/.085,(y+.548)/.034)+.032*q(x/.07,(y+.608)/.034)+.02*q(x/.16,(y+.78)/.1);
+  z>-.05?uv.setXY(i,.5+v.x/2.4,.5+v.y/2.4):uv.setXY(i,.02,.02)});return g});
+// ears are shallow bowls that stand out from the head
+const earGeo=keep('ear',()=>{const g=new THREE.SphereGeometry(1,44,36),uv=g.attributes.uv;
+ return bend(g,(v,i)=>{const {x,y,z}=v,d=Math.hypot(x,y);uv.setXY(i,.5+x/2.2,.5+y/2.2);v.z=z>0?(.42*Math.exp(-(((d-.8)/.17)**2))+.03*clamp(1-d/.75)+.13*Math.exp(-(((d-.42)/.1)**2))*clamp(y+.35))*Math.sqrt(1-Math.min(1,d**12)):z*.5;
+  v.x=x*.8*(1+.14*y)*(y<-.45?1-.3*(-.45-y)/.55:1)})});
+const earMat=c=>mats['ear'+c]||=(()=>{const t=paint(256,256,x=>{x.fillStyle=c;x.fillRect(0,0,256,256);const glow=(a,b,r,col,al)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');x.globalAlpha=al;x.fillStyle=g;x.fillRect(0,0,256,256)};glow(128,120,108,'#e8584a',.5);glow(128,140,58,'#a83a34',.5);glow(128,128,128,'#f0705f',.25)});t.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.MeshPhysicalMaterial({map:t,roughness:.5,sheen:.35,sheenRoughness:.5,sheenColor:new THREE.Color('#ff9c86'),emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.2})})();
+const faces={};
+function face(o,shut){const Z=o.res||1024,key=[o.skin,o.iris,o.brow,o.lip,o.mood,Z,shut].join();if(faces[key])return faces[key];const t=paint(Z,Z,x=>{
+ const k=Z/2.4;x.fillStyle=o.skin;x.fillRect(0,0,Z,Z);x.translate(Z/2,Z/2);x.scale(k,-k);x.lineCap=x.lineJoin='round';
+ const glow=(a,b,r,c,al,sy=1)=>{x.save();x.translate(a,b);x.scale(1,sy);const g=x.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,c);g.addColorStop(1,c+'00');x.globalAlpha=al;x.fillStyle=g;x.fillRect(-r,-r,2*r,2*r);x.restore()};
+ const R=o.rose||'#f0705f',ink=o.lash||'#2b1b1e';
+ // a stroke that swells and thins: points on a quadratic curve, with a width at the start, middle and end
+ const brush=(a,b,c,w0,w1,w2,col,al=1)=>{const L=[],M=[];for(let i=0;i<=24;i++){const t=i/24,u=1-t,X=u*u*a[0]+2*u*t*b[0]+t*t*c[0],Y=u*u*a[1]+2*u*t*b[1]+t*t*c[1],dx=u*(b[0]-a[0])+t*(c[0]-b[0]),dy=u*(b[1]-a[1])+t*(c[1]-b[1]),l=Math.hypot(dx,dy)||1,w=(t<.5?mix(w0,w1,t*2):mix(w1,w2,t*2-1))/2;L.push([X-dy/l*w,Y+dx/l*w]);M.unshift([X+dy/l*w,Y-dx/l*w])}
+  x.globalAlpha=al;x.fillStyle=col;x.beginPath();L.concat(M).forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill();x.globalAlpha=1};
+ glow(0,-.31,.13,R,.42);glow(0,-.9,.3,R,.16);
+ for(const s of [-1,1]){glow(s*.56,-.34,.34,R,.5,.62);glow(s*.42,-.1,.3,R,.3,.7)}
+ for(const [a,b] of [[.34,-.31],[.42,-.35],[.51,-.31],[.6,-.36],[.27,-.36]])for(const s of [-1,1]){x.fillStyle=o.freckle||'#c96a50';x.globalAlpha=.36;x.beginPath();x.arc(s*a,b+(s>0?.012:0),.0075,0,7);x.fill()}x.globalAlpha=1;
+ for(const s of [-1,1]){x.save();x.translate(s*.405,EY);x.scale(s,1); // inner corner at the left, outer at the right
+  if(shut){brush([-.18,-.05],[.02,-.135],[.225,-.035],.012,.026,.012,ink);for(const [a,b,c,d] of [[.2,-.045,.262,-.07],[.15,-.066,.2,-.11],[.09,-.082,.125,-.132]])brush([a,b],[(a+c)/2+.012,(b+d)/2],[c,d],.013,.009,.001,ink)}
+  else{
+   const lid=()=>{x.moveTo(-.19,-.06);x.bezierCurveTo(-.13,.08,.08,.15,.2,-.005)},eye=()=>{x.beginPath();lid();x.bezierCurveTo(.185,-.1,.07,-.15,-.035,-.142);x.bezierCurveTo(-.11,-.135,-.165,-.1,-.19,-.06)};
+   glow(.03,-.12,.2,R,.5,.5);
+   x.save();eye();x.fillStyle='#faf5f6';x.fill();x.clip();
+   const iy=-.022,g=x.createRadialGradient(0,iy-.07,.01,0,iy,.138);g.addColorStop(0,o.irisLight);g.addColorStop(.55,o.iris);g.addColorStop(.86,o.iris);g.addColorStop(1,'#1b1b26');x.fillStyle=g;x.beginPath();x.arc(0,iy,.138,0,7);x.fill();
+   glow(0,iy,.095,'#0b0b12',1);x.fillStyle='#0b0b12';x.beginPath();x.arc(0,iy,.058,0,7);x.fill();
+   const sh=x.createLinearGradient(0,.13,0,-.03);sh.addColorStop(0,'#1a1016e0');sh.addColorStop(1,'#1a101600');x.fillStyle=sh;x.fillRect(-.3,-.03,.6,.2);
+   x.fillStyle='#fff';x.beginPath();x.arc(-.045*s,iy+.052,.024,0,7);x.fill();glow(.045*s,iy-.07,.045,'#ffffff',.5);x.restore();
+   x.strokeStyle='#c4594c';x.globalAlpha=.5;x.lineWidth=.009;x.beginPath();x.moveTo(.195,-.02);x.bezierCurveTo(.18,-.105,.07,-.153,-.035,-.145);x.stroke();x.globalAlpha=1;
+   // the upper lid: fine at the nose, heavy at the outer corner, with a short wing
+   x.fillStyle=ink;x.beginPath();lid();x.quadraticCurveTo(.215,.012,.255,.03);x.bezierCurveTo(.225,.055,.2,.05,.178,.062);x.bezierCurveTo(.08,.155,-.12,.108,-.196,-.062);x.fill();
+   for(const [a,b,c,d,e,f] of [[.2,.036,.245,.05,.275,.08],[.155,.07,.193,.09,.213,.124],[.1,.092,.13,.115,.143,.15]])brush([a,b],[c,d],[e,f],.013,.008,.001,ink);
+   brush([-.155,.04],[.04,.178],[.215,.075],.004,.011,.004,o.crease||'#b0604f',.5)}
+  brush([-.15,.225],[.05,.325],[.23,.225],.014,.03,.006,o.brow,.55);x.restore()}
+ // a small mouth; mood lifts or drops its corners
+ const L=o.lip||'#dd746b',my=-.572,c=my+(o.mood||0);glow(0,my-.02,.14,R,.3,.6);x.fillStyle=L;
+ x.beginPath();x.moveTo(-.112,c-.004);x.quadraticCurveTo(-.06,my+.034,-.026,my+.036);x.quadraticCurveTo(-.01,my+.036,0,my+.028);x.quadraticCurveTo(.01,my+.036,.026,my+.036);x.quadraticCurveTo(.06,my+.034,.112,c-.004);x.quadraticCurveTo(.04,my+.01,0,my+.006);x.quadraticCurveTo(-.04,my+.01,-.112,c-.004);x.fill();
+ x.globalAlpha=.8;x.beginPath();x.moveTo(-.088,c+.001);x.quadraticCurveTo(-.04,my+.01,0,my+.006);x.quadraticCurveTo(.04,my+.01,.088,c+.001);x.bezierCurveTo(.05,my-.058,-.05,my-.058,-.088,c+.001);x.fill();x.globalAlpha=1;
+ glow(0,my-.026,.04,'#ffffff',.45,.5);
+ for(const s of [-1,1])brush([0,my+.007],[s*.055,my+.012],[s*.122,c-.007],.009,.008,.003,'#9c4540',.75)});
+ t.colorSpace=THREE.SRGBColorSpace;return faces[key]=t}
+
+// a lock of hair that follows the head from one angle and height to another
+function strand(a0,y0,a1,y1,w,o={}){const {lift=.07,flip=0,R=1.05,th=.05,p=.8,q=1,up=0}=o,pts=[];for(let i=0;i<=9;i++){const t=i/9,a=mix(a0,a1,t**p),y=mix(y0,y1,t**q)+up*t**7,r=Math.sqrt(Math.max(.25,1-Math.min(.8,(y*.92)**2)))*(R+lift*Math.sin(t*PI)+flip*t**3);pts.push(V(Math.sin(a)*r,y,Math.cos(a)*r))}
+ return sweep(pts,t=>{const k=Math.sin(PI*clamp(.16+t*.84))**.72;return [w*k+.003,th*k+.003]},p=>V(p.x,p.y*.3,p.z),30,12)}
+const hairGeo=style=>keep('hair'+style,()=>{const L=[],cap=(R=1.06)=>{const g=new THREE.SphereGeometry(1,120,90),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,.4);
+  // the scalp sinks under the skin at the brow, round the ears and at the nape, which leaves a clean hairline
+  return bend(g,v=>{const bare=Math.max(clamp((v.z-.12-.5*clamp(v.y/.55))/.12)*clamp((.68-.3*v.x*v.x-v.y)/.1),1-clamp((Math.hypot(Math.abs(v.x)-1,(v.y+.2)*(v.y<-.2?.4:1),v.z+.02)-.3)/.12),clamp((-.6-v.y)/.12),clamp((v.z+.4)/.1)*clamp((-.3-v.y)/.08));v.multiplyScalar(mix(R,.86,bare));v.z*=1.02})};
+ const back=(n,y,w,flip,up=0)=>{for(let i=0;i<n;i++){const a=mix(2.08,2*PI-2.08,i/(n-1));L.push(strand(a,.5,a+(rnd()-.5)*.25,y-rnd()*.1,w,{flip:flip*(1+rnd()*.4),R:1.07,up}))}};
+ // long locks from a side parting: along the brow first, then down past the outer corner of each eye
+ const fringe=(m=1,h=1,R=1.05)=>{for(const [a,b,y,w,lift] of [[.36,-1.12,-.36,.13,.07],[.34,-1.0,-.12,.16,.09],[.33,-.88,.09,.17,.11],[.33,-.66,.23,.17,.13],[.35,-.36,.25,.15,.14],[.38,-.12,.32,.12,.14],[.5,1.1,-.3,.13,.07],[.5,.96,-.02,.16,.09],[.48,.8,.16,.15,.12],[.46,.62,.27,.12,.13]])L.push(strand(m*a,.9,m*b,y,w,{lift:lift*h,R,p:.95,q:1.35}))};
+ // a slim lock in front of each ear, and the ends that show behind it
+ const side=(y,flip)=>{for(const s of [-1,1])L.push(strand(s*.98,.6,s*1.06,y,.1,{lift:.05,flip:-.03}),strand(s*1.0,.6,s*1.08,y+.3,.07,{lift:.06}),strand(s*2.0,.4,s*1.84,-.84,.17,{flip,R:1.0,up:.16}),strand(s*2.2,.4,s*2.05,-.92,.24,{flip:flip*.9,R:1.02,up:.1}))};
+ if(style=='bob'){L.push(cap());fringe();side(-.66,.8);back(9,-.95,.24,.55,.14)}
+ if(style=='bob2'){L.push(cap());fringe(-1);side(-.6,.1);back(9,-.86,.27,.05)}
+ if(style=='short'){L.push(cap(1.08));back(9,-.72,.26,.03);for(let i=0;i<8;i++){const a=-1.15+i*.32;L.push(strand(a-.35,.93,a+.12,.3+Math.abs(i-3.5)*-.05,.19,{lift:.2,R:1.06}))}for(let i=0;i<7;i++){const a=i*.9;L.push(strand(a,.98,a+.8,.55,.24,{lift:.24,R:1.05}))}for(const s of [-1,1])L.push(strand(s*1.06,.6,s*1.1,-.3,.1))}
+ if(style=='buns'){L.push(cap(1.08));fringe(-1);back(9,-.7,.26,.02);for(const s of [-1,1]){L.push(strand(s*1.02,.6,s*1.08,-.62,.085,{flip:.04}),strand(s*1.06,.6,s*1.13,-.3,.07));for(let i=0;i<7;i++){const q=i/7*2*PI,c=V(s*.78,1.02,-.1),e=u=>V(c.x+Math.cos(q+u*2.6)*.3*Math.sin(u*PI),c.y+Math.cos(u*PI)*.3,c.z+Math.sin(q+u*2.6)*.3*Math.sin(u*PI));L.push(sweep([0.04,.2,.4,.6,.8,.96].map(e),t=>{const k=Math.sin(PI*t)**.5;return [.17*k+.01,.075*k+.01]},p=>V(p.x-c.x,p.y-c.y,p.z-c.z),18,10))}}}
+ if(style=='long'){L.push(cap(1.05));fringe(1,.2,.99);for(const s of [-1,1])L.push(strand(s*1.04,.6,s*1.1,-1.02,.13,{lift:.06,flip:.06}),strand(s*1.95,.6,s*1.75,-1.3,.22,{flip:.1,R:1.02}));back(9,-1.4,.3,.12)}
+ return mergeGeometries(L.map(g=>g.toNonIndexed()))});
+const hats={
+ cap(c){const m=cloth(c,'weaveS',.8),d=keep('capd',()=>bend(new THREE.SphereGeometry(1.15,64,32,0,2*PI,0,1.28),v=>{v.y=v.y*.98+.02})),br=keep('brim',()=>{const s=new THREE.Shape();s.absellipse(0,0,.86,.78,0,PI);s.lineTo(-.86,0);const g=new THREE.ExtrudeGeometry(s,{depth:.05,bevelSize:.02,bevelThickness:.02,bevelSegments:3,curveSegments:40});g.rotateX(PI/2);return bend(g,v=>{v.y-=v.x*v.x*.32})});
+  return turn(G(mesh(d,m),mesh(br,m,0,.52,.86),ball(.07,m,0,1.17,0),ring(1.1,.05,m,0,.36,0).rotateX(PI/2)),-.12)},
+ bucket(c){const m=cloth(c,'weaveS',1.2);return turn(G(mesh(keep('buck',()=>new THREE.LatheGeometry([[0,1.24],[.6,1.23],[.84,1.18],[.92,1.08],[1.14,.52],[1.17,.47],[1.52,.12],[1.55,.07],[1.5,.07],[1.12,.42]].map(p=>new THREE.Vector2(...p)),72)),new THREE.MeshPhysicalMaterial({...{color:c,roughness:.92,side:2,bumpMap:tex.weaveS,bumpScale:1.2}})),ring(1.165,.018,mat(C.ink,.8),0,.48,0).rotateX(PI/2)),-.1)},
+ phones(c){return G(turn(mesh(keep('band',()=>new THREE.TorusGeometry(1.2,.07,14,60,PI)),mat(C.ink,.4)),0,0,0),[-1,1].map(s=>[turn(cyl(.34,.34,.2,mat(c,.4),s*1.17,-.08,0),0,0,PI/2),turn(cyl(.26,.3,.1,mat(C.ink,.6),s*1.3,-.08,0),0,0,-s*PI/2)]))}};
+const shoeParts=c=>{const w=mat(c,.55),d=mat(C.char,.7),l=mat(C.white,.6);
+ const foot=(k,h,b)=>keep('sole'+k+h,()=>{const s=new THREE.Shape();s.moveTo(-.19*k,-.36);s.bezierCurveTo(-.17*k,-.52,.17*k,-.52,.19*k,-.36);s.bezierCurveTo(.2*k,-.1,.29*k,.2,.265*k,.4);s.bezierCurveTo(.22*k,.7,-.2*k,.7,-.255*k,.4);s.bezierCurveTo(-.27*k,.2,-.19*k,-.1,-.19*k,-.36);const g=new THREE.ExtrudeGeometry(s,{depth:h-2*b,bevelSize:b,bevelThickness:b,bevelSegments:4,curveSegments:18});g.rotateX(PI/2);g.scale(1,1,1);return g.translate(0,h-b,0)});
+ const upper=keep('upper',()=>bend(sweep([[-.44,.34],[-.36,.42],[-.16,.42],[.08,.36],[.3,.29],[.5,.26],[.62,.25]].map(([z,y])=>V(0,y,z)),t=>{const e=Math.min(1,Math.sqrt(t*9)),k=Math.min(1,Math.sqrt((1-t)*4.5));return [.235*e*k+.002,mix(.27,.17,t)*e*k+.002]},()=>V(0,1,0),30,28),v=>{v.y=Math.max(v.y,.2)}));
+ return G(mesh(foot(1.12,.1,.03),d,0,.0,0),mesh(foot(1.1,.2,.05),l,0,.07,0),mesh(upper,w),mesh(keep('toe',()=>cut(sweep([V(0,.27,.3),V(0,.26,.48),V(0,.25,.655)],t=>{const k=Math.min(1,Math.sqrt((1-t)*2.6));return [.248*k+.002,.17*k+.002]},()=>V(0,1,0),14,24),(x,y)=>y>.2)),mat(C.mid,.6)),
+  [0,1,2].map(i=>turn(mesh(keep('lace',()=>new THREE.CapsuleGeometry(.026,.17,6,10)),l,0,.645-i*.06,.03+i*.105),-.35,0,PI/2+.12*(i%2?1:-1))),turn(rbox(.2,.3,.07,w,0,.62,-.02,.03),-.25),ring(.18,.055,w,0,.62,-.2).rotateX(PI/2-.1),turn(rbox(.1,.2,.05,mat(C.lilac,.6),0,.5,-.47,.02),.1))};
+function kid(o){
+ o={skin:'#ffd6c4',hair:'#77777d',brow:'#5b5c66',style:'bob',iris:'#4b5f80',irisLight:'#a9c3e2',top:'#a3a5ae',rib:null,pants:'#7d7f88',shoe:C.light,base:['hip','down'],...o};
+ const skin=mats['skin'+o.skin]||=new THREE.MeshPhysicalMaterial({color:o.skin,roughness:.5,sheen:.35,sheenRoughness:.5,sheenColor:new THREE.Color('#ff9c86'),emissive:o.skin,emissiveIntensity:.2});
+ const open=face(o),shut=face(o,1),fm=new THREE.MeshPhysicalMaterial({map:open,roughness:.44,sheen:.4,sheenRoughness:.5,sheenColor:new THREE.Color('#ff9c86'),emissive:'#ffece6',emissiveMap:open,emissiveIntensity:.24});
+ const hm=mats['hair'+o.hair]||=new THREE.MeshPhysicalMaterial({color:new THREE.Color(o.hair).multiplyScalar(1.25),map:roots,roughness:.42,bumpMap:strands,bumpScale:1.6,clearcoat:.25,clearcoatRoughness:.45});
+ const top=cloth(o.top,'weave',.7),rib=cloth(o.rib||new THREE.Color(o.top).multiplyScalar(.86).getStyle(),'rib',2.4),ribS=cloth(o.rib||new THREE.Color(o.top).multiplyScalar(.86).getStyle(),'ribS',2.4),pant=cloth(o.pants,'weave',.8);
+ // body: a boxy top that hangs straight, a visible neck, long legs
+ const zip=o.zip,trim=mat(o.trim||C.lilac,.6),metal=mat('#c9cad2',.25,{metalness:.7});
+ const torso=keep('torso',()=>bend(lathe([[.56,3.03],[.7,3.08],[.75,3.22],[.735,3.45],[.69,3.75],[.65,4.0],[.61,4.22],[.54,4.42],[.42,4.57],[.31,4.67],[.24,4.74]],56,88),v=>{const l=Math.hypot(v.x,v.z)||1,cx=v.x/l,cz=v.z/l,h=v.y,a=Math.atan2(cx,cz),q=(Math.abs(cx)**2.7+Math.abs(cz)**2.7)**(-1/2.7),w=clamp((3.95-h)/.7)*clamp((h-3.05)/.12),n=noise.noise3d(cx*1.6,h*3+a*.4,cz*1.6),k=q*(1+w*(.04*n+.014*Math.sin(h*24+a*2.5+n*3)));v.x*=k;v.z*=k*.7;v.y+=w*.02*n}));
+ const hem=keep('hem',()=>lathe([[.5,2.85],[.58,2.84],[.62,2.89],[.63,2.98],[.61,3.07],[.5,3.09]],20,72).scale(1.02,1,.74));
+ const col=keep('col',()=>new THREE.TorusGeometry(.27,.06,18,64).rotateX(PI/2).scale(1,1.25,.92)),stand=keep('stand',()=>lathe([[.29,4.62],[.3,4.72],[.275,4.86],[.265,4.95],[.24,4.96],[.23,4.86]],18,56).scale(1,1,.94));
+ const fr=new THREE.SplineCurve([[2.84,.45],[3.0,.465],[3.1,.5],[3.22,.535],[3.45,.525],[3.75,.49],[4.0,.46],[4.22,.435],[4.42,.385],[4.57,.315],[4.7,.285],[4.92,.255]].map(p=>new THREE.Vector2(...p)));
+ const body=G(mesh(torso,top),mesh(hem,rib),zip?mesh(stand,rib):[mesh(col,rib,0,4.76,.01),mesh(keep('tee',()=>new THREE.TorusGeometry(.215,.035,14,48).rotateX(PI/2)),mat(C.white,.8),0,4.82,.01)],cyl(.165,.185,.7,skin,0,4.95,0),
+  zip&&[tube(fr.getPoints(24).map(q=>[0,q.x,q.y+.006]),.02,metal),turn(ring(.05,.013,metal,0,4.5,.4),-.5)]);
+ // one leg of wide trousers, or of turned-up shorts; the stripes follow the same folds
+ const crease=(v,s)=>{const x=v.x,z=v.z,a=Math.atan2(x,z),n=noise.noise3d(x*2+s*5,v.y*1.6,z*2),k=1+.045*n+.05*Math.sin(v.y*17+a*2+n*3)*clamp((1.05-v.y)/.6)+.02*Math.sin(v.y*11+a*3)*clamp((v.y-2.2)/.4);v.x=x*k;v.z=z*k*1.06;v.x+=s*mix(.36,.3,clamp((v.y-.3)/2.5))},
+  wideR=y=>.3+.18*(1-clamp((y-.25)/2.3))**1.4;
+ const trousers=keep('trousers',()=>mergeGeometries([-1,1].map(s=>bend(lathe([[.34,.26],[wideR(.3),.24],[wideR(.36),.34],...[.6,.9,1.2,1.6,2,2.4].map(y=>[wideR(y),y]),[.31,2.8],[.22,3.0]],64,56),v=>crease(v,s))))),
+  stripes=keep('stripes',()=>mergeGeometries([-1,1].flatMap(s=>[-.055,.055].map(z=>bend(sweep([.3,.6,.9,1.2,1.6,2,2.4,2.78].map(y=>V(s*(wideR(y)+.004),y,z)),()=>[.024,.012],()=>V(s,0,0),60,8),v=>crease(v,s)))))),
+  shorts=keep('shorts',()=>mergeGeometries([-1,1].map(s=>bend(lathe([[.2,2.04],[.36,2.03],[.375,2.12],[.36,2.32],[.335,2.6],[.3,2.84],[.2,3.0]],30,48),v=>{const n=noise.noise3d(v.x*2.6+s*5,v.y*3,v.z*2.6);v.x=v.x*(1+.05*n)+s*.31;v.z*=1.05+.05*n})))),
+  roll=keep('roll',()=>new THREE.TorusGeometry(.345,.05,14,44).rotateX(PI/2).scale(1,1.5,1.05)),
+  sock=keep('sock',()=>lathe([[.11,.4],[.145,.45],[.155,.56],[.145,.66],[.16,.74],[.145,.82],[.15,.98],[.145,1.03],[.11,1.04]],30,36));
+ const wide=o.fit=='wide',feet=[-1,1].map(s=>turn(at(shoeParts(o.shoe),s*(wide?.37:.32),0,.05,.92),0,s*.2));
+ const low=fuse(G(feet,wide?[mesh(trousers,pant),o.trim&&mesh(stripes,trim)]:[mesh(shorts,pant),[-1,1].map(s=>[mesh(keep('leg',()=>lathe([[.14,2.2],[.125,1.8],[.105,1.55],[.12,1.25],[.1,.9]],24,32)),skin,s*.31,0,0),mesh(sock,cloth(C.white,'ribS',2),s*.315,0,0),mesh(roll,pant,s*.31,2.08,0)]),o.pants!=C.ink&&[-1,1].map(s=>tube([[s*.68,2.3,.1],[s*.71,2.1,.13],[s*.7,1.95,.12],[s*.7,1.84,.16]],.014,mat(C.ink,.8)))]));
+ // arms: slim sleeves with a little fullness above the cuff
+ const upR=t=>mix(.225,.225,t),loR=t=>.225+.055*Math.sin(PI*clamp(t*1.02))**1.2,
+  folds=(v,n0)=>{const n=noise.noise3d(v.x*4+n0,v.y*5,v.z*4),k=1+.05*n+.03*Math.sin(v.y*25+v.x*6+n*2);v.x*=k;v.z*=k};
+ const U0=[.1,-.15,-.45,-.8,-1.0],L0=[.18,0,-.35,-.68,-.84],line=(l,x=0,z=0)=>l.map(y=>V(x,y,z)),
+  sleeveU=keep('slU',()=>bend(sweep(line(U0),t=>{const k=Math.min(1,Math.sqrt(t*5+.03))*Math.min(1,Math.sqrt((1-t)*6+.02));return [upR(t)*k,upR(t)*1.12*k]},()=>V(0,0,1),24,28),v=>folds(v,0))),
+  sleeveL=keep('slL',()=>bend(sweep(line(L0),t=>{const k=Math.min(1,Math.sqrt(t*6+.02))*Math.min(1,Math.sqrt((1-t)*7+.2));return [loR(t)*k,loR(t)*1.08*k]},()=>V(0,0,1),32,28),v=>folds(v,3))),
+  cuffG=keep('cuffA',()=>lathe([[.11,-1.0],[.14,-1.01],[.16,-.97],[.165,-.88],[.16,-.8],[.12,-.77]],16,40)),
+  hand=keep('hand',()=>mergeGeometries([new THREE.SphereGeometry(.115,20,16).scale(.7,1.1,1).translate(0,-1.1,0),...[-.072,-.024,.024,.072].map((z,i)=>new THREE.CapsuleGeometry(.03,.13,6,10).rotateX(z*1.4).translate(.01,-1.25+Math.abs(i-1.6)*.02,z)),new THREE.CapsuleGeometry(.032,.11,6,10).rotateX(-.7).translate(0,-1.13,.125)]));
+ const band=(l,R,s,z,a,b,n0)=>bend(sweep(line([0,.25,.5,.75,1].map(t=>mix(l[0],l.at(-1),mix(a,b,t))),0,z).map((p,i)=>p.setX(s*(R(mix(a,b,i/4))+.003))),()=>[.02,.011],()=>V(s,0,0),30,8),v=>folds(v,n0));
+ const arm=s=>{const st=zip&&o.trim,l=fuse(G(mesh(sleeveL,top),mesh(cuffG,ribS),mesh(hand,skin),st&&mesh(keep('bdL'+s,()=>mergeGeometries([-.045,.045].map(z=>band(L0,loR,s,z,.12,.9,3)))),trim)));l.position.set(0,-.84,0);
+  const u=G(mesh(sleeveU,top),st&&mesh(keep('bdU'+s,()=>mergeGeometries([-.045,.045].map(z=>band(U0,upR,s,z,.16,.88,0)))),trim),l);u.position.set(s*.5,4.37,0);return {u,l,s}};
+ const A=arm(-1),B=arm(1);
+ // head
+ const head=G(mesh(headGeo,fm),mesh(hairGeo(o.style),hm));
+ for(const s of [-1,1]){if(o.hat!='phones')head.add(turn(mesh(earGeo,earMat(o.skin),s*1.13,-.2,-.02,.31),0,s*.62,-s*.14));
+  if(o.ear){const p=slab(17,21,o.ear,3,.05);on(p,slab(10,2.6,C.white,1,.01),0,2);on(p,slab(10,2.6,C.white,1,.01),0,6.5);on(p,slab(10,6,C.char,1,.01),0,-4.5);head.add(turn(at(G(turn(ring(.05,.012,mat(C.ink,.3),0,.03,0),0,PI/2),at(p,0,-.18,0)),s*1.17,-.5,.03),0,s*.35,0))}}
+ if(o.hat)head.add(hats[o.hat](o.hatColor||C.ink));
+ if(o.glasses)head.add(G([-1,1].map(s=>turn(ring(.27,.024,mat(o.glasses,.3),s*.41,EY,.95),0,s*.2)),turn(tube([[-.15,EY+.03,1],[0,EY+.08,1.03],[.15,EY+.03,1]],.022,mat(o.glasses,.3))),[-1,1].map(s=>tube([[s*.67,EY+.05,.88],[s*.98,EY+.07,.5],[s*1.05,EY+.07,.16]],.02,mat(o.glasses,.3)))));
+ head.position.set(0,HY,0);head.scale.setScalar(HS);
+ const upper=G(body,A.u,B.u,head),root=G(low,upper);root.scale.setScalar(.625);
+ const wrap=G(root,blob(.8));
+ const P={down:[.19,-.13,.08],hip:[.9,-1.5,-.1],up:[2.6,-.5,0],fold:[.24,-.8,-.5],point:[1.5,-.1,0]};
+ wrap.rig=(t,v,k)=>{const b=Math.sin(t*2.1+k);upper.position.y=b*.018;upper.rotation.z=Math.sin(t*1.05+k)*.012;
+  head.rotation.set(.03+.03*Math.sin(t*1.3+k)+(v.nod||0),.10*Math.sin(t*.7+k*2)+(v.hy||0),.03*Math.sin(t*.9+k));
+  [[A,v.aL||0,o.base[0]],[B,v.aR||0,o.base[1]]].forEach(([m,a,p],i)=>{const q=P[p],w=a>.9?Math.sin(t*7)*.22*a:0;m.u.rotation.set(mix(q[2],P.up[2],a),0,m.s*(mix(q[0],P.up[0],a)+b*.02));m.l.rotation.z=m.s*(mix(q[1],P.up[1],a)+w)});
+  fm.map=fm.emissiveMap=(t+.8+k*1.3)%3.9<.13?shut:open};
+ return wrap}
+// soft contact shadow
+const glow=paint(128,128,x=>{const g=x.createRadialGradient(64,64,6,64,64,63);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffffffdd');g.addColorStop(1,'#ffffff00');x.fillStyle=g;x.fillRect(0,0,128,128)});
+const blobTex=paint(128,128,x=>{const g=x.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'#15151fcc');g.addColorStop(.45,'#15151f66');g.addColorStop(1,'#15151f00');x.fillStyle=g;x.fillRect(0,0,128,128)});
+function blob(r,sz=.75){const m=new THREE.Mesh(keep('blob',()=>new THREE.PlaneGeometry(2,2).rotateX(-PI/2)),flat('#ffffff',{transparent:true,depthWrite:false,opacity:.55}));m.material.map=blobTex;m.scale.set(r*1.35,1,r*1.35*sz);m.position.y=.015;m.renderOrder=-1;return m}
+
+/* ---------- words on things. Each one is redrawn when the language changes ---------- */
+const fits=[],SANS='Montserrat,"Noto Sans HK","PingFang HK","Microsoft JhengHei","Helvetica Neue",sans-serif',MONO='"DM Mono","Noto Sans HK",Menlo,Consolas,monospace';
+const pen=document.createElement('canvas').getContext('2d'),font=(z,m)=>`${m?500:700} ${z}px ${m?MONO:SANS}`,say=s=>typeof s=='function'?s():tr(s);
+const wide=(s,z,m)=>{pen.font=font(z,m);return pen.measureText(s).width};
+const fit=f=>{fits.push(f);f()};
+// size z in picture units; a: start, end or middle; m: monospace; raw: never translated
+function T(s,z,o={}){
+ const c=document.createElement('canvas'),x=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false})),g=G(m);m.renderOrder=2;
+ fit(()=>{const q=o.raw?s:say(s),w=wide(q,z,o.m)+z*.3,h=z*1.5,k=z<20?6:3;c.width=Math.ceil(w*k);c.height=Math.ceil(h*k);x.scale(k,k);x.font=font(z,o.m);x.fillStyle=o.f||C.ink;x.textBaseline='middle';x.fillText(q,z*.15,h*.52);t.dispose();t.needsUpdate=true;
+  m.scale.set(w*U,h*U,1);m.position.x=(o.a=='start'?w/2-z*.15:o.a=='end'?-w/2+z*.15:0)*U});
+ return g}
+// a pill with words
+function tag(s,z=32,bg=C.white,f=C.ink,m=0){const g=G(),t=T(s,z,{f,m});g.add(t);t.position.z=.115;g.front=.1;
+ fit(()=>{g.b?.removeFromParent();g.b=slab(wide(say(s),z,m)+z*1.3,z*1.75,bg,z,.2);g.add(g.b)});return g}
+
+/* ---------- studio ---------- */
+const canvas=document.getElementById('view'),gl=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=1.1;
+const world=new THREE.Scene(),eye=new THREE.PerspectiveCamera(24,1,1,140);
+{const room=new THREE.Scene(),pane=(w,h,x,y,z,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k,k*1.02),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
+ room.background=new THREE.Color(.55,.55,.58);pane(9,7,-7,7,7,3.2);pane(5,9,10,3,3,1.8);pane(10,4,0,10,-2,2.2);pane(4,8,-10,2,-4,1.6);
+ const p=new THREE.PMREMGenerator(gl);world.environment=p.fromScene(room,.03).texture;world.environmentIntensity=.72}
+const sun=new THREE.DirectionalLight('#fff6f2',1.7);sun.position.set(-7,18,13);sun.target.position.set(0,2,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-15,right:15,top:11,bottom:-9,near:1,far:46});sun.shadow.radius=7;sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;
+const rim=new THREE.DirectionalLight('#e8e2ff',.9);rim.position.set(9,8,-9);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,60),new THREE.ShadowMaterial({color:'#2a2a3c',opacity:.2,depthWrite:false}));floor.rotation.x=-PI/2;floor.receiveShadow=true;floor.renderOrder=-2;
+world.add(sun,sun.target,rim,floor);
+
+/* ---------- the page: a Shiba Inu ----------
+The sculpture, coat and skeleton come from Merry Shibamas, https://github.com/eventuai/merry-shibamas
+
+MIT License
+
+Copyright (c) 2026 eventuai
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+const shiba=(()=>{
+const { lerp, smoothstep } = THREE.MathUtils, rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), seg = (n, least = 6) => Math.max(least, Math.round(n * .18));
+const MESH = .017, SHELLS = 26, SKIP = 3; // the game's "Extra fast" level: mesh size in metres, fur layers, and one in three of them drawn
+/* Dog space: +x forward, +y up, metres. The body is a signed-distance sculpture, turned into a mesh once,
+   skinned to bones, then drawn in layers to grow fur. */
+const REST = {
+  hips: [-.2, .335], spine: [0, .34], chest: [.15, .33], neck: [.21, .385], head: [.32, .495], jaw: [.392, .488],
+  tail1: [-.25, .385], tail2: [-.3, .452], tail3: [-.277, .525], tail4: [-.208, .54],
+};
+const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', jaw: 'head', tail1: 'hips', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' };
+const FRONT = [[.215, .29], [.19, .215], [.203, .075], [.218, .02]];
+const HIND = [[-.195, .3], [-.15, .195], [-.245, .115], [-.225, .02]];
+const LEGS = [];
+for (const [side, z] of [['L', -.058], ['R', .058]]) {
+  for (const [kind, J, body] of [['f', FRONT, 'chest'], ['h', HIND, 'hips']]) {
+    const names = [1, 2, 3].map(i => kind + side + i);
+    names.forEach((n, i) => { REST[n] = [J[i][0], J[i][1], z]; PARENT[n] = i ? names[i - 1] : body; });
+    LEGS.push({ kind, side, J0: J, body, names }); // sculpt() adds z and J, the adjusted joints
+  }
+}
+const BONES = Object.keys(REST);
+
+const FACE = {
+  eyeSize: -4, eyeSpacing: -3, eyeHeight: 4, eyeTilt: 4, eyeRound: -3, eyePoint: -4, eyeRim: 1, stopAngle: 4, noseSize: -3, noseWidth: -2, noseHeight: 0, noseRound: 8, nostrils: 0, noseGroove: 7, noseTexture: 3, noseLength: 6, muzzleLength: 0, muzzleSize: 0, muzzleRound: 2,
+  smileWidth: 2, smileCurve: 8, mouthOpen: 4, teeth: 2, lipSize: -2, lipThick: -4, jawHeight: 4, jawLength: 7, jawWidth: 5, chinSize: -2, cheeks: 1, ears: 0, earWidth: 0, earHole: -9, browPoint: -6, browWhite: 0, browWidth: 3,
+  bodyLength: 0, bodySize: 0, chestSize: -3, neckLength: 0, collar: 7, collarPlace: 3, headSize: 0, legLength: 0, legSize: -4, legSpread: 3, legBend: -4, pawSize: -4,
+  tailSize: -1, tailCurl: 5, furBody: 0, furArms: -5, furLegs: 2, furTail: -4,
+};
+const f = (key, amount) => FACE[key] / 10 * amount;
+const mx = x => .395 + (x - .395) * (1 + f('muzzleLength', .2)); // stretches everything along the muzzle
+const upperX = x => mx(x) + f('noseLength', .024); // the part above the mouth, from the eyes to the nose
+
+// Proportions: the dog is sculpted and coloured at its original size, then its skin and joints are stretched by this.
+const hindBend = (x, y) => { // more bend pushes the knee forwards and the hock back; less lines them up under the hip
+  const more = FACE.legBend > 0, knee = f('legBend', more ? .03 : .042), hock = f('legBend', more ? -.027 : -.018);
+  return ss(.06, -.06, x) * (y < .115 ? hock * clamp((y - .03) / .085, 0, 1) : y < .195 ? lerp(hock, knee, (y - .115) / .08) : knee * ss(.3, .195, y));
+};
+const COLLAR = { x: .283, y: .452, ax: .75, ay: .66 }; // where the bandana is tied, and the way the neck points there
+const squeeze = (x, y) => Math.max(0, f('collar', 1)) * Math.exp(-((((x - COLLAR.x) * COLLAR.ax + (y - COLLAR.y) * COLLAR.ay + .012) / PINCH) ** 2)); // how hard a tight collar presses here
+const PINCH = .034;
+const clothGap = (x, y) => .012 * (1 + Math.max(0, f('furBody', .5))) * (1 - squeeze(x, y) * .35); // between skin and bandana
+function cloth(a) { // how far the bandana reaches down at an angle round the neck: 0 is the nape, -PI/2 the player's side
+  const off = m => Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m)));
+  const dp = Math.max(0, 1 - off(-1.45) / 1.15), dg = Math.max(0, 1 - off(1.75) / .6); // pink and green corners
+  return { dp, dg, w: .024 + .15 * dp + .075 * dg };
+}
+function warp([x, y, z = 0]) {
+  const tight = squeeze(x, y) * .24;
+  if (tight > 1e-4) { // draw the neck in towards its middle
+    const along = (x - COLLAR.x) * COLLAR.ax + (y - COLLAR.y) * COLLAR.ay;
+    x += (COLLAR.x + along * COLLAR.ax - x) * tight; y += (COLLAR.y + along * COLLAR.ay - y) * tight; z *= 1 - tight;
+  }
+  // a longer body grows forwards, so the hind paws stay by the gift
+  const n = ss(.06, .15, (x - .19) * .75 + (y - .375) * .66) * f('neckLength', .04); // everything past the neck moves as one
+  return [x + hindBend(x, y) + n * .75 + f('bodyLength', .045) * ss(-.08, .1, x), y + n * .66 + f('legLength', .065) * ss(.04, .22, y), z];
+}
+let RIG; // REST after warp()
+
+const PRIMS = [];
+let EARS; // the hollows carved into the front of the ears
+const cone = (bone, a, b, r1, r2, k = .03, sx = 1, wide = 1) => { // wide stretches it sideways
+  const pad = [1, 1, wide].map(v => v * Math.max(r1, r2));
+  PRIMS.push({ bone, a, b, r1, r2, k, sx, wide, lo: a.map((v, i) => Math.min(v, b[i]) - pad[i]), hi: a.map((v, i) => Math.max(v, b[i]) + pad[i]) });
+};
+const ell = (bone, c, r, k = .03) => PRIMS.push({ bone, c, r, k, lo: c.map((v, i) => v - r[i]), hi: c.map((v, i) => v + r[i]) });
+function sculpt() { // the whole dog as blended shapes; the head follows FACE
+  PRIMS.length = 0;
+  const slide = f('collarPlace', FACE.collarPlace > 0 ? .02 : .045); COLLAR.x = .283 + slide * COLLAR.ax; COLLAR.y = .452 + slide * COLLAR.ay; // along the neck
+  const fat = 1 + f('bodySize', .18), bust = fat * (1 + f('chestSize', .15)), leg = 1 + f('legSize', .25), paw = 1 + f('pawSize', .3);
+  ell('chest', [.115, .315, 0], [.165, .122 * bust, .104 * bust], .05);
+  cone('spine', [.03, .33, 0], [-.12, .335, 0], .1 * fat, .096 * fat, .05);
+  ell('hips', [-.19, .33, 0], [.1 * fat, .1 * fat, .094 * fat], .05);
+  ell('chest', [.225, .325, 0], [.07, .095, .08].map(r => r * bust), .05);
+  cone('neck', [.19, .375, 0], [.31, .48, 0], .105, .092, .05);
+  ell('head', [.35, .535, 0], [.078, .07, .086], .04);
+  for (const s of [-1, 1]) {
+    ell('head', [.35, .502, s * .054 * (1 + f('cheeks', .12))], [.056, .05, .046].map(r => r * (1 + f('cheeks', .25))), .035);
+    ell('head', [.385, .519, s * .05], [.03, .02, .026], .02); // cheeks pushed up by the smile
+    cone('head', [.33, .585, s * .053], [.348, .656 + f('ears', .024), s * (.073 + f('ears', .006))], .042, .006, .014, 1.7, 1 + f('earWidth', .35));
+  }
+  const thick = 1 + f('muzzleSize', .2), chin = f('chinSize', .007);
+  // the "stop", where forehead meets muzzle: a sharper one gets a lower bridge, a fuller brow and less blending
+  const pads = f('muzzleRound', 1), stop = f('stopAngle', 1), dip = stop * .0065;
+  if (stop > 0) ell('head', [.35 + stop * .034, .574, 0], [.04, .034, .055], .02);
+  cone('head', [.395, .519 - dip, 0], [upperX(.459), .512, 0], .043 * thick - dip, .028 * thick * (1 + Math.min(0, pads) * .3), .03 - stop * .018);
+  if (pads > 0) for (const s of [-1, 1]) // whisker pads: the teeth behind them keep the front of the muzzle broad and round
+    ell('head', [upperX(.447), .507, s * .015], [.02 + pads * .009, .017 + pads * .007, .013 + pads * .014].map(r => r * thick), .014);
+  cone('head', [.38, .474, 0], [mx(.439) + f('jawLength', .014), .4525 - chin, 0], .03, .0165 + chin, .02, 1, jawWide()); // slim lower jaw, tucked in behind the nose
+  RIG = Object.fromEntries(BONES.map(b => [b, warp(REST[b])]));
+  for (const l of LEGS) {
+    const { kind, names: [n1, n2, n3] } = l, z = l.z = (l.side === 'L' ? -.058 : .058) * (1 + f('legSpread', .35));
+    l.J = l.J0.map(warp); l.names.forEach(n => RIG[n][2] = z);
+    if (kind === 'f') {
+      cone(n1, [.215, .3, z * .95], [.19, .215, z], .05 * leg, .034 * leg, .035);
+      cone(n2, [.19, .215, z], [.203, .075, z], .034 * leg, .024 * leg, .02);
+      cone(n3, [.203, .075, z], [.211, .03, z], .024 * leg, .023 * leg, .012);
+      ell(n3, [.226, .021 * paw, z], [.037, .021, .029].map(r => r * paw), .014);
+    } else {
+      cone(n1, [-.198, .3, z * .85], [-.15, .195, z * 1.05], .074 * leg, .048 * leg, .035);
+      cone(n2, [-.15, .195, z * 1.05], [-.245, .115, z], .04 * leg, .025 * leg, .02);
+      cone(n3, [-.245, .115, z], [-.237, .03, z], .024 * leg, .022 * leg, .012);
+      ell(n3, [-.218, .021 * paw, z], [.037, .021, .029].map(r => r * paw), .014);
+    }
+  }
+  cone('tail1', [-.25, .385, 0], [-.3, .452, 0], .034, .044, .025);
+  cone('tail2', [-.3, .452, 0], [-.277, .525, -.004], .044, .05, .012);
+  cone('tail3', [-.277, .525, -.004], [-.208, .54, -.01], .05, .048, .012);
+  cone('tail4', [-.208, .54, -.01], [-.165, .498, -.02], .048, .026, .012);
+  const hole = 1 + f('earHole', FACE.earHole < 0 ? .7 : .25);
+  EARS = [-1, 1].map(s => ({ a: [.349, .612 + f('ears', .009), s * (.0605 + f('ears', .002))], b: [.352, .643 + f('ears', .02), s * (.0695 + f('ears', .005))], r1: .0195 * hole, r2: .0055 * hole, sx: 1.4, wide: 1 + f('earWidth', .35) }));
+  MOUTH.b[0] = mx(.49); MOUTH.r2 = .0215 + gape();
+  MOUTH.corner = .032 + f('smileWidth', .014); MOUTH.curl = 5.5 * (1 + f('smileCurve', .9));
+  EYES = [-1, 1].map(s => trace(V(.5, .553 + f('eyeHeight', .014), s * .062 * (1 + f('eyeSpacing', .25))), V(-1, -.1, -s * .32).normalize()));
+}
+const jawWide = () => 1 + f('jawWidth', FACE.jawWidth < 0 ? .28 : .5); // any narrower and the teeth collide
+const gape = () => f('mouthOpen', .008);
+
+function primDist(p, x, y, z) {
+  if (p.c) {
+    const [cx, cy, cz] = p.c, [rx, ry, rz] = p.r;
+    const X = x - cx, Y = y - cy, Z = z - cz;
+    const k0 = Math.hypot(X / rx, Y / ry, Z / rz), k1 = Math.hypot(X / rx / rx, Y / ry / ry, Z / rz / rz);
+    return k1 < 1e-6 ? -Math.min(rx, ry, rz) : k0 * (k0 - 1) / k1;
+  }
+  const { a, b, r1, r2, sx, wide } = p;
+  const bx = (b[0] - a[0]) * sx, by = b[1] - a[1], bz = b[2] - a[2];
+  const px = (x - a[0]) * sx, py = y - a[1], pz = (z - a[2]) / wide;
+  const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+  return (Math.hypot(px - bx * t, py - by * t, pz - bz * t) - lerp(r1, r2, t)) / (sx > 1 ? 1.35 : 1);
+}
+const MOUTH = { a: [.396, .491, 0], b: [.49, .4675, 0], r1: .007, r2: .0215, sx: 1, wide: 1, corner: .032, curl: 5.5 };
+const lift = z => MOUTH.curl * z * z, back = z => 5 * z * z; // the smile: corners of the mouth curl up and sweep back into the cheeks
+const mouth = (x, y, z) => primDist(MOUTH, x + back(z), y - lift(z), z * .2) + Math.max(0, Math.abs(z) - MOUTH.corner) * .55; // wide crescent carved between the jaws
+const earHole = (x, y, z) => primDist(EARS[z < 0 ? 0 : 1], x, y, z);
+function sdf(x, y, z) {
+  let d = 1;
+  for (const p of PRIMS) {
+    const { lo, hi } = p; // too far away to matter: skip the exact distance
+    if (Math.max(lo[0] - x, x - hi[0], lo[1] - y, y - hi[1], lo[2] - z, z - hi[2]) > (d + p.k) * 1.4) continue;
+    const e = primDist(p, x, y, z), h = Math.max(p.k - Math.abs(d - e), 0) / p.k;
+    d = Math.min(d, e) - h * h * p.k * .25;
+  }
+  if (y > .58 && x > .3) { const m = -earHole(x, y, z), h = Math.max(.004 - Math.abs(d - m), 0) / .004; d = Math.max(d, m) + h * h * .001; }
+  if (x > .36 && y > .42) { const m = -mouth(x, y, z), h = Math.max(.005 - Math.abs(d - m), 0) / .005; d = Math.max(d, m) + h * h * .00125; }
+  return d;
+}
+function grad(x, y, z, e = .002) {
+  return V(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize();
+}
+function trace(o, dir) { // walk from outside the dog to its skin
+  const p = o.clone();
+  for (let i = 0; i < 60; i++) p.addScaledVector(dir, sdf(p.x, p.y, p.z) * .8);
+  return p;
+}
+
+function lipLine(up) { // rim of the open mouth, corner to corner; up = 1 upper lip, -1 lower
+  const pts = [], slope = (MOUTH.b[1] - MOUTH.a[1]) / (MOUTH.b[0] - MOUTH.a[0]);
+  const reach = (a, h) => { // look in from outside at height h off the mouth line: how far out is the face?
+    const dir = V(Math.cos(a), slope * Math.cos(a), Math.sin(a)), c = V(.37, MOUTH.a[1] + slope * (.37 - MOUTH.a[0]) + h, 0);
+    const at = r => { const q = c.clone().addScaledVector(dir, r); q.y += lift(q.z); return q; };
+    let r = .18;
+    for (let k = 0; k < 50 && r > 0; k++) { const q = at(r), d = sdf(q.x, q.y, q.z); if (d < .0004) break; r -= d * .6; }
+    return [Math.max(r, 0), at(Math.max(r, 0))];
+  };
+  for (let i = -50; i <= 50; i++) {
+    const a = i / 50 * 1.15, inside = reach(a, 0)[0];
+    let best = -1, rim, far = 0;
+    for (let h = 0; h < .034; h += .001) { const [r, q] = reach(a, up * h); far = Math.max(far, r); if (r - h > best) { best = r - h; rim = q; } }
+    if (far - inside > .003) pts.push(rim);
+  }
+  return pts.map((q, i) => pts.slice(Math.max(0, i - 5), i + 6).reduce((s, p, _, all) => s.addScaledVector(p, 1 / all.length), V())); // smoothed
+}
+
+function surfaceNets(min, max, s) {
+  const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / s) + 1), [nx, ny, nz] = n;
+  const f = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    f[id(i, j, k)] = sdf(min[0] + i * s, min[1] + j * s, min[2] + k * s);
+  const vid = new Int32Array(f.length).fill(-1), pos = [], idx = [];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let c = 0, X = 0, Y = 0, Z = 0;
+    for (let ax = 0; ax < 3; ax++) for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) {
+      const o = [0, 0, 0]; o[(ax + 1) % 3] = u; o[(ax + 2) % 3] = v;
+      const a = f[id(i + o[0], j + o[1], k + o[2])], q = [...o]; q[ax] = 1;
+      const b = f[id(i + q[0], j + q[1], k + q[2])];
+      if (a < 0 === b < 0) continue;
+      o[ax] = a / (a - b); X += o[0]; Y += o[1]; Z += o[2]; c++;
+    }
+    if (c) { vid[id(i, j, k)] = pos.length / 3; pos.push(min[0] + (i + X / c) * s, min[1] + (j + Y / c) * s, min[2] + (k + Z / c) * s); }
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const a = f[id(i, j, k)] < 0;
+    for (let ax = 0; ax < 3; ax++) {
+      const q = [i, j, k]; q[ax]++;
+      if (a === f[id(...q)] < 0) continue;
+      const u = [0, 0, 0], v = [0, 0, 0]; u[(ax + 1) % 3] = 1; v[(ax + 2) % 3] = 1;
+      const A = vid[id(i - u[0] - v[0], j - u[1] - v[1], k - u[2] - v[2])], B = vid[id(i - v[0], j - v[1], k - v[2])];
+      const C = vid[id(i, j, k)], D = vid[id(i - u[0], j - u[1], k - u[2])];
+      a ? idx.push(A, B, C, A, C, D) : idx.push(A, C, B, A, D, C);
+    }
+  }
+  return { pos, idx };
+}
+
+const ss = (a, b, x) => a < b ? smoothstep(x, a, b) : 1 - smoothstep(x, b, a);
+let EYES;
+
+function weigh(x, y, z) { // four strongest bones at a point of the skin
+  const w = {}; for (const b of BONES) w[b] = 1;
+  for (const p of PRIMS) w[p.bone] = Math.min(w[p.bone], primDist(p, x, y, z));
+  const face = 1 - ss(.32, .36, x) * ss(.42, .45, y); // the face moves rigidly, so eyes and mouth stay seated
+  const top = BONES.map((b, j) => [j, (b === 'head' ? 1 : face) * Math.exp(-w[b] / (b === 'neck' ? .017 : b === 'spine' || b === 'chest' ? .03 : .011))]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sum = top.reduce((a, t) => a + t[1], 0);
+  const out = top.map(([j, v]) => [j, v / sum]);
+  // everything under the mouth line follows the jaw
+  const drop = ss(.39, .42, x + back(z)) * ss(.003, -.003, y - lift(z) - lerp(MOUTH.a[1], MOUTH.b[1], (x + back(z) - MOUTH.a[0]) / (MOUTH.b[0] - MOUTH.a[0])));
+  const head = out.find(t => t[0] === BONES.indexOf('head'));
+  if (drop > 0 && head && head !== out[3]) {
+    out[3] = [BONES.indexOf('jaw'), head[1] * drop]; head[1] *= 1 - drop;
+    const all = out.reduce((a, t) => a + t[1], 0); out.forEach(t => t[1] /= all);
+  }
+  return out;
+}
+
+function buildBandana([front, back, seam] = ['#ee87a6', '#4f8f76', '#c25a7c']) {
+  const U = seg(96, 38), W = seg(14), pos = [], col = [], si = [], sw = [], idx = [], axis = V(COLLAR.ax, COLLAR.ay, 0).normalize(), side = V(0, 0, 1), up = V(-axis.y, axis.x, 0);
+  const one = new THREE.Color(front), two = new THREE.Color(back), stitch = seam ? new THREE.Color(seam) : one.clone().multiplyScalar(.55), c = new THREE.Color();
+  for (let i = 0; i <= U; i++) {
+    const a = i / U * Math.PI * 2;
+    const { dp, dg, w } = cloth(a);
+    for (let j = 0; j <= W; j++) {
+      const v = j / W, dir = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
+      const q = V(COLLAR.x, COLLAR.y, 0).addScaledVector(axis, -v * w);
+      for (let k = 0; k < 80; k++) { const d = sdf(q.x, q.y, q.z); if (d > -.0005) break; q.addScaledVector(dir, Math.max(.0012, -d * .8)); }
+      for (const [b, x] of weigh(q.x, q.y, q.z)) { si.push(b); sw.push(x); }
+      const hang = Math.max(0, -f('collar', .04)) * (1 - Math.cos(a)) / 2; // a loose one rests on the nape and hangs off the throat
+      q.addScaledVector(dir, hang + clothGap(q.x, q.y) + v * .006 + Math.sin(a * 9 + v * 3) * .0025 * (.3 + v));
+      pos.push(...warp([q.x, q.y, q.z]));
+      c.copy(dg > 0 ? two : one); if (dp > .04 && w * (1 - v) < .012 && w * (1 - v) > .005) c.lerp(stitch, .6);
+      col.push(c.r, c.g, c.b);
+      if (i < U && j < W) { const n = i * (W + 1) + j; idx.push(n, n + 1, n + W + 1, n + 1, n + W + 2, n + W + 1); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }));
+  m.castShadow = true;
+  return m;
+}
+
+function browLine(az) { // where golden forehead meets white face: an M, with a point between the eyes and an arch over each one
+  const { y, z } = EYES[1], over = Math.abs(z) * .72 * (1 + f('browWidth', .5)), arch = y + .03 + f('browWhite', .018);
+  return az < over ? lerp(y - .012 - f('browPoint', .025), arch, Math.sin(az / over * Math.PI / 2) ** 1.8) : lerp(arch, y - .012, ss(over, over + .045, az));
+}
+
+function coat(step) { // skinned dog mesh at a given resolution
+  const w = Math.max(.16, ...PRIMS.map(p => p.hi[2] + .015)); // room for wide-set, thick legs
+  const body = surfaceNets([-.4, -.02, -w], [.56, .612, w], step), ears = surfaceNets([.24, .594, -.14], [.46, .7, .14], Math.min(.0075, step * .6)); // finer ears, overlapping a little
+  const pos = body.pos.concat(ears.pos), idx = body.idx.concat(ears.idx.map(i => i + body.pos.length / 3));
+  const n = pos.length / 3;
+  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), len = new Float32Array(n), tips = new Float32Array(n), comb = new Float32Array(n * 3);
+  const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  const RED = new THREE.Color('#a96f37'), DARK = new THREE.Color('#835026'), CREAM = new THREE.Color('#ddd1c4'), SKIN = new THREE.Color('#1c1210'), PINK = new THREE.Color('#d9a396'), GUM = new THREE.Color('#5a1f22'), EAR = new THREE.Color('#47150f');
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    let [x, y, z] = pos.slice(i * 3, i * 3 + 3);
+    for (let k = 0; k < 2; k++) { // snap onto the true surface
+      const g = grad(x, y, z), d = sdf(x, y, z);
+      x -= g.x * d; y -= g.y * d; z -= g.z * d;
+    }
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    const N = grad(x, y, z); N.toArray(nor, i * 3);
+
+    const top = weigh(x, y, z);
+    top.forEach((t, j) => { si[i * 4 + j] = t[0]; sw[i * 4 + j] = t[1]; });
+    const main = BONES[top[0][0]], az = Math.abs(z);
+
+    // Coat: golden back; white face, cheeks, chest, belly, legs and tail rim.
+    const britches = ss(-.15, -.25, x) * ss(.13, .2, y) * ss(.42, .36, y); // long hair down the back of the thighs
+    const upper = ss(0, .6, top.reduce((a, [j, v]) => a + (/^[fh][LR]1/.test(BONES[j]) ? v : 0), 0)); // how much this is shoulder or thigh
+    let tip = 0, cream = 0, L = lerp(.02, .03, ss(.02, .24, x)), dir = V(-1, -.45, 0);
+    c.copy(RED).lerp(DARK, ss(.36, .44, y) * .45);
+    if (main === 'head') {
+      dir = V(-1, .15, z * 6); L = lerp(.006, .03, ss(.41, .335, x));
+      const ear = ss(.598, .615, y), back = ss(.35, .28, x);
+      cream = Math.max(ss(.555, .515, y + back * .03), ss(.345, .375, x) * ss(.006, -.006, y - browLine(az))) * (1 - ear);
+      L = lerp(lerp(L, .011, ss(.55, .585, y)), .005, ear);
+      if (ear) { // tan back and edge, pale hair around the opening, dark inside
+        const h = earHole(x, y, z), rim = ear * ss(.01, .003, h), deep = ear * ss(.005, .0012, h) * ss(.36, .353, x);
+        dir = V(-.2, 1, 0); if (N.x > .5) c.lerp(PINK, ear * .4);
+        c.lerp(CREAM, rim); c.lerp(EAR, deep); L = lerp(lerp(L, .006, rim), .001, deep);
+      }
+    } else if (main === 'neck') {
+      cream = ss(0, .65, N.x - N.y * .5);
+    } else if (main.startsWith('tail')) {
+      L = .08; const out = V(x + .235, y - .47, 0).normalize();
+      dir = V(out.y, -out.x, 0).addScaledVector(out, .8);
+      cream = ss(.55, 1, N.dot(out)) * .6 * ss(.40, .47, y); tip = ss(-.2, .5, N.dot(out)) * ss(.37, .43, y);
+    } else if (/^[fh][LR]/.test(main)) {
+      const thigh = ss(.12, .215, y); L = lerp(.007, lerp(.03, main[0] === 'f' ? .082 : .09, upper), thigh) * lerp(1, .5, ss(.2, .8, -N.z * Math.sign(z))) + britches * .012; tip = britches * .6; dir = V(-.25, -1, 0);
+      cream = Math.max(main[0] === 'f' ? ss(.21, .13, y) : ss(.17, .09, y), ss(.35, .85, N.x), // white down the front of every leg
+        ss(.1, .7, -N.z * Math.sign(z)) * .9);
+    } else {
+      L = lerp(L, x > 0 ? .082 : .09, upper * ss(.4, .8, Math.abs(N.z))) + britches * .022; tip = britches * .6;
+      cream = Math.max(ss(.25, .8, -N.y), ss(.2, .75, N.x) * ss(.14, .2, x));
+    }
+    if (x < 0 && !main.startsWith('tail')) L = lerp(L, Math.min(L, .016), upper * ss(-.1, .5, N.x)); // sleek front of the thigh
+    c.lerp(CREAM, clamp(cream, 0, 1));
+    const onHead = top.reduce((a, [j, v]) => a + (BONES[j] === 'head' || BONES[j] === 'jaw' ? v : 0), 0);
+    L *= 1 + (main.startsWith('tail') ? f('furTail', .5) : lerp(f('furBody', .5), f(x > 0 ? 'furArms' : 'furLegs', .5), upper) * (1 - onHead));
+    L *= 1 - squeeze(x, y) * .65; // fur pressed flat under a tight collar
+    const below = -((x - COLLAR.x) * COLLAR.ax + (y - COLLAR.y) * COLLAR.ay), { w: reach } = cloth(Math.atan2(z, (y - COLLAR.y) * COLLAR.ax - (x - COLLAR.x) * COLLAR.ay));
+    L = lerp(L, Math.min(L, clothGap(x, y) * .6), ss(-.024, 0, below) * ss(reach + .022, reach + .006, below)); // and short enough to stay under the cloth
+    const eye = Math.min(...EYES.map(e => Math.hypot(x - e.x, y - e.y, z - e.z)));
+    L *= ss(.014, .032, eye) * .75 + .25;
+    if (x > .37 && main === 'head') { // black lips, dark red mouth
+      const m = mouth(x, y, z);
+      L *= ss(.002, .017, m); c.lerp(SKIN, ss(.008, .004, m / (1 + f('lipSize', .4)))); c.lerp(GUM, ss(.001, -.001, m) * ss(.48, .46, x));
+    }
+    const on = warp([x, y, z]), side = V(N.y, N.z, -N.x).cross(N).normalize(), lean = side.clone().cross(N); // two directions along the skin, to turn its normal with the stretching
+    const [du, dv] = [side, lean].map(d => V(...warp([x + d.x * .001, y + d.y * .001, z + d.z * .001])).sub(V(...on)));
+    N.copy(dv.cross(du)).normalize().toArray(nor, i * 3);
+    on.forEach((v, j) => pos[i * 3 + j] = v);
+    c.toArray(col, i * 3); len[i] = L; tips[i] = tip;
+    dir.normalize().addScaledVector(N, -dir.dot(N)).multiplyScalar(main.startsWith('tail') ? .55 : lerp(1, .42, Math.max(upper, britches))).toArray(comb, i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('furLen', new THREE.BufferAttribute(len, 1));
+  g.setAttribute('comb', new THREE.BufferAttribute(comb, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  g.setAttribute('furTip', new THREE.BufferAttribute(tips, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+// Tileable strand noise, flattened so shell height maps linearly to strand density.
+let strandTex;
+function strandNoise() {
+  if (strandTex) return strandTex;
+  const S = 64, raw = new Float32Array(S ** 3).map(() => rand());
+  const at = (x, y, z) => raw[(x & 63) + S * ((y & 63) + S * (z & 63))];
+  const soft = raw.map((_, i) => {
+    const x = i & 63, y = i >> 6 & 63, z = i >> 12;
+    return at(x, y, z) * 2 + at(x + 1, y, z) + at(x - 1, y, z) + at(x, y + 1, z) + at(x, y - 1, z) + at(x, y, z + 1) + at(x, y, z - 1);
+  });
+  const sorted = soft.slice().sort(), noise = new Uint8Array(S ** 3);
+  soft.forEach((v, i) => {
+    let lo = 0, hi = sorted.length; while (lo < hi) { const m = lo + hi >> 1; sorted[m] < v ? lo = m + 1 : hi = m; }
+    noise[i] = lo / sorted.length * 255;
+  });
+  const tex = new THREE.Data3DTexture(noise, S, S, S);
+  tex.format = THREE.RedFormat; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  return strandTex = tex;
+}
+
+// Height map of little rounded bumps, for the skin of the nose.
+let pebbleTex;
+function pebbles() {
+  if (pebbleTex) return pebbleTex;
+  const S = 128, c = document.createElement('canvas'), g = c.getContext('2d'), img = new ImageData(S, S); c.width = c.height = S;
+  const dots = Array.from({ length: 110 }, () => [rand(S), rand(S)]), wrap = d => Math.min(Math.abs(d), S - Math.abs(d));
+  for (let i = 0; i < S * S; i++) {
+    let a = 1e9, b = 1e9; // nearest and second nearest bump: equal in the creases between them
+    for (const [x, y] of dots) { const d = Math.hypot(wrap(i % S - x), wrap((i / S | 0) - y)); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+    img.data.set([1, 1, 1].map(() => 255 * ss(0, 5, b - a)).concat(255), i * 4);
+  }
+  g.putImageData(img, 0, 0);
+  pebbleTex = new THREE.CanvasTexture(c); pebbleTex.wrapS = pebbleTex.wrapT = THREE.RepeatWrapping; pebbleTex.repeat.set(4, 2);
+  return pebbleTex;
+}
+
+let skin, lips; // fur layers and lip line, shared by every copy of the dog
+function buildDog() {
+  if (!skin) sculpt();
+  const dog = new THREE.Group(), bones = {};
+  for (const b of BONES) { bones[b] = new THREE.Bone(); bones[b].name = b; }
+  for (const b of BONES) {
+    const p = PARENT[b], r = RIG[b], q = p ? RIG[p] : [0, 0, 0];
+    bones[b].position.set(r[0] - q[0], r[1] - q[1], (r[2] || 0) - (q[2] || 0));
+    (p ? bones[p] : dog).add(bones[b]);
+  }
+  dog.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(BONES.map(b => bones[b]));
+
+  if (!skin) {
+  const tex = strandNoise(), g = coat(MESH); skin = { g, layers: [] };
+  for (let i = 0; i <= SHELLS; i++) if (i === 0 || i % SKIP === SKIP - 1) {
+    const shell = { value: i / SHELLS };
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .55, alphaToCoverage: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); // the canvas is see-through
+    m.onBeforeCompile = s => {
+      s.uniforms.uShell = shell; s.uniforms.uNoise = { value: tex };
+      s.vertexShader = `attribute float furLen, furTip; varying float vTip; attribute vec3 comb; uniform float uShell; varying vec3 vRest; varying float vLen;\n` + s.vertexShader
+        .replace('#include <begin_vertex>', `vec3 transformed = position + (normal * uShell * .8 + comb * uShell * uShell * 1.15) * furLen; vRest = position; vLen = furLen; vTip = furTip;`);
+      s.fragmentShader = `uniform float uShell; uniform highp sampler3D uNoise; varying vec3 vRest; varying float vLen, vTip;\n` + s.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float strand = texture(uNoise, vRest * 9.5).r, tuft = texture(uNoise, vRest * 1.6).r;
+          float a = (strand - uShell * .96) / max(fwidth(strand), .02) + .5;
+          if (uShell > 0. && (a < .05 || vLen < .0012)) discard;
+          diffuseColor.a = uShell > 0. ? clamp(a, 0., 1.) : 1.;
+          float far = clamp(length(fwidth(vRest)) * 200. - .2, 0., 1.); // strands smaller than a pixel: soften root contrast
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .64, .55), vTip * smoothstep(.35, .95, uShell)); // pale hair tips
+          diffuseColor.rgb *= mix(mix(.42, .86, far), mix(1.12, 1.04, far), pow(uShell, .8)) * mix(.84, 1.12, tuft);
+          if (vLen < .0012) diffuseColor.rgb = vColor.rgb;`);
+    };
+    skin.layers.push(m);
+  } }
+  const wear = mesh => { mesh.bind(skeleton, new THREE.Matrix4()); mesh.boundingSphere = new THREE.Sphere(V(0, .35, 0), 1); mesh.receiveShadow = true; dog.add(mesh); };
+  skin.layers.forEach((m, i) => { const mesh = new THREE.SkinnedMesh(skin.g, m); mesh.castShadow = i === 0; wear(mesh); });
+
+  const pin = (mesh, p, b = 'head') => { bones[b].add(mesh); mesh.position.set(p.x - REST[b][0], p.y - REST[b][1], p.z); return mesh; };
+  const wet = (color, r = .12) => new THREE.MeshPhysicalMaterial({ color, roughness: r, clearcoat: 1, clearcoatRoughness: .08 });
+  const liner = new THREE.MeshStandardMaterial({ color: '#1c1210', roughness: .7 }), lipSkin = new THREE.MeshStandardMaterial({ color: '#0d0908', roughness: .55 });
+  const big = 1 + f('eyeSize', .35), tall = 1 + f('eyeRound', .35), point = f('eyePoint', 1), rim = 1 + f('eyeRim', 1);
+  const eyes = EYES.map(e => {
+    const n = grad(e.x, e.y, e.z), eye = new THREE.Group();
+    // rounded almond, pointed toward the nose and tilted up at the outside, set in a slightly larger dark lid
+    const s = Math.sign(e.z), shape = new THREE.SphereGeometry(1, seg(32, 10), seg(24)), p = shape.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * s, inner = Math.max(0, x), outer = Math.max(0, -x);
+      p.setXYZ(i, s * x * (1 + inner * .26 * (1 + point)), p.getY(i) * (1 - inner ** 2 * (.5 + point * (point < 0 ? .5 : .3)) - outer ** 3 * .2), p.getZ(i));
+    }
+    shape.computeVertexNormals();
+    const right = V(0, 1, 0).cross(n).normalize(), set = new THREE.Group();
+    set.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, n.clone().cross(right), n)).multiply(turnZ(-s * (.2 + f('eyeTilt', .35))));
+    const ball = new THREE.Mesh(shape, wet('#160b06')), lid = new THREE.Mesh(shape, liner);
+    ball.scale.set(.0118, .0092 * tall, .0088); lid.scale.set(.0118 + .0024 * rim, .0092 * tall + .0016 * rim, .0070); set.add(ball, lid); eye.add(set);
+    // lowered eye: just a dark, slightly drooping slit in the fur
+    const slit = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-1, -.5, 0, .5, 1].map(u => {
+      const q = e.clone().add(V(-n.z, 0, n.x).normalize().multiplyScalar(u * .0125 * big)).add(V(0, -.0045 + u * u * .004, 0));
+      for (let k = 0; k < 6; k++) q.addScaledVector(grad(q.x, q.y, q.z), -sdf(q.x, q.y, q.z));
+      return q.addScaledVector(grad(q.x, q.y, q.z), .0045).sub(e);
+    })), seg(24), .0019, seg(8)), liner);
+    pin(slit, e); pin(eye, e.clone().addScaledVector(n, .0006));
+    eye.scale.setScalar(big); Object.assign(eye.userData, { slit, ball, n });
+    return eye;
+  });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1, seg(96, 18), seg(40, 8)), wet('#120d0c', .35));
+  const noseShape = (x, y, z) => { // rounded triangle: broad flat top, narrowing to the lip; noseRound fills out the bottom and domes the top
+    const full = f('noseRound', 1), w = lerp(.3 + full * (full > 0 ? .55 : .2), 1.18, ss(-1, .45, y));
+    const groove = f('noseGroove', .36) * Math.exp(-((z / .1) ** 2)) * ss(.3, -.15, y) * ss(0, .3, x);
+    return [x * lerp(.8, 1, ss(-1, .2, y)) - groove, (y > 0 ? y * (.72 + full * .16) : y * 1.1) * (1 + f('noseHeight', .35)), z * w * (1 + f('noseWidth', .35))];
+  };
+  {
+    const p = nose.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, ...noseShape(p.getX(i), p.getY(i), p.getZ(i)));
+    nose.geometry.computeVertexNormals();
+    if (FACE.noseTexture) Object.assign(nose.material, { bumpMap: pebbles(), bumpScale: f('noseTexture', 2), clearcoat: 1 - f('noseTexture', .8) });
+  }
+  const ns = 1 + f('noseSize', .35), nx = upperX(.4865) + f('muzzleSize', .0056);
+  nose.scale.set(.0135, .0135, .0175).multiplyScalar(ns); pin(nose, V(nx, .523, 0));
+  for (const s of [-1, 1]) { // nostrils
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(1, seg(12), seg(8)), new THREE.MeshBasicMaterial({ color: '#000' }));
+    const wide = 1 + f('nostrils', FACE.nostrils > 0 ? 1 : .6), [hx, hy, hz] = noseShape(.665, -.101, s * (.52 - Math.max(0, f('nostrils', .1))));
+    hole.scale.set(.002, .0024 * wide, .0034 * wide).multiplyScalar(ns); hole.rotation.x = s * .5; pin(hole, V(nx + hx * .0135 * ns, .523 + hy * .0135 * ns, hz * .0175 * ns));
+  }
+  const lipTall = 1 + f('lipSize', FACE.lipSize > 0 ? .5 : .7), lipDeep = .3 * (1 + f('lipThick', FACE.lipThick > 0 ? 2.5 : .7));
+  const rims = lips ??= { 1: lipLine(1), [-1]: lipLine(-1) };
+  for (const [up, bone] of [[1, 'head'], [-1, 'jaw']]) { // black lips; the lower one moves with the jaw
+    const outward = q => V(q.x - .37, 0, q.z).normalize();
+    const tuck = (q, u) => q.clone().addScaledVector(outward(q), -.0035).add(V(0, -u * .0012, 0)); // sit just inside the rim
+    const line = rims[up].map(q => tuck(q, up)), upper = rims[1].map(q => tuck(q, 1));
+    if (up < 0) { line.unshift(upper[0]); line.push(upper.at(-1)); } // meet the upper lip at the corners
+    const long = seg(90), round = seg(12), curve = new THREE.CatmullRomCurve3(line), g = new THREE.TubeGeometry(curve, long, (up > 0 ? .003 : .0042) * lipTall, round), p = g.attributes.position, v = V();
+    for (let i = 0; i <= long; i++) { // press the tube into a flat band, tapering to the corners
+      const c = curve.getPointAt(i / long), out = outward(c), thin = Math.min(1, up > 0 ? Math.sin(i / long * Math.PI) * 3 + .25 : Math.sin(i / long * Math.PI) * .8 + .2);
+      for (let j = 0; j <= round; j++) {
+        const n = i * (round + 1) + j; v.fromBufferAttribute(p, n).sub(c);
+        v.addScaledVector(out, (lipDeep / lipTall - 1) * v.dot(out)).multiplyScalar(thin).add(c); p.setXYZ(n, v.x, v.y, v.z);
+      }
+    }
+    g.computeVertexNormals(); g.translate(-REST[bone][0], -REST[bone][1], 0);
+    bones[bone].add(new THREE.Mesh(g, lipSkin));
+  }
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, seg(28), seg(18)), wet('#d9809a', .4));
+  tongue.scale.set(.03, .007, .0145 * jawWide()); tongue.rotation.z = -.32; pin(tongue, V(mx(.418), .4715 - gape() * .5, 0), 'jaw');
+  const inMouth = [tongue];
+  const tooth = (x, y, z, r, h, up, round) => { // standing on the jaw, or hanging from above
+    // canines are blunt pegs with a rounded tip; longer teeth grow from the gum
+    const peg = () => new THREE.LatheGeometry([...Array(seg(10) + 1)].map((_, i, { length }) => { const u = i / (length - 1); return new THREE.Vector2(r * Math.sqrt(1 - u ** 3), h * (u - .5)); }), seg(12));
+    const t = new THREE.Mesh(round ? new THREE.SphereGeometry(r, seg(10), seg(8)) : peg(), wet('#f4eee0', .3)), long = 1 + f('teeth', round ? .5 : .7);
+    t.scale.y = long; t.rotation.x = up ? Math.PI : 0; pin(t, V(x, y + (round ? r : h / 2) * (long - 1) * (up ? -1 : 1), z), up ? 'head' : 'jaw'); inMouth.push(t);
+  };
+  const low = x => mx(x) + f('jawLength', .014), side = (1 + f('chinSize', .35)) * jawWide(); // lower teeth ride on the jaw
+  for (const s of [-1, 1]) {
+    tooth(upperX(.458) + f('muzzleSize', .008), .4905 + gape(), s * .019 * (1 + f('muzzleSize', .25) + f('muzzleRound', FACE.muzzleRound < 0 ? .35 : .15)), .0028, .01, true); tooth(low(.4415), .468 - gape(), s * .0102 * side, .0025, .011);
+    for (const k of [.0019, .0057, .0095]) tooth(low(.4495 - k * .3), .4635 - gape(), s * k * .84 * side, .0018 * (1 + f('jawWidth', .35)), 0, false, true); // small front teeth
+  }
+  bones.head.scale.setScalar(1.1 * (1 + f('headSize', .15)));
+  bones.tail1.scale.setScalar(1 + f('tailSize', .25));
+  for (const b of ['tail2', 'tail3', 'tail4']) bones[b].rotation.z = -f('tailCurl', .5);
+
+  wear(buildBandana());
+  return { dog, bones, eyes, inMouth };
+}
+
+
+// The pose is worked out from the time alone, so the film can jump anywhere. The dog sits; v holds what the scene asks for.
+const turnX = a => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a), turnZ = a => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
+const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+function applyPose({ bones, eyes, inMouth }, t, v, look) {
+  const lift = { R: v.aL || 0, L: v.aR || 0 }, glad = Math.max(lift.L, lift.R), breathe = Math.sin(t * 3) * .005;
+  const pant = ss(-.3, .1, Math.sin(t * .8)), puff = Math.sin(t * 17) * pant;
+  const R = { hips: .62, spine: breathe, chest: -.2 - breathe + puff * .004, neck: -.2, head: -.2 + puff * .014 - (v.nod || 0) + Math.sin(t * 1.3) * .02 };
+  const at = { hips: [RIG.hips[0] + .05, RIG.hips[1] - .194] }, ang = { hips: R.hips };
+  for (const [c, p] of [['spine', 'hips'], ['chest', 'spine']]) {
+    const d = rot(RIG[c][0] - RIG[p][0], RIG[c][1] - RIG[p][1], ang[p]);
+    at[c] = [at[p][0] + d[0], at[p][1] + d[1]]; ang[c] = ang[p] + R[c];
+  }
+  bones.hips.position.set(at.hips[0], at.hips[1], 0);
+  for (const b in R) bones[b].rotation.z = R[b];
+  for (const { kind, side, J, body, names, z } of LEGS) {
+    const d = rot(J[0][0] - RIG[body][0], J[0][1] - RIG[body][1], ang[body]), P = [at[body][0] + d[0], at[body][1] + d[1]];
+    const f = kind === 'h' ? { x: J[3][0] + .2, y: J[3][1], a: .35, splay: .35 } : { x: J[3][0] + .02, y: J[3][1], a: 0, splay: 0 };
+    if (kind === 'f') { const a = lift[side]; f.x = lerp(f.x, P[0] + .19, a); f.y = lerp(f.y, P[1] + .01 + Math.sin(t * 9) * .03, a); f.a = a * .7; f.splay = a * .18; }
+    const k = rot(J[2][0] - J[3][0], J[2][1] - J[3][1], f.a), T = [f.x + k[0], P[1] - (P[1] - f.y - k[1]) / Math.cos(f.splay)];
+    const v1 = [J[1][0] - J[0][0], J[1][1] - J[0][1]], v2 = [J[2][0] - J[1][0], J[2][1] - J[1][1]], l1 = Math.hypot(...v1), l2 = Math.hypot(...v2);
+    const D = clamp(Math.hypot(T[0] - P[0], T[1] - P[1]), Math.abs(l1 - l2) + .01, l1 + l2 - .0005);
+    const bend = Math.sign((J[2][0] - J[0][0]) * v1[1] - (J[2][1] - J[0][1]) * v1[0]), base = Math.atan2(T[1] - P[1], T[0] - P[0]);
+    const a1 = base + bend * Math.acos(clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1)), K = [P[0] + Math.cos(a1) * l1, P[1] + Math.sin(a1) * l1];
+    const w1 = a1 - Math.atan2(v1[1], v1[0]), w2 = Math.atan2(P[1] + Math.sin(base) * D - K[1], P[0] + Math.cos(base) * D - K[0]) - Math.atan2(v2[1], v2[0]);
+    const out = -Math.sign(z) * f.splay; // swings the leg out sideways, keeping the paw flat
+    bones[names[0]].quaternion.copy(turnZ(-ang[body])).multiply(turnX(out)).multiply(turnZ(w1));
+    bones[names[1]].rotation.z = w2 - w1;
+    bones[names[2]].quaternion.copy(turnZ(-w2)).multiply(turnX(-out)).multiply(turnZ(f.a));
+  }
+  bones.neck.rotation.y = look * .4; bones.head.rotation.y = look * .6; bones.head.rotation.x = Math.sin(t * .7) * .06;
+  const wag = Math.sin(t * 8) * (.12 + .25 * glad);
+  bones.tail1.rotation.x = wag; bones.tail2.rotation.x = wag * .6; bones.tail3.rotation.x = wag * .4;
+  bones.jaw.rotation.z = f('jawHeight', .22) + (.5 + .5 * puff) * pant * .12;
+  inMouth[0].rotation.z = -.32 - puff * .1; for (const m of inMouth) m.visible = true;
+  const shut = (t + .8) % 3.9 < .13;
+  for (const e of eyes) { e.visible = !shut; e.userData.slit.visible = shut; }
+}
+
+return () => { // sits at 0,0, a little turned, with its face to the viewer
+ const d = buildDog(), root = G(d.dog), BODY = -.4; root.rotation.y = -PI/2+BODY; root.scale.setScalar(5.6);
+ const p = on(slab(76,22,C.ink,4,.03),T('Spring Gala',11,{f:C.white})), hang = G(p); p.scale.setScalar(.13); hang.position.set(.186,.012,0); hang.rotation.set(.2,PI/2,0,'YXZ'); d.bones.chest.add(hang);
+ const wrap = G(root, blob(1.25));
+ wrap.rig = (t,v,k) => applyPose(d, t+k*1.3, v, -BODY*1.1+(v.hy||0)+.1*Math.sin(t*.7+k*2));
+ return wrap};
+})();
+
+/* ---------- the rest of the toy box. Every standing thing has its feet at 0,0 ---------- */
+const CAST={
+ mei:{style:'buns',mood:.022,hair:'#2b2527',brow:'#2b2527',skin:'#b5785a',iris:'#3a2417',irisLight:'#8a5f42',top:C.white,rib:'#dcdde4',pants:'#6d6f78',rose:'#d0503c',lip:'#b0504a',freckle:'#7d3f2c',base:['down','hip']},
+ rin:{style:'bob2',hat:'phones',mood:.016,hatColor:C.lilac,hair:'#4a3a36',brow:'#4a3a36',top:C.lilac,pants:C.ink,fit:'wide',base:['fold','down']},
+ sam:{style:'short',mood:.006,glasses:C.ink,hair:'#25262c',brow:'#25262c',skin:'#e8ad88',iris:'#3d2c20',irisLight:'#94714f',top:'#3b3c45',rib:C.ink,pants:'#3b3c45',fit:'wide',zip:1,trim:C.lilac,base:['down','hip']},
+ ada:{style:'long',hat:'cap',hatColor:C.white,hair:'#c9c3d6',brow:'#8d8798',top:'#6b6d77',rib:'#54565f',pants:C.ink,fit:'wide',zip:1,base:['hip','hip']},
+ kit:{style:'bob2',hat:'bucket',mood:.024,hatColor:'#e9e9ef',hair:'#8a5a48',brow:'#6e463a',iris:'#54705a',irisLight:'#b4cda9',top:'#e4def9',rib:C.lilac,pants:C.char,base:['down','down']}};
+const cast=k=>kid({...CAST[k]});
+const disc=(r,c)=>turn(cyl(r*U,r*U,.16,mat(c,.4),0,0,0),PI/2);
+const bar=(x0,y0,x1,y1,w,c)=>{const a=(x1-x0)*U,b=(y1-y0)*U;return turn(mesh(new THREE.CapsuleGeometry(w*U/2,Math.hypot(a,b),6,14),mat(c,.35),(x0+x1)/2*U,-(y0+y1)/2*U,.09),0,0,Math.atan2(-b,a)-PI/2)};
+const tick=(r=30,bg=C.lilac,fg=C.ink)=>{const g=G(disc(r,bg),bar(-r*.42,r*.02,-r*.1,r*.34,r*.22,fg),bar(-r*.1,r*.34,r*.45,-r*.32,r*.22,fg));g.front=.09;return g};
+const cross=(r=30,bg=C.blush)=>{const g=G(disc(r,bg),bar(-r*.34,-r*.34,r*.34,r*.34,r*.22,C.white),bar(r*.34,-r*.34,-r*.34,r*.34,r*.22,C.white));g.front=.09;return g};
+/* photographs of the page, taken in the same studio */
+const photos={};
+function shoot(name,who,w,h,y,d,bg,yaw=0){
+ const t=photos[name]?.rt||new THREE.WebGLRenderTarget(w,h,{samples:4,type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),s=new THREE.Scene(),c=new THREE.PerspectiveCamera(20,w/h,.1,60),l=sun.clone(),q=who.parent;
+ l.castShadow=false;s.environment=world.environment;s.environmentIntensity=world.environmentIntensity;s.background=new THREE.Color(bg);who.rotation.y=yaw;who.rig(1.2,{},0);s.add(who,l,l.target);c.position.set(0,y+.3,d);c.lookAt(0,y,0);
+ gl.setRenderTarget(t);gl.render(s,c);gl.setRenderTarget(null);who.rotation.y=0;q?q.add(who):who.removeFromParent();t.texture.anisotropy=8;photos[name]={rt:t,m:photos[name]?.m||new THREE.MeshBasicMaterial({map:t.texture})};photos[name].again=()=>shoot(name,who,w,h,y,d,bg,yaw)}
+function uvFit(g){g.computeBoundingBox();const b=g.boundingBox,p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)-b.min.x)/(b.max.x-b.min.x),(p.getY(i)-b.min.y)/(b.max.y-b.min.y));return g}
+const photo=(name,w,h,r=6)=>{const m=new THREE.Mesh(keep('ph'+[w,h,r],()=>uvFit(new THREE.ShapeGeometry(plateShape(w*U,h*U,r*U),12))),photos[name].m);return G(m)};
+// a small copy of the page
+function mini(who='page',s=1){const g=slab(68,92,C.white,8,.12);on(g,photo(who,56,56,5),0,-11);on(g,slab(48,6,C.mid,3,.02),0,27);on(g,slab(30,6,C.mid,3,.02),-9,37);g.scale.setScalar(s);return G(g)}
+const glare=()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),flat('#ffffff',{transparent:true,depthWrite:false,depthTest:false}));m.material.map=glow;m.renderOrder=9;return G(m)};
+const page=shiba;
+function cms(sign='CMS',accent=C.lilac){
+ const w=mat(C.white,.55),k=mat(C.ink,.45),g=G(rbox(3.9,2.75,2.5,w,0,1.42,0,.16),rbox(4.15,.2,2.75,mat(C.light,.6),0,.1,0,.08),rbox(4.1,.24,2.7,k,0,2.86,0,.1),
+  mesh(keep('door',()=>{const s=new THREE.Shape();s.moveTo(-.46,0);s.lineTo(.46,0);s.lineTo(.46,1.1);s.absarc(0,1.1,.46,0,PI);return extrude(s,.12)}),k,0,.18,1.27),ball(.055,mat(C.lilac,.3),.27,.85,1.36));
+ for(const s of [-1,1])g.add(rbox(.86,.86,.1,k,s*1.22,1.25,1.25,.05),rbox(.72,.72,.1,flat('#efe9ff'),s*1.22,1.25,1.28,.03),rbox(.06,.72,.05,k,s*1.22,1.25,1.33,.02),rbox(.72,.06,.05,k,s*1.22,1.25,1.33,.02));
+ for(let i=0;i<8;i++)g.add(turn(rbox(.5,.1,.78,mat(i%2?C.white:accent,.6),-1.75+i*.5,2.24,1.52,.045),.42),turn(cyl(.25,.25,.09,mat(i%2?C.white:accent,.6),-1.75+i*.5,2.07,1.87),PI/2));
+ const f=fuse(g),b=slab(Math.max(150,sign.length*34),62,C.ink,14,.3);on(b,T(sign,38,{f:C.white}));b.position.set(0,3.5,.7);f.add(b,rbox(.09,.3,.09,k,-.7,3,.7,.02),rbox(.09,.3,.09,k,.7,3,.7,.02),blob(2.5));return f}
+// what a website shows of the page
+function shown(k=1){const g=G();on(g,slab(252,40,C.ink,8,.04),0,-62);on(g,photo('wide',252,92,8),0,12-4);on(g,T('Spring Gala',22,{f:C.white,a:'start'}),-112,-62,.04);on(g,slab(170,9,C.mid,4,.03),-41,68);on(g,slab(110,9,C.light,4,.03),-71,84);g.scale.setScalar(k);return g}
+function site(inner){const k=mat(C.ink,.4),g=fuse(G(rbox(4.5,3.3,.34,k,0,2.45,0,.15),rbox(.5,.9,.24,k,0,.5,-.1,.06),rbox(2.3,.16,1.3,k,0,.08,0,.07),rbox(4.14,2.62,.06,flat(C.white),0,2.3,.17,.03),[C.blush,C.mid,C.lilac].map((c,i)=>ball(.075,mat(c,.4),-1.95+i*.24,3.86,.17)),rbox(2.4,.17,.05,mat(C.char,.6),.5,3.86,.17,.02)));
+ if(inner){inner.position.set(0,2.27,.21);g.add(inner)}g.add(blob(1.7));return g}
+function plugin(body=C.lilac,label=''){
+ const m=mat(body,.42),k=mat(C.ink,.25),g=G([-1,1].map(s=>rbox(.24,.8,.14,mat('#c9cad2',.25,{metalness:.7}),s*.52,2.72,0,.05)));
+ const b=fuse(G(g,rbox(2.5,1.95,1.6,m,0,1.5,0,.5),rbox(1.5,.2,.9,mat(C.char,.6),0,2.45,0,.09),[-1,1].map(s=>[cyl(.15,.15,.4,k,s*.55,.52,0),turn(at(shoeParts(C.light),s*.56,0,.02,.95),0,s*.2)]),
+  tube([[1.1,.95,-.5],[1.65,.7,-.8],[1.75,.25,-.4],[1.35,.12,.1]],.085,k),tube([[-.2,1.42,.83],[0,1.35,.85],[.2,1.42,.83]],.032,k),[-1,1].map(s=>mesh(sphere,mat('#ee9c93',.7),s*.82,1.46,.765,[.15,.1,.05]))));
+ const eyes=[-1,1].map(s=>{const e=G(mesh(sphere,k,0,0,0,[.15,.19,.09]),ball(.05,flat('#ffffff'),-.05,.07,.075));e.position.set(s*.46,1.72,.79);return e});
+ const u=G(b,eyes);if(label){const t=on(slab(110,30,C.ink,8,.06),T(label,20,{f:C.white}));t.position.set(0,1.02,.83);u.add(t)}
+ const w=G(u,blob(1.35));w.rig=(t,v,q)=>{u.rotation.z=Math.sin(t*1.5+q)*.025;u.rotation.y=.1*Math.sin(t*.8+q)+(v.hy||0);const s=(t+.8+q*1.3)%3.9<.13?.1:1;eyes.forEach(e=>e.scale.y=s)};return w}
+function store(){const k=mat(C.ink,.45),g=fuse(G(rbox(3.7,.14,1.3,k,0,.07,0,.05),rbox(3.7,.14,1.3,k,0,4.35,0,.05),[1.5,2.92].map(y=>rbox(3.6,.1,1.2,k,0,y,0,.04)),[-1,1].map(s=>rbox(.14,4.3,1.3,k,s*1.78,2.2,0,.05)),rbox(3.6,4.2,.08,mat(C.lil,.8),0,2.2,-.55,.03)));
+ [[-1.08,0,'page'],[0,0,'mei'],[1.08,0,'sam'],[-1.08,1,'ada'],[0,1,'kit']].forEach(([x,r,w])=>g.add(turn(at(mini(w,.92),x,3.6-r*1.42,.1),-.1)));g.add(blob(2.1,.6));return g}
+// the page's reflection: what a website sees
+function mirror(){const arch=(w,h)=>{const s=new THREE.Shape();s.moveTo(-w,0);s.lineTo(w,0);s.lineTo(w,h-w);s.absarc(0,h-w,w,0,PI);s.lineTo(-w,0);return s};
+ const glass=new THREE.Mesh(keep('glass',()=>{const g=uvFit(new THREE.ShapeGeometry(arch(1.2,4.9),40)),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));return g}),photos.full.m);glass.position.set(0,.22,.13);
+ const shine=[[-.62,.16],[-.32,.07]].map(([x,w])=>turn(at(new THREE.Mesh(new THREE.PlaneGeometry(w,2.6),flat('#ffffff',{transparent:true,opacity:.32,depthWrite:false})),x,3.2,.15),0,0,-.42));
+ return G(fuse(G(mesh(keep('frame',()=>extrude(arch(1.36,5.2),.24,.05)),mat(C.ink,.35),0,.06,0),rbox(2,.14,1.1,mat(C.ink,.4),0,.07,-.1,.06))),glass,shine,blob(1.6,.55))}
+const bin=()=>G(fuse(G(mesh(keep('bin',()=>new THREE.LatheGeometry([[0,.05],[1.0,.05],[1.06,.1],[1.28,2.75],[1.36,2.78],[1.38,2.9],[1.34,2.98],[1.25,2.94],[1.2,2.8],[1.0,.2],[0,.2]].map(p=>new THREE.Vector2(...p)),64)),cloth('#4a4b53','ribS',2)),ring(1.32,.06,mat(C.ink,.4),0,2.9,0).rotateX(PI/2))),at(on(slab(74,34,C.white,6,.06),T(()=>lang=='en'?'PURGE':'清除',17)),0,1.6,1.2),blob(1.7));
+const stage=(r=150,c=C.lilac)=>{const g=G(cyl(r*U,r*U*1.04,.24,mat(c,.5),0,.12,0),cyl(r*U*.9,r*U*.9,.04,mat(C.white,.6),0,.26,0),blob(r*U*1.15));return g};
+const seal=()=>{const g=slab(140,92,C.white,10,.16);g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-.95,.58,.09),V(-.02,-.1,.1),V(.02,-.1,.1),V(.95,.58,.09)],false,'catmullrom',0),20,.03,8),mat(C.mid,.5)));on(g,G(turn(cyl(.34,.36,.12,mat(C.lilac,.35),0,0,0),PI/2),bar(-7,0,-1,6,5,C.ink),bar(-1,6,9,-6,5,C.ink)),0,14,.04);return G(g)};
+const lock=()=>{const g=G(rbox(.72,.56,.24,mat(C.ink,.4),0,-.12,0,.1),mesh(keep('shackle',()=>new THREE.TorusGeometry(.21,.055,12,30,PI)),mat(C.mid,.25,{metalness:.6}),0,.18,0),ball(.07,mat(C.lilac,.4),0,-.1,.11));g.front=.12;return g};
+const coin=()=>{const g=G(turn(cyl(.44,.44,.13,mat(C.lilac,.3,{metalness:.25}),0,0,0),PI/2),turn(cyl(.34,.34,.15,mat(C.lil,.35),0,0,0),PI/2));g.front=.08;return g};
+const camera=()=>{const k=mat(C.ink,.45);return G(fuse(G(rbox(1.7,1.1,.6,k,0,0,0,.16),rbox(.6,.3,.4,k,-.3,.62,0,.08),turn(cyl(.42,.46,.5,mat(C.char,.4),.1,0,.45),PI/2),turn(cyl(.3,.3,.54,mat(C.lilac,.1,{metalness:.3}),.1,0,.46),PI/2),rbox(.3,.2,.1,flat('#ffffff'),.6,.35,.29,.03),rbox(.3,.12,.2,mat(C.blush,.5),.5,.6,0,.05))))};
+// six icons for the optional extras
+const icon=n=>{const k=mat(C.ink,.4),l=mat(C.lilac,.4),m=mat(C.mid,.5),w=mat(C.white,.5);
+ const g=[()=>[[-.42,l,1],[.42,k,.92]].map(([x,c,s])=>[ball(.3*s,c,x,.34,0),mesh(keep('bust',()=>new THREE.SphereGeometry(1,32,16,0,2*PI,0,PI/2)),c,x,-.62,0,[.5*s,.62*s,.36])]),
+  ()=>[rbox(1.75,1.3,.24,k,0,0,0,.12),rbox(1.5,1.06,.1,mat(C.lil,.6),0,0,.1,.04),ball(.17,w,.4,.24,.14),mesh(keep('hill',()=>{const s=new THREE.Shape();s.moveTo(-.72,-.5);s.lineTo(-.24,.12);s.lineTo(.14,-.26);s.lineTo(.36,-.06);s.lineTo(.72,-.5);return extrude(s,.1,.02)}),l,0,0,.18)],
+  ()=>[ring(.5,.11,k,-.14,.14,0),turn(cyl(.48,.48,.05,mat('#e9e3ff',.1),-.14,.14,0),PI/2),turn(mesh(new THREE.CapsuleGeometry(.13,.55,8,16),l,.5,-.5,0),0,0,PI/4)],
+  ()=>[0,1,2,3].map(i=>cyl(.66,.66,.2,i%2?mat(C.white,.4):l,(i%2)*.06,-.5+i*.23,0)),
+  ()=>[turn(cyl(.8,.8,.24,k,0,0,0),PI/2),turn(cyl(.66,.66,.27,w,0,0,0),PI/2),turn(mesh(new THREE.CapsuleGeometry(.05,.42,6,12),k,0,.2,.17),0,0,0),turn(mesh(new THREE.CapsuleGeometry(.05,.3,6,12),l,.15,-.1,.17),0,0,.95)],
+  ()=>[rbox(1.3,1.65,.26,k,0,0,0,.1),rbox(1.12,1.46,.1,w,0,0,.12,.04),[.42,.08,-.26].map((y,i)=>rbox(i==2?.45:.8,.12,.06,i==0?l:m,i==2?-.17:0,y,.18,.03))]][n]();const f=fuse(G(g));f.front=.15;return f};
+
+/* ---------- tiny timeline: a node holds start values and a list of moves per property ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ease={out:p=>1-(1-p)**3,io:p=>p<.5?4*p**3:1-(2-2*p)**3/2,back:p=>1+2.7*(p-1)**3+1.7*(p-1)**2,lin:p=>p,in:p=>p*p};
+const scenes=[],val=(n,k,t)=>{let v=n.v[k];for(const m of n.m[k]||[]){if(t>=m.t+m.d)v=m.to;else{if(t>m.t)v+=(m.to-v)*(calm&&k!='o'?+(t-m.t>m.d/2):ease[m.e]((t-m.t)/m.d));break}}return v};
+function scene(name,dur,bg,caps,build){
+ const g=G();g.visible=false;world.add(g);
+ const S={name,dur,bg,caps,g,nodes:[],cam:{v:{x:540,y:338,zoom:1,yaw:0,pitch:.1},m:{}},
+  add(e,x=0,y=0,v={}){g.add(e);const n={e,v:{x,y,z:0,s:1,r:0,ry:0,o:1,aL:0,aR:0,hy:0,nod:0,dr:1,...v},m:{},hops:[],rigs:[],k:S.nodes.length*1.7};e.traverse(q=>q.rig&&n.rigs.push(q));n.blob=e.children.find(c=>c.material?.map==blobTex);S.nodes.push(n);return n},
+  to(n,t,d,p,e='io'){for(const k in p){(n.m[k]||=[]).push({t,d,to:p[k],e});n.m[k].sort((a,b)=>a.t-b.t)}return n},
+  drop(n,t,d,p={}){S.to(n,t,d,{y:F+40,...p},'in');return S.hide(n,t+d-.1,.12)},
+  pop(e,x,y,t,v={}){const s=v.s??1,n=S.add(e,x,y,{...v,s:s*.4,o:0});S.to(n,t,.5,{s},'back');S.to(n,t,.2,{o:1},'lin');return n},
+  slide(e,x,y,t,dx=0,dy=0,v={}){const n=S.add(e,x+dx,y+dy,{...v,o:0});S.to(n,t,.7,{x,y},'out');S.to(n,t,.25,{o:1},'lin');return n},
+  hide(n,t,d=.3){return S.to(n,t,d,{o:0},'in')},
+  show(n,t,d=.3){return S.to(n,t,d,{o:1},'out')},
+  hop(n,t,d,x,y,h=120){S.to(n,t,d,{x,y},'lin');n.hops.push({t,d,h});return n},
+  jump(n,t,h=40){n.hops.push({t,d:.5,h});return n},
+  pulse(n,t,k=1.1){const s=val(n,'s',t);S.to(n,t,.2,{s:s*k},'out');S.to(n,t+.2,.35,{s},'io');return n},
+  wave(n,t,d=1.2,a='aR'){S.to(n,t,.35,{[a]:1},'out');S.to(n,t+d,.4,{[a]:0});return n},
+  spin(n,t,d=1.4){const r=val(n,'ry',t);return S.to(n,t,d,{ry:r+2*PI})},
+  sway(n,a=5,f=1.6){n.amb=[a,f,n.k];return n},
+  plate(s,x,t,z=3){return S.pop(tag(s,30,C.ink,C.white),540+(x-540)*.87,F-28,t,{z})},
+  look(t,d,p){return S.to(S.cam,t,d,p)},
+  line(p,t,o={}){const q=p.map((a,i)=>i%2?(F-a)*U:(a-540)*U),b=[];for(let i=0;i<q.length;i+=2)b.push(V(q[i],q[i+1],o.z||0));
+   const m=mesh(new THREE.TubeGeometry(b.length>2?new THREE.CubicBezierCurve3(...b):new THREE.LineCurve3(...b),60,(o.w||10)*U/2,10),mat(o.c||C.ink,.5));const n=S.add(G(m),540,F,{dr:0});n.tube=m.geometry;S.to(n,t,o.d||.8,{dr:1});return n}};
+ S.start=scenes.reduce((a,s)=>a+s.dur,0);build(S);scenes.push(S)}
+function pose(S,t){
+ for(const n of S.nodes){
+  const o=val(n,'o',t),s=val(n,'s',t)*(.25+.75*o);n.e.visible=o>.01&&s>.004;if(!n.e.visible)continue;
+  let y=(F-val(n,'y',t))*U,sq=0,r=val(n,'r',t);
+  if(!calm){for(const h of n.hops){const p=(t-h.t)/h.d;if(p>0&&p<1){y+=h.h*U*4*p*(1-p);sq=.07*Math.cos(p*2*PI)*-1}}if(n.amb){y+=Math.sin(t*n.amb[1]+n.amb[2])*n.amb[0]*U;r+=Math.sin(t*n.amb[1]*.8+n.amb[2])*1.2}}
+  n.e.position.set((val(n,'x',t)-540)*U,y,val(n,'z',t));n.e.rotation.set(0,val(n,'ry',t),-r*PI/180);n.e.scale.set(s*(1-sq*.5),s*(1+sq),s*(1-sq*.5));
+  if(n.blob){n.blob.position.y=.015-y/s;n.blob.visible=y<3}
+  if(n.rigs.length){const v={aL:val(n,'aL',t),aR:val(n,'aR',t),hy:val(n,'hy',t),nod:val(n,'nod',t)};n.rigs.forEach(k=>k.rig(calm?0:t+idle,v,n.k))}
+  if(n.tube)n.tube.setDrawRange(0,Math.round(60*val(n,'dr',t))*60)}}
+let view=[1,1,1];
+const turned={yaw:0,pitch:0,held:false}; // how far the viewer has dragged the scene round
+const camAt=(S,t)=>{const c={};for(const k in S.cam.v)c[k]=val(S.cam,k,t);if(!calm)c.yaw+=.055*Math.sin(t*.32+S.start);return c};
+function draw(k,l){
+ const S=scenes[k],P=scenes[k-1],e=P&&l<1.1&&!calm?ease.io(l/1.1):1,c=camAt(S,l),W=Math.max(19,10*view[0]/view[1]*1.1);
+ scenes.forEach(s=>{s.g.visible=s==S||(s==P&&e<1)});pose(S,l);S.g.position.x=W*(1-e);
+ if(e<1){pose(P,P.dur);P.g.position.x=-W*e;const q=camAt(P,P.dur);for(const i in c)c[i]=mix(q[i],c[i],e)}
+ c.yaw+=turned.yaw;c.pitch=clamp(c.pitch+turned.pitch,.02,.9);
+ const [w,h,full]=view,tan=Math.tan(eye.fov*PI/360),d=Math.max(9.7/2/tan,16.7/2/tan/(w/h))/c.zoom*(1+.45*Math.abs(Math.sin(turned.yaw))),x=(c.x-540)*U,y=(F-c.y)*U;
+ eye.aspect=w/h;eye.setViewOffset(w,h,0,0,w,full);eye.position.set(x+Math.sin(c.yaw)*Math.cos(c.pitch)*d,y+Math.sin(c.pitch)*d,Math.cos(c.yaw)*Math.cos(c.pitch)*d);eye.lookAt(x,y,0);
+ const a=P&&e<1?P.bg:S.bg,hue=i=>'#'+new THREE.Color(a[i]).lerp(new THREE.Color(S.bg[i]),e).getHexString();document.getElementById('film').style.background=`linear-gradient(${hue(0)} 20%,${hue(1)})`;
+ gl.render(world,eye)}
+
+/* ---------- 13 scenes, 319 seconds ---------- */
+const SNOW=['#f2f2f7','#cbccd7'],LILAC=['#ece7fc','#c4b8f0'],STONE=['#e2e3ea','#b5b7c4'],ROSE=['#f8f0f0','#e2cbcb'];
+const card=(w,h,title,c)=>{const g=slab(w,h,c||C.white,26,.26);return title?on(g,T(title,36,{f:c==C.ink?C.white:C.ink}),0,-h/2+46):g};
+const row=(w,h,c=C.pale)=>slab(w,h,c,16,.14);
+const two=(a,b)=>()=>lang=='en'?a:b;
+function build(){
+scene('Meet the page',22,SNOW,[
+ [0,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
+ [5,'A website never reads the page itself. It shows a snapshot of it, like a reflection in a mirror.','網站不會直接讀取頁面，只會顯示它的快照，就像鏡中的倒影。'],
+ [11.5,'Plugins want to work on the page. Other CMSs want a copy.','插件想處理這個頁面，其他 CMS 也想要一份複本。'],
+ [16.2,'The Worker CMS Protocol is the set of rules they share, so tools from different makers can work together.','Worker CMS 協定是大家共用的一套規則，讓不同開發者的工具能互相配合。']],S=>{
+ const tall=innerWidth<768;Object.assign(S.cam.v,{zoom:tall?2.2:2.2,y:tall?470:376,x:tall?535:415,yaw:.14,pitch:.03});S.look(0,1.6,{zoom:1.45,y:400,x:540});S.look(4.2,1.4,{zoom:1,y:338,yaw:0,pitch:.1});
+ const p=S.add(page(),540,F,{s:1.24});S.wave(p,1.1,1.5);S.jump(p,3.1,24);
+ const a=S.pop(cms(),150,F,4.5,{z:-1}),w=S.pop(site(),955,F,4.9,{s:.88,z:-.5,ry:-.12}),g=S.pop(plugin(),292,F,5.2,{s:.74,z:1.9});
+ S.to(p,5.2,.8,{x:480});S.pop(tag('Websites'),955,300,5.6);
+ S.pop(mirror(),705,F,6.7,{z:-.5,ry:-.22});S.to(p,6.9,.5,{hy:.55});S.to(p,9.8,.6,{hy:0});
+ S.pop(tag('Snapshot'),705,205,7.5);
+ const c=S.add(mini(),705,400,{o:0,z:1});S.show(c,8.3,.2);S.hop(c,8.6,.9,955,470,100);S.hide(c,9.350,.2);
+ S.pop(shown(),955,F-136,9.4,{s:.88,z:-.28,ry:-.12});
+ S.plate('Plugins',292,11.7,4);S.jump(g,11.7);S.jump(g,12.3,24);S.pop(tag('Other CMSs'),150,285,13.7,{z:-.5});S.jump(a,13.7,24);
+ const L=[[[480,430,420,330,300,330,190,470]],[[500,430,560,130,820,130,930,400]],[[470,470,430,560,390,560,330,540]]];L.forEach(([q],n)=>S.line(q,16.7+n*.4,{c:C.lilac,w:13,z:-1.1+(n==2)*1.6}));
+ S.wave(p,17.9,2.2);S.jump(p,19,40);S.spin(g,19.3);
+});
+
+scene('What a page is',28,LILAC,[
+ [0,'Every page has a uuid. That name stays the same in every database and on every site.','每個頁面都有一個 uuid。無論在哪個資料庫或網站，這個名稱都不變。'],
+ [6.5,'Its content is one JSON object, called a lect.','頁面內容是一個 JSON 物件，稱為 lect。'],
+ [11.5,'Some fields hold a single value. Others hold a value per language, a list, or a pointer to another page.','有些欄位只有一個值，有些則按語言分開、是一份清單，或指向另一個頁面。'],
+ [19.5,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','Blueprint 列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。']],S=>{
+ const p=S.add(page(),540,F,{s:1.2});S.spin(p,1,1.5);
+ const u=S.pop(tag('uuid 0b0f4b1e-7f0c…',30,C.ink,C.white,1),540,185,2.2);S.sway(u,4);
+ S.look(1.6,1.2,{zoom:1.25,y:360});S.look(5.8,1,{zoom:1,y:338});
+ S.to(p,6.2,.9,{x:140,s:1.05});S.hide(u,6);S.to(p,7,.5,{hy:.35});
+ const X=110,sh=[],chip=(w,s,z,c=C.lil)=>on(row(w,56,c),T(s,z));
+ const L=S.slide(card(440,490),560+X,345,6.7,800);sh.push(L);const head=S.slide(on(slab(440,64,C.ink,22,.3),T('lect',32,{f:C.white,m:1})),560+X,131,6.7,800);sh.push(head);
+ const langs=G(on(row(250,46,C.lil),T('en',21,{m:1,a:'start'}),-112),on(row(250,46,C.lil),T(two('fr','zh-hant'),21,{m:1,a:'start'}),-112));langs.children[0].position.y=25*U;langs.children[1].position.y=-25*U;
+ langs.children[0].add(at(T('Spring Gala',24,{a:'end',raw:1}),112*U,0,.09));langs.children[1].add(at(T(two('Gala','春日晚會'),24,{a:'end'}),112*U,0,.09));
+ const ppl=G(at(chip(108,'Alex',25),-60*U,0),at(chip(108,'Mei',25),60*U,0)),ptr=G(bar(-95,0,10,0,9,C.ink),bar(-14,-20,10,0,9,C.ink),bar(-14,20,10,0,9,C.ink),at(mini(),85*U,0,.05,.92));
+ [['date',chip(250,'2026-05-01',28),13],['title',langs,14.5],['speakers',ppl,16],['venue',ptr,17.5]].forEach(([k,v,t],n)=>{const y=221+n*104;
+  const h=S.add(slab(420,98,C.lilac,16,.06),560+X,y,{o:0,z:.15});S.show(h,t);S.hide(h,t+1.4);sh.push(h);
+  sh.push(S.pop(T(k,28,{m:1,a:'start'}),362+X,y,7.5+n*.25,{z:.2}));sh.push(S.pop(v,640+X,y,7.7+n*.25,{z:.26}))});
+ sh.forEach(n=>{const x=n.m.x?n.m.x[0].to:n.v.x;S.to(n,19.3,.8,{x:x-X-42})});
+ S.slide(on(card(310,490,0,C.ink),T('blueprint',32,{f:C.white,m:1}),0,-214),910,345,20,700);
+ [['@date','one value'],['title','per language'],['speakers[]','a list'],['*venue','a pointer']].forEach(([k,d],n)=>{const y=221+n*104;
+  S.pop(G(at(T(k,30,{f:C.lil,m:1}),0,.24),at(T(d,25,{f:C.white}),0,-.3)),910,y,20.8+n*.6,{z:.18});S.line([762,y,740,y],21+n*.6,{w:12,d:.3})});
+ S.jump(p,24,40);S.wave(p,24.5,1.5);
+});
+
+scene('Saving a change',20,SNOW,[
+ [0,'An editor changes only the date, so only the date needs to be sent.','編輯者只改了日期，因此只需送出日期。'],
+ [5.5,'The CMS merges it into the page. Fields that were not sent keep the value they had.','CMS 會把它合併到頁面。沒有送出的欄位，會保留原來的值。'],
+ [12,'List items are matched by _id. Here Mei is removed, and Sam’s change still reaches Sam.','清單項目按 _id 配對。這裡移除了 Mei，而 Sam 的修改仍會套用到 Sam。']],S=>{
+ const A=[],add=n=>(A.push(n),n);
+ add(S.slide(card(500,500,'Stored page'),320,350,.7,-800));
+ [['title','Spring Gala'],['date',''],['venue','City Hall']].forEach(([k,v],n)=>add(S.pop(on(on(row(440,96),T(k,27,{a:'start',m:1,f:C.grey}),-198),T(v||'\u200b',33,{a:'start'}),-70),320,268+n*118,1.2+n*.2,{z:.22})));
+ const o=add(S.pop(T('1 May',33,{a:'start'}),250,386,1.5,{z:.36}));
+ const e=S.pop(cast('sam'),1040,F,.5,{s:1.02,z:.8,hy:-.3});S.wave(e,2.2,1,'aL');
+ const sl=add(S.slide(on(card(330,230,'Sent'),T('date',27,{a:'start',m:1,f:C.grey}),-138,32),800,330,2.5,700));
+ const n=S.slide(on(row(168,74,C.lilac),T('8 May',33)),865,362,2.5,700,0,{z:.32});A.push(n);
+ S.to(n,6,.3,{z:.9});S.hop(n,6.3,.9,335,386,110);S.to(n,7,.3,{z:.34});S.hide(o,6.9,.2);S.pulse(n,7.2,1.12);S.drop(sl,7,.6);
+ add(S.pop(tick(30),505,386,8,{z:.4}));add(S.pop(tag('kept',27,C.ink,C.white),490,226,9,{z:.4}));add(S.pop(tag('kept',27,C.ink,C.white),490,462,9.3,{z:.4}));
+ A.forEach(k=>S.hide(k,11.7));
+ S.pop(tag('Stored list',31,C.ink,C.white),240,108,12.2);S.pop(tag('Sent list',31,C.ink,C.white),730,108,12.4);
+ const item=(id,nm,c)=>on(on(slab(370,112,c||C.white,20,.24),on(row(92,54,C.ink),T(id,27,{f:C.white,m:1})),-120),T(nm,34,{a:'start'}),-52);
+ const l=['Alex','Mei','Sam'].map((k,i)=>S.slide(item('s'+(i+1),k),240,214+i*146,12.3+i*.15,-800));
+ S.slide(item('s1','Alex'),730,214,12.7,700);S.slide(item('s3','Sam Lee',C.lilac),730,360,12.9,700);
+ S.line([428,214,542,214],14.3);S.line([428,506,500,506,470,360,542,360],15);
+ S.to(l[1],15.9,.7,{x:-900,r:-12},'in');const no=S.pop(cross(28),240,360,15.5,{z:.5});S.hide(no,16.7);
+ const z=S.pop(item('s3','Sam Lee',C.lilac),240,506,16.6,{z:.3});S.pulse(z,17.2);S.jump(e,17.2,30);
+});
+
+scene('The life of a page',27,STONE,[
+ [0,'A page starts as a draft. Nothing is public yet.','頁面最初是草稿，尚未公開。'],
+ [5.5,'Each save can keep a version, so an editor can go back.','每次儲存都可以保留一個版本，方便編輯者回到之前的內容。'],
+ [11,'Deleting moves the page to trash, and its public copies are taken down.','刪除會把頁面移至回收筒，並撤回已公開的副本。'],
+ [16.5,'Restoring brings it back as a draft. It is not published again by itself.','還原後，頁面會變回草稿，但不會自動重新發佈。'],
+ [22,'Only a purge deletes it for good.','只有清除，才會永久刪除頁面。']],S=>{
+ S.pop(stage(135),350,F,.7);S.plate('Draft',350,.9);
+ [1,2,3].forEach(n=>{const v=S.add(G(mini('page',1.25),at(on(slab(56,40,C.ink,10,.1),T('v'+n,24,{f:C.white})),.95,-.2,.1)),350,420,{o:0,s:.6,z:1.4});S.show(v,5.5+n*1.1,.15);S.to(v,5.5+n*1.1,.7,{x:75,y:605-n*135,s:1,z:0},'out');S.hide(v,24.4)});
+ S.pop(site(),648,F,8.9,{s:.86,z:-.4});S.plate('Public copy',648,9);
+ const c=S.add(mini(),350,420,{o:0,z:1.4});S.show(c,9.2);S.hop(c,9.4,.8,648,480,140);S.hide(c,10.150,.15);
+ const sh=S.pop(shown(),648,F-133,10.2,{s:.86,z:-.19});S.drop(sh,12.3,.6,{r:40,z:1.5});S.pop(on(row(230,64,C.light),T('Taken down',27)),648,F-133,13.1,{z:-.15});
+ const b=S.pop(bin(),935,F,2.5,{s:.98});S.plate('Trash',935,2.7);
+ const p=S.add(page(),350,F-19,{o:0,s:.95});S.show(p,.8);S.jump(p,1.1,50);[6.6,7.7,8.8].forEach(t=>S.jump(p,t,24));
+ S.hop(p,11.6,1,935,F-105,250);S.to(p,11.6,1,{s:.68});S.jump(b,12.5,14);S.wave(p,14.5,1.5);
+ S.hop(p,17,1,350,F-19,250);S.to(p,17,1,{s:.95});S.jump(p,18.3,40);S.wave(p,19,1.5);
+ S.hop(p,22.3,1,935,F-105,250);S.to(p,22.3,1,{s:.68});S.jump(b,23.2,14);S.to(p,24,.45,{s:.02,y:F-60},'in');S.hide(p,24.350,.1);
+ for(let k=0;k<10;k++){const a=k/10*6.283,q=S.add(G(ball((14+k%3*7)*U,mat(k%2?C.lilac:C.white,.4))),935,400,{o:0});S.show(q,24.4,.05);S.to(q,24.4,.8,{x:935+Math.cos(a)*150,y:330+Math.sin(a)*110,z:Math.sin(a*2)*1.5,s:.2},'out');S.hide(q,24.9)}
+});
+
+scene('Who may do what',18,SNOW,[
+ [0,'Every CMS has the same four standard roles.','每個 CMS 都有相同的四個標準角色。'],
+ [4.5,'By default, editors write and publish. Moderators publish and delete but do not write. Viewers only have an account.','預設情況下，編輯者可撰寫及發佈；審閱者可發佈及刪除，但不可撰寫；檢視者只有帳戶。'],
+ [12,'The CMS checks roles again on every request. Take a role away, and access stops.','CMS 每次收到請求都會重新檢查角色。角色一經移除，存取便會停止。']],S=>{
+ [['Viewer','mei',[]],['Moderator','rin',['Publish','Delete']],['Editor','sam',['Write','Publish','Delete']],['Admin','ada',['Everything']]].forEach(([r,who,ch],n)=>{
+  const x=150+n*260,p=S.add(cast(who),x,F,{s:1.08,ry:PI});S.to(p,.6+n*.3,1.3,{ry:2*PI});S.plate(r,x,1.4+n*.3);
+  const t=[8.5,6.8,5,9.8][n];S.jump(p,t,26);S.wave(p,t,1.2,n==3?'aL':'aR');
+  if(!ch.length)S.pop(tag('Account only',27,C.light,C.grey),x,268,t);
+  ch.forEach((c,i)=>{const g=S.pop(tag(c,29,c=='Everything'?C.lilac:C.white),x,268-i*66,t+i*.3);if(n==2)S.drop(g,13+i*.15,.7,{r:25,z:1.5})});
+  if(n==2){S.pop(cross(42),x,258,13.8);S.jump(p,13.7,16);S.to(p,13.9,.5,{nod:.28})}
+ });
+ S.look(4.6,1,{x:585,yaw:-.13});S.look(8.2,1.2,{x:500,yaw:.13});S.look(9.7,1,{x:540,yaw:0});
+});
+
+scene('Going public',31,LILAC,[
+ [0,'Publishing starts with a snapshot, a copy of the draft at one moment.','發佈由快照開始，即草稿在某一刻的副本。'],
+ [6,'Private fields are removed before anything leaves the CMS.','內容離開 CMS 之前，私隱欄位會先被移除。'],
+ [12,'The same snapshot goes to every target. A target can be a database, a set of files or a plugin.','每個目標都會收到相同的快照。目標可以是資料庫、一組檔案或插件。'],
+ [18.5,'If one target fails, the others still go ahead, and the CMS says which one failed.','如其中一個目標失敗，其他目標仍會繼續，CMS 亦會指出失敗的目標。'],
+ [25,'It can safely try again. The operation keeps its id, so a repeat is recognised.','重試是安全的。操作會沿用同一個 id，因此能認出重複的操作。']],S=>{
+ const ys=[160,345,530];
+ ys.forEach((y,k)=>S.line([560,330,680,330,660,y,790,y],12+k*.2,{c:C.white,w:15,z:-.3}));
+ const p=S.add(page(),140,F,{o:0,s:1.05,ry:.6});S.show(p,.5);S.wave(p,1,1.1,'aL');
+ const cam=S.pop(camera(),330,430,.9,{z:3,ry:-2.5});S.to(cam,3.2,.6,{x:200,y:F+300},'in');S.hide(cam,3.7);
+ const fl=S.add(glare(),300,415,{o:0,s:.01,z:3.6});S.to(fl,2,.1,{o:1,s:5},'out');S.to(fl,2.120,.35,{s:.01},'in');S.hide(fl,2.450,.05);
+ const sheet=S.add(on(on(card(260,320,'Snapshot'),on(row(210,54,C.pale),T('title',27,{m:1})),0,-50),on(row(210,54,C.pale),T('date',27,{m:1})),0,20),165,420,{o:0,s:.5,z:1.5});
+ const mail=S.add(on(row(210,54,C.lil),T('email',27,{m:1})),165,500,{o:0,s:.5,z:1.7});
+ S.show(sheet,2.3,.1);S.show(mail,2.3,.1);S.to(sheet,2.7,.9,{x:440,y:330,s:1,z:0},'out');S.to(mail,2.7,.9,{x:440,y:420,s:1,z:.24},'out');
+ const gate=S.add(G(tube([[-2.5,-4.1,0],[-2.5,-1,0],[-2.5,2.2,0],[-2.2,2.9,0],[-1.5,3.150,0],[0,3.2,0],[1.5,3.150,0],[2.2,2.9,0],[2.5,2.2,0],[2.5,-1,0],[2.5,-4.1,0]],.17,mat(C.ink,.35)),at(tag('Privacy check',30,C.ink,C.white),0,3.2,.2)),440,-600,{z:.25,o:0});S.show(gate,6.1,.1);
+ S.to(gate,6.2,.7,{y:F-4.1*68},'back');S.hide(gate,11.6);
+ const scan=S.add(rbox(4.7,.09,.09,flat(C.blush),0,0,0,.04),440,150,{o:0,z:.5});S.show(scan,7.2,.1);S.to(scan,7.2,1.2,{y:520},'lin');S.hide(scan,8.3);
+ const no=S.pop(cross(24),555,398,8.5,{z:.6});S.to(mail,9.3,.3,{z:1.4},'out');S.drop(mail,9.6,.8,{r:-30});S.hide(no,9.3,.2);
+ S.pop(tag('id 7f3c',25,C.ink,C.white,1),440,428,12.6,{z:.25});
+ const art=[()=>G([0,1,2].map(i=>cyl(.62,.62,.32,mat(i%2?C.white:C.lilac,.4),0,-.42+i*.42,0))),()=>G(at(mini(),-.28,.08,-.1),at(turn(mini('page',.95),0,0,-.16),.32,-.04,.12)),()=>{const g=plugin(C.white);g.scale.setScalar(.42);g.position.y=-.55;return G(g)}];
+ ['Database','Files','Plugin'].forEach((n,k)=>{S.pop(card(280,166),915,ys[k],12.3+k*.6,{z:-.5});S.pop(art[k](),915,ys[k]-20,12.5+k*.6,{z:.3});S.pop(T(n,27),915,ys[k]+53,12.6+k*.6,{z:.36});
+  const c=S.add(mini(),440,330,{o:0,z:.5});S.show(c,14.5,.1);
+  if(k!=1){S.hop(c,14.5,1.2,800,ys[k],20);S.hide(c,15.7);S.pop(tick(28),1028,ys[k]-58,16,{z:.2})}
+  else{S.to(c,14.5,1,{x:690,y:330});S.to(c,18.9,.3,{x:760});S.to(c,19.2,.5,{x:660,r:-14},'out');const x=S.pop(cross(31),1028,ys[k]-58,19.2,{z:.2});S.pulse(x,20.5,1.2);
+   const f=S.pop(tag('Files: failed',28,C.blush,C.white),672,450,20,{z:.5});S.hide(f,24.8);S.to(c,25,.4,{r:0});
+   S.pop(tag('same id 7f3c',27,C.ink,C.white),672,430,25.6,{z:.5});S.to(c,27.2,.8,{x:800});S.hide(c,28);S.hide(x,28);S.pop(tick(28),1028,ys[k]-58,28.1,{z:.2})}});
+ S.jump(p,28.3,40);S.wave(p,28.3,1.5,'aL');
+});
+
+scene('On the website',19,SNOW,[
+ [0,'A website reads the published copy, never the draft.','網站讀取的是已發佈副本，絕不是草稿。'],
+ [5,'A page can have a start and an end. The site checks them on every read.','頁面可以設定開始和結束時間，網站每次讀取都會檢查。'],
+ [12,'Too early or too late, the visitor sees exactly what they would see for a page that does not exist.','太早或太遲，訪客看到的畫面，都與頁面不存在時完全一樣。']],S=>{
+ const st=S.pop(store(),160,F,.8,{ry:.18}),sl=S.plate('Published',160,1);
+ const win=()=>fuse(G(slab(580,420,C.ink,24,.3),at(slab(544,336,C.white,12,.06),0,-.42,.15),[C.blush,C.mid,C.lilac].map((c,i)=>ball(.12,mat(c,.4),-3.750+i*.42,2.620,.16))));
+ const nf=()=>G(at(T('404',120,{f:C.mid}),0,.35),at(T('Page not found',36),0,-1.150)),party=()=>G(at(photo('wide',500,184,12),0,.85),at(T('Spring Gala',50),0,-1.250),at(slab(300,12,C.light,6,.04),0,-2,0));
+ const w=S.pop(win(),670,265,1.2),Y=293;
+ const m=S.add(mini('page',1.1),130,400,{o:0,z:1});S.show(m,2.1,.1);S.hop(m,2.3,.9,670,290,120);S.hide(m,3.1,.1);
+ const a=S.pop(party(),670,Y,3.1,{z:.22}),b=S.add(nf(),670,Y,{o:0,z:.22});
+ S.hide(a,6.2,.15);S.show(b,6.350,.15);S.hide(b,8,.15);S.show(a,8.150,.15);S.hide(a,10,.15);S.show(b,10.150,.15);
+ const B=[['Too early',-190,C.light],['Live',0,C.lilac],['Ended',190,C.light]].map(([k,x,c],i)=>S.pop(on(slab(186,54,c,12,.2),T(k,26)),670+x,540,5.2+i*.12,{z:.3}));
+ B.push(S.pop(T('start',26),575,592,5.5,{z:.4}),S.pop(T('end',26),765,592,5.5,{z:.4}));
+ const k=S.add(G(turn(mesh(new THREE.ConeGeometry(.22,.4,24),C.blush,0,.2,0),PI),turn(cyl(.38,.38,.18,mat(C.blush,.4),0,.62,0),PI/2),turn(cyl(.29,.29,.2,mat(C.white,.4),0,.62,0),PI/2),rbox(.05,.2,.03,C.ink,0,.7,.12,.01),rbox(.16,.05,.03,C.ink,.06,.62,.12,.01)),490,512,{o:0,z:.5});S.show(k,6);S.to(k,6.3,4.9,{x:830},'lin');B.push(k);
+ [st,sl,w,b,...B].forEach(n=>S.hide(n,11.6));
+ [['Ended page',262],['No such page',818]].forEach(([l,x],n)=>{S.slide(win(),x,310,12.2+n*.5,n?900:-900,0,{s:.84});S.slide(nf(),x,334,12.2+n*.5,n?900:-900,0,{s:.84,z:.2});S.plate(l,x,13+n*.5,2)});
+ S.pop(tag('=',52,C.lilac,C.ink),540,310,14.3,{z:.6});
+ const v=S.pop(cast('kit'),540,F+20,14.8,{s:.62,z:1.5});S.to(v,15.5,.5,{hy:-.6});S.to(v,16.7,.6,{hy:.6});S.to(v,17.9,.4,{hy:0});
+});
+
+scene('Replies come back',18,ROSE,[
+ [0,'Visitors can answer. The site adds each reply as a new row next to the published pages.','訪客也可以回覆。網站會把每個回覆寫成新的一列，與已發佈的頁面放在一起。'],
+ [6.5,'The CMS picks up the new row and makes a draft from it.','CMS 會匯入新的一列，並建立成草稿。'],
+ [12,'A reply is never published. Importing it twice does not make a second copy.','回覆永遠不會發佈。即使重複匯入，也不會產生第二份。']],S=>{
+ S.pop(cms(),150,F,.7,{s:.96});S.pop(store(),455,F,.9,{s:.86});const w=S.pop(site(),745,F,1.1,{s:.88});S.pop(G(at(T('Will you come?',27),0,.45),at(tag('Yes',28,C.ink,C.white),0,-.42)),745,F-136,1.5,{s:.88,z:.2});
+ const v=S.pop(cast('kit'),990,F,1.3,{s:1.02,hy:-.3});[['Store',455],['Site',745],['Visitor',990]].forEach(([k,x],n)=>S.plate(k,x,1+n*.2));
+ const r=S.pop(tag('Yes!',34,C.lilac),985,285,2,{z:.8});S.wave(v,2,1.2,'aL');S.hop(r,3,.8,745,470,90);S.jump(w,3.7,16);S.hop(r,4.3,.9,455,560,60);S.to(r,4.3,.9,{s:.8,z:.62});
+ const c=S.add(tag('Yes!',34,C.lilac),455,560,{o:0,s:.8,z:.7});S.show(c,7,.1);S.hop(c,7,1.2,150,270,150);S.to(c,7,1.2,{s:1,z:1});S.hide(c,8.2,.2);
+ const d=S.pop(on(on(card(200,190),slab(168,72,C.lilac,8,.05),0,-42),T('Reply',30),0,28),150,215,8.4,{z:.5});on(d.e,T('Yes!',34),0,-42,.06);S.pulse(d,9.2);S.pop(tag('Draft',27,C.ink,C.white),262,140,9.5,{z:.8});
+ const e=S.add(tag('Yes!',34,C.lilac),455,560,{o:0,s:.8,z:.7});S.show(e,14.7,.1);S.hop(e,14.7,1,320,235,100);S.to(e,14.7,1,{s:.9});S.to(e,15.7,.5,{x:455,y:420,s:.6},'out');S.hide(e,16);S.pop(tag('Already here',28,C.white),455,235,15.7,{z:.6});
+ S.pop(cross(34),600,345,12.5,{z:.8});S.pop(tag('Never public',28,C.white),745,275,12.5,{z:.8});
+});
+
+scene('Adding a plugin',33,STONE,[
+ [0,'A plugin is a separate service that adds features to the CMS over HTTPS.','插件是獨立的服務，經 HTTPS 為 CMS 增加功能。'],
+ [6,'First it shows a manifest, a list of what it would like to do.','它首先會出示 manifest，列出想做的事。'],
+ [12,'An admin decides on each request separately. Asking for something never grants it.','管理員會逐項決定。提出要求，並不代表已獲批准。'],
+ [19,'Calls between them are signed with a shared secret. If a request is changed on the way, it is refused.','雙方的呼叫都以共用密鑰簽署。請求如在途中被更改，就會被拒絕。'],
+ [26.5,'When a page changes, the CMS sends a short notice. The plugin then reads only what it was approved for.','頁面有變更時，CMS 會發出簡短通知，插件再讀取已獲批准的內容。']],S=>{
+ const h=S.line([300,530,790,530],2.2,{w:14,z:.6,c:C.ink});
+ S.pop(cms(),165,F,.7,{s:1.02});const g=S.pop(plugin(C.lilac,'Events'),915,F,1.2,{s:1.3,z:.3,hy:-.25});S.jump(g,2.9,40);
+ const l=S.pop(tag('HTTPS',32,C.white),540,530,3,{z:.75});[h,l].forEach(n=>{S.hide(n,5.9);S.show(n,19.2)});
+ const M=[],sh=S.add(on(card(490,480),on(slab(490,88,C.ink,24,.1),T('I would like to…',34,{f:C.white})),0,-196),905,470,{s:.2,o:0,z:.6});S.show(sh,6.2,.15);S.to(sh,6.2,.9,{x:540,y:300,s:1,z:.5},'out');M.push(sh);
+ [['Manage events',13,1],['Publish pages',14.6,1],['Read contacts',16.2,0]].forEach(([k,t,ok],n)=>{const y=230+n*112;
+  M.push(S.pop(on(on(row(440,94),T(k,32,{a:'start'}),-196),turn(cyl(.42,.42,.05,mat(C.light,.7),0,0,0),PI/2),166),540,y,7.2+n*.5,{z:.74}));M.push(S.pop(ok?tick(32):cross(32),706,y,t,{z:.95}))});
+ const ad=S.pop(cast('ada'),262,F+10,12.2,{s:.92,z:2.6,hy:.4});M.push(ad);[13,14.6,16.2].forEach(t=>{S.jump(ad,t,18);S.wave(ad,t-.2,.6)});M.push(S.pop(tag('Admin',28,C.ink,C.white),280,F-28,12.5,{z:4.2}));
+ M.forEach(n=>S.hide(n,18.7));
+ const e=S.add(seal(),215,470,{o:0,z:2.4});S.show(e,19.6);S.hop(e,20,1.5,770,430,150);S.hide(e,21.5,.2);const k=S.pop(tick(40),760,300,21.5,{z:1});S.hide(k,22.5);
+ const f=S.add(seal(),215,470,{o:0,z:2.4});S.show(f,22.6);S.to(f,22.9,.8,{x:490,y:400});const bad=S.add(on(slab(170,108,C.blush,10,.18),T('changed',28,{f:C.white})),490,400,{o:0,r:-8,z:1.5});S.show(bad,23.7,.15);S.hide(f,23.7,.1);S.to(bad,24.2,.6,{x:740,y:430},'in');S.drop(bad,24.8,.7,{x:560,r:-80});const x=S.pop(cross(40),760,300,24.8,{z:1});S.hide(x,26);
+ const n=S.add(tag('Page updated',32),240,440,{o:0,z:1.5});S.show(n,26.9);S.hop(n,27.1,1.1,760,430,120);S.hide(n,28.2);S.jump(g,28.3,30);
+ S.pop(tag('event',34,C.white,C.ink,1),470,190,29);S.pop(tick(32),620,190,29.6);S.pop(tag('contact',34,C.white,C.ink,1),470,300,30.2);S.pop(cross(32),620,300,30.8);
+});
+
+scene('Personal data',20,LILAC,[
+ [0,'Some fields are about people. A plugin has to say which ones, and of what kind.','有些欄位涉及個人資料。插件必須說明是哪些欄位，以及屬於哪一類。'],
+ [6.5,'When plugins read those fields, by default they see stars instead of the real value.','插件讀取這些欄位時，預設只會看到星號，而不是真實的值。'],
+ [13,'Sensitive and health data are never published. Other personal data stays private unless an admin approves that field.','敏感和健康資料永不發佈。其他個人資料不會公開，除非管理員批准該欄位。']],S=>{
+ const k=S.pop(cast('mei'),95,F,.6,{s:1.02,z:.8,hy:.25});S.plate('Guest',95,1.1,3.2);
+ S.slide(card(850,470),650,310,.7,0,-900);
+ [['Email','jane@example.com','Personal',C.lil,C.ink,'Needs approval',C.lilac],['ID number','A123456','Sensitive',C.mid,C.ink,'Never public',C.ink],['Health note','Asthma','Health',C.blush,C.white,'Never public',C.ink]].forEach(([q,v,cl,f,tx,out,of],n)=>{const y=168+n*142;
+  S.pop(on(row(800,118),T(q,27,{a:'start',f:C.grey}),-378),650,y,1.2+n*.2,{z:.22});
+  const a=S.pop(T(v,27,{a:'start'}),452,y,1.5+n*.2,{z:.32});S.hide(a,8+n*.7,.2);S.pop(G([0,1,2].map(i=>at(T('*',64),(.25+i*.42),-.16))),452,y,8.2+n*.7,{z:.32});
+  const pill=(s,c,t)=>on(slab(262,68,c,34,.18),T(s,26,{f:t}));const c=S.pop(pill(cl,f,tx),905,y,2.8+n*.9,{z:.38});S.hide(c,13.3+n*.8,.2);S.pop(pill(out,of,of==C.ink?C.white:C.ink),905,y,13.5+n*.8,{z:.38})});
+ const g=S.slide(plugin(C.white),580,F+30,6.7,0,500,{s:.86,z:3});S.jump(g,8,30);S.jump(g,9.5,30);S.to(g,12.7,.5,{y:F+500},'in');S.hide(g,13.1,.1);
+});
+
+scene('Two CMSs, one page',19,SNOW,[
+ [0,'Two CMSs can share a page. One owns it, and the other keeps a private copy.','兩個 CMS 可以共用一個頁面。一方是來源，另一方保存私有複本。'],
+ [5.5,'When the copy is edited, the change goes back with the revision it was based on.','修改複本後，變更會連同所依據的修訂號一併送回。'],
+ [11.5,'If the owner’s page has moved on since then, the change is refused. The two edits are compared first.','如來源頁面其後已有改動，變更會被拒絕，雙方的修改須先作比較。']],S=>{
+ S.pop(cms('Owner',C.lilac),175,F,.7);S.pop(cms('Copy',C.mid),905,F,.9);
+ const p=S.pop(mini('page',1.5),175,235,1.3,{z:.4}),q=S.add(mini('page',1.5),175,235,{o:0,z:.4});S.show(q,2.3,.1);S.hop(q,2.3,1.2,905,235,120);
+ const rev=(n,x,a,b)=>{const r=S.pop(tag('Revision '+n,29,C.ink,C.white),x,120,a,{z:.4});if(b)S.hide(r,b,.15);return r};
+ rev(15,175,1.6,8.5);rev(15,905,3.5,9.7);rev(16,175,8.6,11.9);rev(16,905,9.8);
+ const e=S.pop(cast('sam'),1068,F+10,5.2,{s:.72,z:2.4,hy:-.4});S.wave(e,5.7,1,'aL');S.wave(e,12.2,1,'aL');const m=S.pop(cast('ada'),20,F+10,1.9,{s:.72,z:2.4,hy:.4});S.wave(m,11.7,1);
+ S.jump(q,6,30);const a=S.pop(tag('Based on 15',30,C.lilac),905,330,6.2,{z:1.9});S.hop(a,7,1.3,300,320,150);S.hide(a,8.3);const y=S.pop(tick(34),272,205,8.5,{z:.8});S.hide(y,11.4);
+ S.jump(p,11.9,30);S.pulse(rev(17,175,12.1),12.7);
+ const b=S.pop(tag('Based on 16',30,C.lilac),905,330,12.3,{z:1.9});S.hop(b,13,1.2,400,320,130);const x=S.pop(cross(40),272,205,14.2,{z:.8});S.to(b,14.3,.5,{x:540,y:200},'out');S.hide(b,15.3);S.hide(x,15.6);
+ S.pop(on(on(on(card(420,300,'Compare'),on(row(178,104,C.lilac),T('Owner',29)),-96,8),on(row(178,104,C.mid),T('Copy',29)),96,8),T('then decide',30),0,104),540,300,15.5,{z:1});
+});
+
+scene('Optional extras',49,LILAC,[
+ [0,'Some features are optional. Here are six of them.','有些功能是可選的，以下是其中六項。'],
+ [4,'Sub-accounts let people share one login. Each person has their own permissions, and the login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的權限，單憑共用登入並不足夠。'],
+ [11,'Media stores uploaded files. Each one gets its own address, and risky file types are refused.','媒體功能會儲存上載的檔案。每個檔案都有自己的網址，有風險的檔案類型會被拒絕。'],
+ [18,'Search finds drafts by their words and tags, but only the pages you may read.','搜尋功能按文字和標籤尋找草稿，但只限你有權讀取的頁面。'],
+ [24,'Credits let a CMS charge for what plugins do. If the work fails, the credits go back.','點數讓 CMS 可以就插件的動作收費。如果工作失敗，點數便會退回。'],
+ [31,'Background work runs later, so nobody has to wait. Permission is checked again before it starts.','背景工作稍後才執行，無須等候。開始之前，會再次檢查權限。'],
+ [37.5,'The audit log records who did what, and when. Not even an admin can edit it.','審計日誌記錄誰在何時做了甚麼，連管理員也不能更改。'],
+ [43,'The CMS lists the plugin modules it supports, so a plugin can check first and adapt.','CMS 會列出支援的插件模組，讓插件先查詢，再作調整。']],S=>{
+ const names=['Sub-accounts','Media','Search','Credits','Background','Audit log'];
+ const tile=n=>on(on(slab(318,300,C.white,30,.26),icon(n),0,-34),T(names[n],32),0,106);
+ names.forEach((k,n)=>{const c=S.pop(tile(n),195+n%3*345,200+(n>2)*292,.7+n*.35,{s:.9});S.hide(c,3.6)});
+ // one feature: its tile on the left, a small demonstration in a panel on the right
+ const part=(n,a,b,f)=>{const all=[],p=(o,x,y,t,v)=>{const q=S.pop(o,x,y,a+t,v);all.push(q);return q};
+  const c=p(tile(n),195,350,.1,{ry:.2});S.sway(c,4,1.2);p(card(620,500),715,350,.3);f(p,a);all.forEach(q=>S.hide(q,b-.35,.3))},z={z:.22},w={z:.4};
+ part(0,4,11,(p,a)=>{
+  p(on(on(row(560,84),lock(),-232),T('Shared login',31,{a:'start'}),-188),715,160,.8,z);
+  [['Mei','mei','Write'],['Sam','sam','Publish']].forEach(([k,who,may],n)=>{const x=575+n*280;S.hide(S.line([x,204,x,250],a+1.4+n*.3,{d:.4,z:.3}),a+6.650);
+   const q=p(cast(who),x,572,1.7+n*.3,{s:.8,z:.75});p(tag(may,26,C.lilac),x,276,2.9+n*.4,w);p(tag(k,24,C.ink,C.white),x,592,1.8+n*.3,{z:1});S.jump(q,a+2.9+n*.4,20);S.wave(q,a+2.9+n*.4,.9)});
+  p(tag('Not enough',23,C.blush,C.white),892,160,4.9,w)});
+ part(1,11,18,(p,a)=>{
+  p(on(on(row(560,120),mini('page',.92),-225),T('cover.jpg',31,{a:'start',m:1}),-170),715,205,.9,z);p(tick(30),935,205,1.5,w);
+  p(tag('/media/…/cover.jpg',28,C.ink,C.white,1),715,338,2.6,w);
+  p(on(row(560,120),T('page.html',31,{a:'start',m:1}),-250),715,480,4.3,z);p(cross(30),935,480,5,w)});
+ part(2,18,24,(p,a)=>{
+  const s=row(560,86,C.lil),m=icon(2);m.scale.setScalar(.42);p(on(on(s,m,-238),T('gala',32,{a:'start'}),-196),715,170,.8,z);p(tag('Events',26,C.ink,C.white),900,170,1.5,w);
+  ['Spring Gala','Autumn Gala','Gala budget'].forEach((k,n)=>{const y=285+n*104,q=p(on(row(560,88),T(k,31,{a:'start'}),-250),715,y,2+n*.25,z),m=p(n<2?tick(25):lock(),940,y,2.3+n*.25,w);
+   if(n>1)[q,m].forEach(e=>S.to(e,a+4.1,.6,{o:0,x:e.v.x+120},'in'))})});
+ part(3,24,31,(p,a)=>{
+  p(on(row(560,120),T('My credits',32,{a:'start'}),-250),715,210,.8,z);
+  const ten=p(T('10',50),850,210,.9,w),eight=p(T('8',50),850,210,2.2,w);p(T('10',50),850,210,5.3,w);S.hide(ten,a+2.050,.1);S.hide(eight,a+5.150,.1);
+  p(on(row(560,120),T('Send invitations',32,{a:'start'}),-250),715,480,1.2,z);
+  const c=p(on(coin(),T('2',28)),935,210,1.5,{z:.5});S.hop(c,a+1.9,.8,935,480,0);S.to(c,a+1.9,.8,{ry:2*PI});S.hop(c,a+4.5,.8,935,210,0);S.to(c,a+4.5,.8,{ry:0});S.hide(c,a+5.150,.2);
+  p(tag('Failed',29,C.blush,C.white),715,372,3.7,w)});
+ part(4,31,37.5,p=>[['Save the job',1.2],['Check permission',3.3],['Do the work',4.7]].forEach(([k,t],n)=>{const y=215+n*135;p(on(row(560,108),T(k,32,{a:'start'}),-250),715,y,.7+n*.2,z);p(tick(30),935,y,t,w)}));
+ part(5,37.5,43,p=>{
+  [['09:00','User 12','page.update'],['09:05','User 7','page.delete'],['09:12','User 12','page.create']].forEach(([h,u,k],n)=>p(on(on(on(row(580,88),T(h,23,{a:'start',m:1}),-270),T(u,25,{a:'start'}),-178),T(k,24,{a:'end',m:1}),270),715,185+n*104,.8+n*.45,z));
+  p(lock(),600,515,2.9,{z:.4,s:1.2});p(tag('No changes',30,C.ink,C.white),755,515,3,w)});
+ S.slide(card(560,540,'This CMS supports'),330,330,43,-900);
+ [['Hooks',1],['Publishing',1],['Files',1],['Credits',0]].forEach(([k,ok],n)=>{const y=205+n*106;S.pop(on(row(500,90),T(k,33,{a:'start'}),-218),330,y,43.5+n*.15,{z:.22});S.pop(ok?tick(28):cross(28),530,y,45+n*.5,{z:.4})});
+ const g=S.pop(plugin(C.white),860,F,43.2,{s:1.450,z:.5,hy:-.3});S.jump(g,44.2,40);S.pop(tag('What do you have?',30,C.ink,C.white),860,232,44.2);
+});
+
+scene('Come and join in',15,SNOW,[
+ [0,'One page, written once, can now be shown, shared and extended by tools from different makers.','一個頁面只需撰寫一次，就能由不同開發者的工具顯示、共用和擴充。'],
+ [7,'Build a CMS, a plugin or a website that follows the rules, and it can join in. <a href="https://github.com/LionRockJS/worker-cms-protocol" target="_blank" rel="noopener">Read the full protocol</a> in English or 繁體中文.','按照這些規則建立 CMS、插件或網站，就能加入。<a href="https://github.com/LionRockJS/worker-cms-protocol/tree/main/zh-hant" target="_blank" rel="noopener">閱讀完整協定</a>，備有繁體中文及英文版。']],S=>{
+ [[480,430,420,330,300,330,190,470],[500,430,560,130,820,130,930,400],[470,470,430,560,390,560,330,540],[520,520,600,640,700,650,800,585]].forEach((q,n)=>S.line(q,1.5+n*.3,{c:C.lilac,w:13,z:n<2?-1.1:.6}));
+ S.pop(cms(),140,F,.7,{z:-1});const h=S.pop(site(shown()),965,F,.9,{s:.86,z:-.6,ry:-.12});S.pop(mirror(),705,F,1.2,{z:-.6,ry:-.22});S.pop(plugin(),285,F,1.1,{s:.72,z:1.9});S.pop(plugin(C.white),845,F,1.3,{s:.66,z:2.2});
+ const p=S.pop(page(),490,F,1,{s:1.240,z:.3}),b=S.pop(cast('kit'),50,F+6,1.5,{s:.86,z:2});
+ [[140,240,480,330],[965,460,705,400]].forEach(([x,y,u,v],n)=>{const m=S.add(mini(),u,v,{o:0,z:1});S.show(m,3+n*.6,.1);S.hop(m,3+n*.6,1.1,x,y,140);if(n)S.hide(m,4.7,.2)});
+ S.jump(h,4.7,20);[5,7.5,8.1,11,11.6].forEach(t=>S.jump(p,t,46));S.wave(p,7.4,4.5);S.wave(b,8.5,2.5,'aL');
+ if(innerWidth>=768)S.look(6.5,2.5,{zoom:1.06});
+ for(let k=0;k<36;k++){const x=-60+k*34,c=S.add(k%3?rbox(.26,.4,.05,mat([C.lilac,C.ink,C.white,C.blush][k%4],.4),0,0,0,.02):G(ball(.15,mat([C.lilac,C.white,C.char][k/3%3],.4))),x,-260-k%5*90,{z:-1.5+k%7*.7});S.to(c,7+k%7*.22,4.5+k%4*.6,{y:F-8,r:k%2?300:-260,ry:6},'lin')}
+});
+}
+
+/* ---------- take the photographs, then build the scenes ---------- */
+{const p=page();p.children[0].position.x=.42;shoot('page',p,384,384,3.42,6.6,C.lil,-.12);shoot('full',p,512,1024,2.1,14.2,'#dcdce6',.12);shoot('wide',p,1024,384,3.45,6.8,C.lil,-.15);
+ for(const k in CAST)shoot(k,cast(k),256,256,3.4,6.6,C.light,-.12)}
+build();
+
+/* ---------- player ---------- */
+const $=i=>document.getElementById(i),END=scenes.reduce((a,s)=>a+s.dur,0),speeds=[1,1.250,1.5,.75];
+let t=0,live=false,last=0,sp=0,started=false,shownKey='',ready=false;
+$('bar').innerHTML=scenes.map(s=>`<i class="h-2 overflow-hidden rounded-full bg-ink/20" style="flex:${s.dur} 1 0"><b class="block h-full w-0 bg-ink"></b></i>`).join('');
+const fills=[...$('bar').querySelectorAll('b')],mmss=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+const sceneAt=x=>{let k=scenes.length-1;while(k&&x<scenes[k].start)k--;return k};
+function size(){const w=innerWidth,h=innerHeight,foot=h<=520?128:w<768?272:190;view=[w,h-foot,h];gl.setSize(w,h,false);if(ready)render()}
+addEventListener('resize',size);
+function render(){
+ const k=sceneAt(t),S=scenes[k],l=t-S.start;
+ if(ready)draw(k,l);
+ scenes.forEach((s,n)=>fills[n].style.width=Math.max(0,Math.min(1,(t-s.start)/s.dur))*100+'%');
+ $('time').textContent=`${mmss(t)} / ${mmss(END)}`;$('bar').setAttribute('aria-valuenow',Math.round(t));$('bar').setAttribute('aria-valuetext',`${mmss(t)}, ${tr(S.name)}`);
+ if(!started)return;
+ let c=S.caps[0];for(const q of S.caps)if(l>=q[0])c=q;
+ const key=k+':'+c[0];if(key==shownKey)return;shownKey=key;
+ $('ch').textContent=tr(S.name);$('cap').innerHTML=c[lang=='en'?1:2];$('cap').classList.remove('rise');void $('cap').offsetWidth;$('cap').classList.add('rise');
+}
+/* the film's clock leads and the narration follows it */
+const au=new Audio(),voice={en:'narration.mp3','zh-hant':'narration-zh-hant.mp3'},loaded={};
+async function speak(){
+ const l=lang;au.pause();au.removeAttribute('src');$('mute').hidden=false;
+ try{if(!loaded[l]){const r=await fetch(voice[l]);if(!r.ok)throw 0;loaded[l]=URL.createObjectURL(await r.blob())}}catch{loaded[l]=voice[l]}
+ if(l==lang){au.src=loaded[l];sync()}
+}
+au.onerror=()=>{if(au.getAttribute('src'))$('mute').hidden=true};
+const align=()=>{if(au.readyState&&!au.seeking&&Math.abs(au.currentTime-t)>.25)au.currentTime=t};
+function sync(){if(!live||document.hidden||!au.getAttribute('src')){au.pause();return}au.playbackRate=speeds[sp];align();if(au.paused)au.play().catch(()=>{})}
+document.addEventListener('visibilitychange',sync);
+function begin(){if(!started){started=true;idle=0;$('film').classList.remove('poster')}}
+function names(){
+ $('play').setAttribute('aria-label',tr(live?'Pause':'Play'));$('mute').setAttribute('aria-label',tr(au.muted?'Unmute':'Mute'));
+ $('big').hidden=started&&t<END;$('big').disabled=!ready;$('big').lastElementChild.textContent=tr(ready?t>=END?'Play again':'Play':'Loading…');
+}
+const relabel=()=>{fits.forEach(f=>f());for(const k in photos)photos[k].again()};
+function setLang(l){
+ lang=l;document.documentElement.lang=l=='en'?'en':'zh-Hant';document.title=tr('Worker CMS Protocol in 3D');
+ if(l!='en'&&!$('hk')){const f=document.createElement('link');f.id='hk';f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@600;700;900&display=swap';f.onload=()=>document.fonts.load('700 30px "Noto Sans HK"',Object.values(ZH).join('')).then(()=>{relabel();render()});document.head.append(f)}
+ relabel();[...$('bar').children].forEach((e,n)=>e.title=tr(scenes[n].name));
+ for(const [i,k] of [['prev','Previous chapter'],['next','Next chapter'],['bar','Position'],['speed','Playback speed'],['full','Full screen'],['view','Animated illustration. The caption below describes each step.']])$(i).setAttribute('aria-label',tr(k));
+ $('lang').textContent=l=='en'?'繁體中文':'English';$('lang').lang=l=='en'?'zh-Hant':'en';
+ if(!started){$('ch').textContent=tr('The Worker CMS Protocol in five minutes');$('cap').textContent=tr('Follow one page from its first draft to the public web, and see the rules that keep it safe on the way.')}
+ shownKey='';names();render();speak();
+}
+const wanted=()=>{const h=location.hash.slice(1);return h=='en'||h=='zh-hant'?h:/^zh/i.test(navigator.language)?'zh-hant':'en'};
+$('lang').onclick=()=>{const l=lang=='en'?'zh-hant':'en';setLang(l);location.hash=l};
+addEventListener('hashchange',()=>{if(wanted()!=lang)setLang(wanted())});
+function set(v){if(!ready)return;if(v&&t>=END)t=0;live=v;if(v){begin();last=performance.now();requestAnimationFrame(frame)}
+ $('pi').setAttribute('d',live?'M6 4h4.500v16H6zM13.5 4H18v16h-4.500z':'M6 4v16l14-8z');names();render();sync()}
+function frame(n){if(!live)return;const dt=Math.min(.1,Math.max(0,(n-last)/1000));settle(dt);t+=dt*speeds[sp];last=n;if(t>=END){t=END;set(false);return}render();if(!au.paused)align();requestAnimationFrame(frame)}
+function seek(x){if(!ready)return;turned.yaw=turned.pitch=0;t=Math.max(0,Math.min(END,x));begin();names();render();sync()}
+const skip=d=>{const k=sceneAt(t);seek(d>0?(scenes[k+1]?scenes[k+1].start:END):scenes[t-scenes[k].start>2?k:Math.max(0,k-1)].start)};
+$('big').onclick=$('play').onclick=()=>set(!live);
+/* drag to look around, click to play or pause. The limits keep the words facing the viewer */
+let from=null;
+canvas.onpointerdown=e=>{if(!ready||from||e.button)return;canvas.setPointerCapture(e.pointerId);from={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:turned.yaw,pitch:turned.pitch}};
+canvas.onpointermove=e=>{if(e.pointerId!=from?.id)return;const x=e.clientX-from.x,y=e.clientY-from.y;if(!turned.held&&Math.hypot(x,y)<6)return;turned.held=true;
+ const k=3.2/Math.min(innerWidth,900);turned.yaw=clamp(from.yaw-x*k,-1.2,1.2);turned.pitch=clamp(from.pitch+y*k*.6,-.1,.75);if(!live)render()};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(e.pointerId!=from?.id)return;const dragged=turned.held;from=null;turned.held=false;if(!dragged&&e.type=='pointerup')set(!live)};
+// while the film runs, the view drifts back to the front; paused, it stays where it was left
+const settle=dt=>{if(!turned.held){const k=Math.exp(-dt*2.5);turned.yaw*=k;turned.pitch*=k}};
+$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
+$('speed').onclick=()=>{sp=(sp+1)%speeds.length;$('speed').textContent=speeds[sp]+'×';sync()};
+$('mute').onclick=()=>{au.muted=!au.muted;names();$('mi').setAttribute('d',au.muted?'M16 9.500l5 5M21 9.500l-5 5':'M15 8.500a4.5 4.5 0 0 1 0 7M17.5 5.500a9 9 0 0 1 0 13');sync()};
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('film').requestFullscreen()}catch{$('full').hidden=true}};
+const drag=e=>{const r=$('bar').getBoundingClientRect();seek((e.clientX-r.left)/r.width*END)};
+$('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);drag(e)};$('bar').onpointermove=e=>{if($('bar').hasPointerCapture(e.pointerId))drag(e)};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==' '&&e.target.tagName!='BUTTON'&&e.target.tagName!='A'){e.preventDefault();set(!live)}
+ if(e.key=='ArrowRight'){e.preventDefault();seek(t+5)}if(e.key=='ArrowLeft'){e.preventDefault();seek(t-5)}});
+
+/* ---------- load: fonts, then every scene once, so nothing stutters on its first appearance ---------- */
+size();setLang(wanted());
+return (async()=>{
+ await Promise.race([Promise.all([document.fonts.load('700 30px Montserrat'),document.fonts.load('500 30px "DM Mono"')]),new Promise(r=>setTimeout(r,4000))]);
+ relabel();
+ for(const [k,S] of scenes.entries()){
+  scenes.forEach(s=>s.g.visible=s==S);S.g.traverse(o=>{o.visible=true;o.frustumCulled=false});eye.position.set(0,4,30);eye.aspect=1;eye.clearViewOffset();eye.lookAt(0,4,0);gl.render(world,eye);S.g.traverse(o=>o.frustumCulled=true);
+  $('big').lastElementChild.textContent=`${tr('Loading…')} ${Math.round((k+1)/scenes.length*100)}%`;await new Promise(r=>setTimeout(r))}
+ ready=true;names();render();
+ // before the film starts, the page looks around and blinks
+ const t0=performance.now(),rest=n=>{if(started)return;const was=idle;idle=(n-t0)/1000;settle(clamp(idle-was,0,.1));render();requestAnimationFrame(rest)};if(!calm)requestAnimationFrame(rest);
+})();
+}).catch(e=>{console.error(e);const zh=document.documentElement.lang!='en';
+ document.getElementById('big').hidden=true;document.getElementById('cap').innerHTML=zh?'此瀏覽器無法播放 3D 版本。你可改為<a href="https://lionrockjs.github.io/worker-cms-protocol/explainer/#zh-hant">觀看平面動畫</a>。':'This browser could not play the 3D version. You can <a href="https://lionrockjs.github.io/worker-cms-protocol/explainer/#en">watch the flat animation</a> instead.'});
+</script>
+</body>
+</html>
