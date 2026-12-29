@@ -66,8 +66,8 @@ button svg{width:24px;height:24px;fill:currentColor;display:block}
    <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
    <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="312" aria-valuenow="0"></div>
-   <span id="time">0:00 / 5:12</span>
+   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="319" aria-valuenow="0"></div>
+   <span id="time">0:00 / 5:19</span>
    <button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
    <button id="speed" aria-label="Playback speed">1×</button>
    <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg></button>
@@ -96,6 +96,7 @@ const ZH={
  "Personal":"個人","Sensitive":"敏感","Health":"健康","Needs approval":"須經批准","Owner":"來源","Copy":"複本",
  "Revision 15":"修訂號 15","Revision 16":"修訂號 16","Revision 17":"修訂號 17","Based on 15":"依據 15","Based on 16":"依據 16","Compare":"比較",
  "then decide":"再作決定","Media":"媒體","Search":"搜尋","Credits":"點數","Background":"背景工作","Audit log":"審計日誌",
+ "Sub-accounts":"子帳戶","Shared login":"共用登入","Not enough":"並不足夠",
  "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
  "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
  "This CMS supports":"此 CMS 支援","Hooks":"Hook","Publishing":"發佈","What do you have?":"你支援甚麼？","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
@@ -190,7 +191,7 @@ function draw(S,t){
  S.eyes.forEach((e,k)=>{const p=(t+.6+k*1.7)%3.7;e.setAttribute('transform',`translate(0 ${e.dataset.y}) scale(1 ${!calm&&p<.14?.12:1})`)});
 }
 
-/* ---------- 13 scenes, 312 seconds ---------- */
+/* ---------- 13 scenes, 319 seconds ---------- */
 function build(){
 scene('Meet the page',22,[C.b,C.bd,'#3b57f0'],[
  [0,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
@@ -403,56 +404,65 @@ scene('Two CMSs, one page',19,[C.sk,C.sd,'#bcc8ff'],[
  S.pop(box(420,330)+T('Compare',0,-100,46),540,300,15.500);S.pop(R(-85,-50,170,100,16,C.p)+T('Owner',0,13,38),440,300,15.900);S.pop(R(-85,-50,170,100,16,C.sk)+T('Copy',0,13,38),640,300,16.100);S.pop(T('then decide',0,0,40,{f:C.b}),540,420,16.700);
 });
 
-scene('Optional extras',42,[C.p],[
- [0,'Some features are optional. Here are five of them.','有些功能是可選的，以下是其中五項。'],
- [4,'Media stores uploaded files. Each one gets its own address, and risky file types are refused.','媒體功能會儲存上載的檔案。每個檔案都有自己的網址，有風險的檔案類型會被拒絕。'],
- [11,'Search finds drafts by their words and tags, but only the pages you may read.','搜尋功能按文字和標籤尋找草稿，但只限你有權讀取的頁面。'],
- [17,'Credits let a CMS charge for what plugins do. If the work fails, the credits go back.','點數讓 CMS 可以就插件的動作收費。如果工作失敗，點數便會退回。'],
- [24,'Background work runs later, so nobody has to wait. Permission is checked again before it starts.','背景工作稍後才執行，無須等候。開始之前，會再次檢查權限。'],
- [30.5,'The audit log records who did what, and when. Not even an admin can edit it.','審計日誌記錄誰在何時做了甚麼，連管理員也不能更改。'],
- [36,'The CMS lists the plugin modules it supports, so a plugin can check first and adapt.','CMS 會列出支援的插件模組，讓插件先查詢，再作調整。']],S=>{
- const ic=[`${R(-58,-44,116,88,12,C.sk)}<circle cx="26" cy="-16" r="12" fill="${C.y}"/><path d="M-58 32L-20-14L10 20L28 4L58 32a12 12 0 0 1-12 12H-46a12 12 0 0 1-12-12Z" fill="${C.b}"/>`,
+scene('Optional extras',49,[C.p],[
+ [0,'Some features are optional. Here are six of them.','有些功能是可選的，以下是其中六項。'],
+ [4,'Sub-accounts let people share one login. Each person has their own permissions, and the login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的權限，單憑共用登入並不足夠。'],
+ [11,'Media stores uploaded files. Each one gets its own address, and risky file types are refused.','媒體功能會儲存上載的檔案。每個檔案都有自己的網址，有風險的檔案類型會被拒絕。'],
+ [18,'Search finds drafts by their words and tags, but only the pages you may read.','搜尋功能按文字和標籤尋找草稿，但只限你有權讀取的頁面。'],
+ [24,'Credits let a CMS charge for what plugins do. If the work fails, the credits go back.','點數讓 CMS 可以就插件的動作收費。如果工作失敗，點數便會退回。'],
+ [31,'Background work runs later, so nobody has to wait. Permission is checked again before it starts.','背景工作稍後才執行，無須等候。開始之前，會再次檢查權限。'],
+ [37.500,'The audit log records who did what, and when. Not even an admin can edit it.','審計日誌記錄誰在何時做了甚麼，連管理員也不能更改。'],
+ [43,'The CMS lists the plugin modules it supports, so a plugin can check first and adapt.','CMS 會列出支援的插件模組，讓插件先查詢，再作調整。']],S=>{
+ const ic=[`<circle cx="-26" cy="-22" r="20" fill="${C.pd}"/><path d="M-60 42V32a34 34 0 0 1 68 0V42Z" fill="${C.pd}"/><circle cx="24" cy="-14" r="22" fill="${C.b}"/><path d="M-14 46V40a38 34 0 0 1 76 0V46Z" fill="${C.b}"/>`,
+  `${R(-58,-44,116,88,12,C.sk)}<circle cx="26" cy="-16" r="12" fill="${C.y}"/><path d="M-58 32L-20-14L10 20L28 4L58 32a12 12 0 0 1-12 12H-46a12 12 0 0 1-12-12Z" fill="${C.b}"/>`,
   `<circle cx="-10" cy="-10" r="34" fill="${C.sk}" stroke="${C.b}" stroke-width="13"/><path d="M18 18L46 46" stroke="${C.b}" stroke-width="16" stroke-linecap="round"/>`,
   `<ellipse cy="30" rx="50" ry="20" fill="${C.yd}"/><ellipse cy="10" rx="50" ry="20" fill="${C.y}"/><ellipse cy="-10" rx="50" ry="20" fill="${C.yd}"/><ellipse cy="-28" rx="50" ry="20" fill="${C.y}"/>`,
   `<circle r="50" fill="${C.b}"/><path d="M0-30V0L20 14" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   `${R(-44,-52,88,104,10,C.i)}<path d="M-24-26H24M-24 0H24M-24 26H8" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`];
- const names=['Media','Search','Credits','Background','Audit log'],row='#eef1ff';
- const card=n=>box(318,300)+`<g transform="translate(0 -36) scale(1.250)">${ic[n]}</g>`+T(names[n],0,106,46);
- names.forEach((k,n)=>S.hide(S.pop(card(n),(n<3?195:367)+n%3*345,215+(n>2)*330,.7+n*.45),3.700));
+ const names=['Sub-accounts','Media','Search','Credits','Background','Audit log'],row='#eef1ff';
+ const card=n=>box(318,300)+`<g transform="translate(0 -36) scale(1.250)">${ic[n]}</g>`+T(names[n],0,106,n?46:42);
+ names.forEach((k,n)=>S.hide(S.pop(card(n),195+n%3*345,215+(n>2)*330,.7+n*.35),3.700));
  const lock=`<path d="M-15-4V-16a15 15 0 0 1 30 0V-4" fill="none" stroke="${C.i}" stroke-width="8"/>${R(-24,-6,48,36,8,C.i)}`;
  const coin=`<circle r="30" fill="${C.yd}"/><circle r="22" fill="${C.y}"/>`;
  // one feature: its card on the left, a small demonstration in a panel on the right
  const part=(n,a,b,f)=>{const all=[],p=(html,x,y,t,v)=>{const q=S.pop(html,x,y,a+t,v);all.push(q);return q};
   p(card(n),205,380,.1);p(box(610,500),715,380,.3);f(p,a);all.forEach(q=>S.hide(q,b-.35,.3))};
  part(0,4,11,(p,a)=>{
+  p(R(-265,-44,530,88,18,row)+`<g transform="translate(-220 -2)">${lock}</g>`+T('Shared login',-175,14,38,{a:'start'}),715,205,.8);
+  [['Mei',C.y,'#ffd9b8','#7a3d1d',2,'Write'],['Sam',C.b,'#c98b5e','#14163a',0,'Publish']].forEach(([k,c,f,h,kind,may],n)=>{const x=575+n*280;
+   S.hide(S.line(`M${x} 252V306`,a+1.400+n*.3,{c:C.b,d:.4}),a+6.650);
+   const q=p(person(c,f,h,kind),x,560,1.700+n*.3,{s:.72});p(T(k,0,0,36),x,608,1.800+n*.3);
+   p(tag(may,32,C.b,C.w),x,344,2.900+n*.4);S.jump(q,a+2.900+n*.4,20)});
+  p(tag('Not enough',28,C.c,C.w),870,205,4.900)});
+ part(1,11,18,(p,a)=>{
   p(R(-265,-60,530,120,18,row)+`<g transform="translate(-215 0) scale(.9)">${mini()}</g>`+T('cover.jpg',-160,12,38,{a:'start',m:1}),715,240,.9);
   p(tick(32),925,240,1.500);
   p(tag('/media/…/cover.jpg',34,C.b,C.w,1),715,365,2.600);
   p(R(-265,-60,530,120,18,row)+T('page.html',-235,12,38,{a:'start',m:1}),715,510,4.300);
   p(cross(32),925,510,5)});
- part(1,11,17,(p,a)=>{
-  p(R(-265,-44,530,88,44,C.w,`stroke="${C.b}" stroke-width="7"`)+`<g transform="translate(-218 0) scale(.42)">${ic[1]}</g>`+T('gala',-176,14,40,{a:'start'}),715,210,.8);
+ part(2,18,24,(p,a)=>{
+  p(R(-265,-44,530,88,44,C.w,`stroke="${C.b}" stroke-width="7"`)+`<g transform="translate(-218 0) scale(.42)">${ic[2]}</g>`+T('gala',-176,14,40,{a:'start'}),715,210,.8);
   p(tag('Events',30,C.y),890,210,1.500);
   ['Spring Gala','Autumn Gala','Gala budget'].forEach((k,n)=>{const y=322+n*104;
    const q=p(R(-265,-44,530,88,18,row)+T(k,-235,14,38,{a:'start'}),715,y,2+n*.25),m=p(n<2?tick(26):lock,930,y,2.300+n*.25);
    if(n>1)[q,m].forEach(e=>S.to(e,a+4.100,.6,{o:0,x:e.v.x+90},'in'))})});
- part(2,17,24,(p,a)=>{
+ part(3,24,31,(p,a)=>{
   p(R(-265,-60,530,120,18,row)+T('My credits',-235,14,40,{a:'start'}),715,240,.8);
   const ten=p(T('10',0,20,60),850,240,.9),eight=p(T('8',0,20,60),850,240,2.200),back=p(T('10',0,20,60),850,240,5.300);
   S.hide(ten,a+2.050,.1);S.hide(eight,a+5.150,.1);
   p(R(-265,-60,530,120,18,row)+T('Send invitations',-235,14,40,{a:'start'}),715,500,1.200);
   const c=p(coin+T('2',0,12,34),925,240,1.500);S.hop(c,a+1.900,.8,925,500,0);S.hop(c,a+4.500,.8,925,240,0);S.hide(c,a+5.150,.2);
   p(tag('Failed',32,C.c,C.w),715,420,3.700)});
- part(3,24,30.500,(p,a)=>{
+ part(4,31,37.500,(p,a)=>{
   [['Save the job',1.200],['Check permission',3.300],['Do the work',4.700]].forEach(([k,t],n)=>{const y=245+n*135;
    p(R(-265,-54,530,108,18,row)+T(k,-235,14,40,{a:'start'}),715,y,.7+n*.2);p(tick(30),925,y,t)})});
- part(4,30.500,36,(p,a)=>{
+ part(5,37.500,43,(p,a)=>{
   [['09:00','User 12','page.update'],['09:05','User 7','page.delete'],['09:12','User 12','page.create']].forEach(([h,u,k],n)=>
    p(R(-280,-44,560,88,18,row)+T(h,-262,10,28,{a:'start',m:1})+T(u,-160,10,30,{a:'start'})+T(k,50,10,30,{a:'start',m:1}),715,215+n*104,.8+n*.45));
   p(lock,572,545,2.900,{s:1.200});p(tag('No changes',36,C.i,C.w),745,548,3)});
- S.slide(box(560,560)+T('This CMS supports',0,-206,46),340,370,36,-700);
- [['Hooks',1],['Publishing',1],['Files',1],['Credits',0]].forEach(([k,ok],n)=>{const y=260+n*108;S.pop(R(-240,-46,480,92,18,'#eef1ff')+T(k,-200,14,42,{a:'start'}),340,y,36.500+n*.15);S.pop(ok?tick(30):cross(30),530,y,38+n*.5)});
- const g=S.pop(plugin(C.y),850,650,36.200,{s:1.700});S.jump(g,37.200,40);S.pop(tag('What do you have?',36,C.i,C.w),850,280,37.200);
+ S.slide(box(560,560)+T('This CMS supports',0,-206,46),340,370,43,-700);
+ [['Hooks',1],['Publishing',1],['Files',1],['Credits',0]].forEach(([k,ok],n)=>{const y=260+n*108;S.pop(R(-240,-46,480,92,18,'#eef1ff')+T(k,-200,14,42,{a:'start'}),340,y,43.500+n*.15);S.pop(ok?tick(30):cross(30),530,y,45+n*.5)});
+ const g=S.pop(plugin(C.y),850,650,43.200,{s:1.700});S.jump(g,44.200,40);S.pop(tag('What do you have?',36,C.i,C.w),850,280,44.200);
 });
 
 scene('Come and join in',15,[C.b,C.bd,'#3b57f0'],[

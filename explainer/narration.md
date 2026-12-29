@@ -1,6 +1,6 @@
 # Narration script
 
-Voice-over for the [five-minute animation](index.html): 13 chapters, 50 lines, 680 words.
+Voice-over for the [five-minute animation](index.html): 13 chapters, 51 lines, 697 words.
 [narration.mp3](narration.mp3) is a rough recording made with the macOS voice Daniel, meant as a
 placeholder.
 
@@ -116,21 +116,22 @@ placeholder.
 | 4:01.5 | 4:07.5 | An edit to the copy goes back with the revision it was based on. |
 | 4:07.5 | 4:15.0 | If the owner’s page has moved on, that edit is refused, and the two are compared first. |
 
-## Optional extras (4:15 to 4:57)
+## Optional extras (4:15 to 5:04)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 4:15.0 | 4:19.0 | Some features are optional. Here are five of them. |
-| 4:19.0 | 4:26.0 | Media stores uploaded files. Each one gets its own address, and risky file types are refused. |
-| 4:26.0 | 4:32.0 | Search finds drafts by their words and tags, but only the pages you may read. |
-| 4:32.0 | 4:39.0 | Credits let a CMS charge for what plugins do. If the work fails, the credits go back. |
-| 4:39.0 | 4:45.5 | Background work runs later, so nobody waits. Permission is checked again first. |
-| 4:45.5 | 4:51.0 | The audit log records who did what, and when. Even admins cannot edit it. |
-| 4:51.0 | 4:57.0 | The CMS lists the plugin modules it supports, so plugins can check and adapt. |
+| 4:15.0 | 4:19.0 | Some features are optional. Here are six of them. |
+| 4:19.0 | 4:26.0 | Sub-accounts let people share one login. Each has their own permissions, and the login alone isn’t enough. |
+| 4:26.0 | 4:33.0 | Media stores uploaded files. Each one gets its own address, and risky file types are refused. |
+| 4:33.0 | 4:39.0 | Search finds drafts by their words and tags, but only the pages you may read. |
+| 4:39.0 | 4:46.0 | Credits let a CMS charge for what plugins do. If the work fails, the credits go back. |
+| 4:46.0 | 4:52.5 | Background work runs later, so nobody waits. Permission is checked again first. |
+| 4:52.5 | 4:58.0 | The audit log records who did what, and when. Even admins cannot edit it. |
+| 4:58.0 | 5:04.0 | The CMS lists the plugin modules it supports, so plugins can check and adapt. |
 
-## Come and join in (4:57 to 5:12)
+## Come and join in (5:04 to 5:19)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 4:57.0 | 5:04.0 | One page, written once, can now be shown, shared and extended by many different tools. |
-| 5:04.0 | 5:12.0 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
+| 5:04.0 | 5:11.0 | One page, written once, can now be shown, shared and extended by many different tools. |
+| 5:11.0 | 5:19.0 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |

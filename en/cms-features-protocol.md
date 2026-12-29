@@ -77,9 +77,10 @@ indexes and caches, and how it designs its admin screens.
 
 ### 2.1 Shared-login profiles
 
-When several people share a login, each profile MUST be a separate user with
-its own stable `id` (Core §11). The shared login alone MUST NOT authorize an
-action on behalf of a profile. First verify which profile the person may use.
+When several people share a login, each profile (called a sub-account in Worker
+CMS) MUST be a separate user with its own stable `id` (Core §11). The shared
+login alone MUST NOT authorize an action on behalf of a profile. First verify
+which profile the person may use.
 
 For each user action, check the active user's permissions and page access.
 Use that user's `id` wherever the protocol identifies the acting user, including
