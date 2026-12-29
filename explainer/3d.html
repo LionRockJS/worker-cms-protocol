@@ -43,8 +43,8 @@ h1:lang(zh-Hant){letter-spacing:0;font-weight:900;line-height:1.08}
    <button id="prev" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
    <button id="play" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
    <button id="next" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-   <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="319" aria-valuenow="0" class="order-first flex h-11 flex-[1_1_100%] cursor-pointer touch-none items-center gap-[2px] rounded-lg md:order-none md:flex-[1_1_260px] md:gap-[3px]"></div>
-   <span id="time" class="ml-auto text-[15px] whitespace-nowrap tabular-nums md:text-[16px]">0:00 / 5:19</span>
+   <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="325" aria-valuenow="0" class="order-first flex h-11 flex-[1_1_100%] cursor-pointer touch-none items-center gap-[2px] rounded-lg md:order-none md:flex-[1_1_260px] md:gap-[3px]"></div>
+   <span id="time" class="ml-auto text-[15px] whitespace-nowrap tabular-nums md:text-[16px]">0:00 / 5:25</span>
    <button id="mute" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.5 4.5 0 0 1 0 7M17.5 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
    <button id="speed" class="ctl">1×</button>
    <button id="full" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.5 14H20v6h-6v-2.5h3.500z"/></svg></button>
@@ -52,7 +52,8 @@ h1:lang(zh-Hant){letter-spacing:0;font-weight:900;line-height:1.08}
  </section>
 </main>
 <script type="module">
-// Same film as index.html, told by 3D toys. Captions, timings and narration tracks are shared: change them in both.
+// Same film as index.html, told by 3D toys, with a longer opening: a sheet of paper turns into the page. After that, captions match index.html and
+// timings run 6.5 s later. It has its own narration tracks; narration.md says how they differ.
 Promise.all(['three','three/addons/geometries/RoundedBoxGeometry.js','three/addons/utils/BufferGeometryUtils.js','three/addons/math/SimplexNoise.js'].map(m=>import(m))).then(([THREE,{RoundedBoxGeometry},{mergeGeometries},{SimplexNoise}])=>{
 /* ---------- 繁體中文 for every label. Captions carry both languages beside their time ---------- */
 let lang='en',idle=0;
@@ -74,7 +75,7 @@ const ZH={
  "Sub-accounts":"子帳戶","Shared login":"共用登入","Not enough":"並不足夠",
  "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
  "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
- "This CMS supports":"此 CMS 支援","Hooks":"Hook","Publishing":"發佈","What do you have?":"你支援甚麼？","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
+ "This CMS supports":"此 CMS 支援","What do you have?":"你支援甚麼？","blueprint":"藍圖","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
  "Saving a change":"儲存修改","The life of a page":"頁面的生命週期","Who may do what":"誰可以做甚麼","Going public":"公開頁面","On the website":"在網站上","Replies come back":"收集回覆",
  "Adding a plugin":"加入插件","Personal data":"個人資料","Two CMSs, one page":"兩個 CMS，一個頁面","Optional extras":"可選功能","Come and join in":"一起加入","The Worker CMS Protocol in five minutes":"五分鐘認識 Worker CMS 協定",
  "Follow one page from its first draft to the public web, and see the rules that keep it safe on the way.":"跟隨一個頁面，由第一份草稿走到公開網站，看看沿途有哪些規則保護它。","Worker CMS Protocol explained":"Worker CMS 協定動畫解說","Animated illustration. The caption below describes each step.":"動畫插圖。下方字幕說明每個步驟。","Play":"播放","Pause":"暫停","Play again":"重新播放",
@@ -702,6 +703,7 @@ function pebbles() {
   return pebbleTex;
 }
 
+const DYE = { value: V(1, 1, 1) }; // what the orange fur is multiplied by; the white fur stays white. Shared by every copy, so it is set for one photo at a time
 let skin, lips; // fur layers and lip line, shared by every copy of the dog
 function buildDog() {
   if (!skin) sculpt();
@@ -719,21 +721,22 @@ function buildDog() {
   const tex = strandNoise(), g = coat(MESH); skin = { g, layers: [] };
   for (let i = 0; i <= SHELLS; i++) if (i === 0 || i % SKIP === SKIP - 1) {
     const shell = { value: i / SHELLS };
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .55, alphaToCoverage: true,
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .8, alphaToCoverage: true,
       blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }); // the canvas is see-through
     m.onBeforeCompile = s => {
-      s.uniforms.uShell = shell; s.uniforms.uNoise = { value: tex };
+      s.uniforms.uShell = shell; s.uniforms.uDye = DYE; s.uniforms.uNoise = { value: tex };
       s.vertexShader = `attribute float furLen, furTip; varying float vTip; attribute vec3 comb; uniform float uShell; varying vec3 vRest; varying float vLen;\n` + s.vertexShader
         .replace('#include <begin_vertex>', `vec3 transformed = position + (normal * uShell * .8 + comb * uShell * uShell * 1.15) * furLen; vRest = position; vLen = furLen; vTip = furTip;`);
-      s.fragmentShader = `uniform float uShell; uniform highp sampler3D uNoise; varying vec3 vRest; varying float vLen, vTip;\n` + s.fragmentShader
+      s.fragmentShader = `uniform float uShell; uniform vec3 uDye; uniform highp sampler3D uNoise; varying vec3 vRest; varying float vLen, vTip;\n` + s.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * uDye, diffuseColor.r * uDye.r * vec3(1., .98, .95)), smoothstep(.3, .6, (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, .001))); // only the orange fur changes, and never to blue
           float strand = texture(uNoise, vRest * 9.5).r, tuft = texture(uNoise, vRest * 1.6).r;
           float a = (strand - uShell * .96) / max(fwidth(strand), .02) + .5;
           if (uShell > 0. && (a < .05 || vLen < .0012)) discard;
           diffuseColor.a = uShell > 0. ? clamp(a, 0., 1.) : 1.;
           float far = clamp(length(fwidth(vRest)) * 200. - .2, 0., 1.); // strands smaller than a pixel: soften root contrast
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .64, .55), vTip * smoothstep(.35, .95, uShell)); // pale hair tips
-          diffuseColor.rgb *= mix(mix(.42, .86, far), mix(1.12, 1.04, far), pow(uShell, .8)) * mix(.84, 1.12, tuft);
+          diffuseColor.rgb *= mix(mix(.42, .86, far), mix(1.12, 1.04, far), pow(uShell, .8)) * mix(.84, 1.12, tuft) * 1.5; // 1.5: brighter than in the game, for this lighter studio
           if (vLen < .0012) diffuseColor.rgb = vColor.rgb;`);
     };
     skin.layers.push(m);
@@ -828,14 +831,15 @@ function buildDog() {
 }
 
 
-// The pose is worked out from the time alone, so the film can jump anywhere. The dog sits; v holds what the scene asks for.
+// The pose is worked out from the time alone, so the film can jump anywhere. The dog sits, or gallops when v.run is 1; v holds what the scene asks for.
 const turnX = a => new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), a), turnZ = a => new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
 const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-function applyPose({ bones, eyes, inMouth }, t, v, look) {
+function applyPose({ bones, eyes, inMouth }, t, v, look, beat) {
+  const run = v.run || 0, sit = 1 - run, stride = beat * 4, rock = Math.sin(stride * PI * 2) * run;
   const lift = { R: v.aL || 0, L: v.aR || 0 }, glad = Math.max(lift.L, lift.R), breathe = Math.sin(t * 3) * .005;
   const pant = ss(-.3, .1, Math.sin(t * .8)), puff = Math.sin(t * 17) * pant;
-  const R = { hips: .62, spine: breathe, chest: -.2 - breathe + puff * .004, neck: -.2, head: -.2 + puff * .014 - (v.nod || 0) + Math.sin(t * 1.3) * .02 };
-  const at = { hips: [RIG.hips[0] + .05, RIG.hips[1] - .194] }, ang = { hips: R.hips };
+  const R = { hips: .62 * sit + rock * .13, spine: breathe - rock * .1, chest: -.2 * sit - breathe + puff * .004 - rock * .08, neck: -.2 * sit - run * .12 + rock * .06, head: -.2 * sit + run * .1 + puff * .014 - (v.nod || 0) + Math.sin(t * 1.3) * .02 };
+  const at = { hips: [RIG.hips[0] + .05 * sit, RIG.hips[1] - .194 * sit + run * (.012 + .022 * Math.cos(stride * PI * 4))] }, ang = { hips: R.hips };
   for (const [c, p] of [['spine', 'hips'], ['chest', 'spine']]) {
     const d = rot(RIG[c][0] - RIG[p][0], RIG[c][1] - RIG[p][1], ang[p]);
     at[c] = [at[p][0] + d[0], at[p][1] + d[1]]; ang[c] = ang[p] + R[c];
@@ -844,7 +848,12 @@ function applyPose({ bones, eyes, inMouth }, t, v, look) {
   for (const b in R) bones[b].rotation.z = R[b];
   for (const { kind, side, J, body, names, z } of LEGS) {
     const d = rot(J[0][0] - RIG[body][0], J[0][1] - RIG[body][1], ang[body]), P = [at[body][0] + d[0], at[body][1] + d[1]];
-    const f = kind === 'h' ? { x: J[3][0] + .2, y: J[3][1], a: .35, splay: .35 } : { x: J[3][0] + .02, y: J[3][1], a: 0, splay: 0 };
+    const f = kind === 'h' ? { x: J[3][0] + .2 * sit, y: J[3][1], a: .35 * sit, splay: .35 * sit } : { x: J[3][0] + .02 * sit, y: J[3][1], a: 0, splay: 0 };
+    if (run) { // hind paws push off together, then the front ones; half the stride on the ground, half in the air
+      const u = (stride + (kind === 'f' ? 0 : .5) + (side === 'L' ? 0 : .12)) % 1, s = (u - .5) * 2, A = .12;
+      f.x += run * (u < .5 ? A - 4 * A * u : -A + 2 * A * s);
+      if (u >= .5) { f.y += run * Math.sin(s * PI) * .085; f.a -= run * Math.sin(s * PI) * .8; }
+    }
     if (kind === 'f') { const a = lift[side]; f.x = lerp(f.x, P[0] + .19, a); f.y = lerp(f.y, P[1] + .01 + Math.sin(t * 9) * .03, a); f.a = a * .7; f.splay = a * .18; }
     const k = rot(J[2][0] - J[3][0], J[2][1] - J[3][1], f.a), T = [f.x + k[0], P[1] - (P[1] - f.y - k[1]) / Math.cos(f.splay)];
     const v1 = [J[1][0] - J[0][0], J[1][1] - J[0][1]], v2 = [J[2][0] - J[1][0], J[2][1] - J[1][1]], l1 = Math.hypot(...v1), l2 = Math.hypot(...v2);
@@ -866,12 +875,12 @@ function applyPose({ bones, eyes, inMouth }, t, v, look) {
   for (const e of eyes) { e.visible = !shut; e.userData.slit.visible = shut; }
 }
 
-return () => { // sits at 0,0, a little turned, with its face to the viewer
+return Object.assign(() => { // sits at 0,0, a little turned, with its face to the viewer
  const d = buildDog(), root = G(d.dog), BODY = -.4; root.rotation.y = -PI/2+BODY; root.scale.setScalar(5.6);
  const p = on(slab(76,22,C.ink,4,.03),T('Spring Gala',11,{f:C.white})), hang = G(p); p.scale.setScalar(.13); hang.position.set(.186,.012,0); hang.rotation.set(.2,PI/2,0,'YXZ'); d.bones.chest.add(hang);
  const wrap = G(root, blob(1.25));
- wrap.rig = (t,v,k) => applyPose(d, t+k*1.3, v, -BODY*1.1+(v.hy||0)+.1*Math.sin(t*.7+k*2));
- return wrap};
+ wrap.rig = (t,v,k) => applyPose(d, t+k*1.3, v, mix(-BODY*1.1,-.35,v.run||0)+(v.hy||0)+.1*Math.sin(t*.7+k*2), t);
+ return wrap}, { dye: DYE.value });
 })();
 
 /* ---------- the rest of the toy box. Every standing thing has its feet at 0,0 ---------- */
@@ -888,16 +897,31 @@ const tick=(r=30,bg=C.lilac,fg=C.ink)=>{const g=G(disc(r,bg),bar(-r*.42,r*.02,-r
 const cross=(r=30,bg=C.blush)=>{const g=G(disc(r,bg),bar(-r*.34,-r*.34,r*.34,r*.34,r*.22,C.white),bar(r*.34,-r*.34,-r*.34,r*.34,r*.22,C.white));g.front=.09;return g};
 /* photographs of the page, taken in the same studio */
 const photos={};
-function shoot(name,who,w,h,y,d,bg,yaw=0){
+function shoot(name,who,w,h,y,d,bg,yaw=0,dye=COATS.red){
  const t=photos[name]?.rt||new THREE.WebGLRenderTarget(w,h,{samples:4,type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),s=new THREE.Scene(),c=new THREE.PerspectiveCamera(20,w/h,.1,60),l=sun.clone(),q=who.parent;
  l.castShadow=false;s.environment=world.environment;s.environmentIntensity=world.environmentIntensity;s.background=new THREE.Color(bg);who.rotation.y=yaw;who.rig(1.2,{},0);s.add(who,l,l.target);c.position.set(0,y+.3,d);c.lookAt(0,y,0);
- gl.setRenderTarget(t);gl.render(s,c);gl.setRenderTarget(null);who.rotation.y=0;q?q.add(who):who.removeFromParent();t.texture.anisotropy=8;photos[name]={rt:t,m:photos[name]?.m||new THREE.MeshBasicMaterial({map:t.texture})};photos[name].again=()=>shoot(name,who,w,h,y,d,bg,yaw)}
+ shiba.dye.set(...dye);gl.setRenderTarget(t);gl.render(s,c);gl.setRenderTarget(null);shiba.dye.set(1,1,1);who.rotation.y=0;q?q.add(who):who.removeFromParent();t.texture.anisotropy=8;photos[name]={rt:t,m:photos[name]?.m||new THREE.MeshBasicMaterial({map:t.texture})};photos[name].again=()=>shoot(name,who,w,h,y,d,bg,yaw,dye)}
 function uvFit(g){g.computeBoundingBox();const b=g.boundingBox,p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,(p.getX(i)-b.min.x)/(b.max.x-b.min.x),(p.getY(i)-b.min.y)/(b.max.y-b.min.y));return g}
 const photo=(name,w,h,r=6)=>{const m=new THREE.Mesh(keep('ph'+[w,h,r],()=>uvFit(new THREE.ShapeGeometry(plateShape(w*U,h*U,r*U),12))),photos[name].m);return G(m)};
 // a small copy of the page
 function mini(who='page',s=1){const g=slab(68,92,C.white,8,.12);on(g,photo(who,56,56,5),0,-11);on(g,slab(48,6,C.mid,3,.02),0,27);on(g,slab(30,6,C.mid,3,.02),-9,37);g.scale.setScalar(s);return G(g)}
 const glare=()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),flat('#ffffff',{transparent:true,depthWrite:false,depthTest:false}));m.material.map=glow;m.renderOrder=9;return G(m)};
 const page=shiba;
+const COATS={red:[1,1,1],cream:[1.45,2.6,5.6],black:[.07,.09,.16]}; // two of the game's other coats, for earlier versions of the page
+// the page before it becomes anything else: a curled sheet of paper. aL rolls it up tight
+const paper=()=>{
+ const W=2.75,H=4.7,nx=16,ny=52,g=new THREE.PlaneGeometry(W,H,nx,ny),p=g.attributes.position;
+ const t=paint(720,1230,()=>{}),x=t.image.getContext('2d');t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+ fit(()=>{x.fillStyle='#fdfdff';x.fillRect(0,0,720,1230);x.fillStyle=C.lil;x.beginPath();x.roundRect(80,430,560,300,26);x.fill();x.fillStyle=C.ink;x.font=font(92);x.textAlign='center';x.textBaseline='middle';x.fillText(say('Spring Gala'),360,345);
+  x.fillStyle='#d3d4dd';[560,560,470,330].forEach((w,i)=>{x.beginPath();x.roundRect(80,785+i*62,w,24,12);x.fill()});t.needsUpdate=true});
+ const o={roughness:.72,emissive:'#ffffff',emissiveIntensity:.22},front=mesh(g,new THREE.MeshStandardMaterial({...o,map:t,emissiveMap:t})),back=mesh(g,new THREE.MeshStandardMaterial({roughness:.72,color:C.lilac,side:THREE.BackSide})),s=G(front,back,blob(1.1));
+ front.material.shadowSide=THREE.DoubleSide;back.castShadow=front.receiveShadow=back.receiveShadow=false;
+ s.rig=(t,v)=>{const k=v.aL,w=Math.sin(t*1.7)*.12,q=[];let y=.02,z=0;
+  for(let j=0;j<=ny;j++){const u=j/ny;q[j]=[y,z];const a=mix(1.45*Math.max(0,1-u/.4)**1.3-(.1+w*.5)*Math.sin(u*PI)-(3.3+w)*Math.max(0,(u-.7)/.3)**1.5,-9*u**1.15,k);y+=Math.cos(a)*H/ny;z-=Math.sin(a)*H/ny}
+  const low=Math.min(...q.map(c=>c[0])),mid=mix(.1,q.reduce((a,c)=>a+c[1],0)/q.length,k);
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const n=(ny-j)*(nx+1)+i,e=(i/nx-.5)*2;p.setXYZ(n,e*W/2*(1-.35*k),q[j][0]-low+.02+.05*e*e*(j/ny),q[j][1]-mid-.22*e*e*(1-k)*Math.sin(PI*j/ny))}
+  p.needsUpdate=true;g.computeVertexNormals();s.rotation.z=k*.05*Math.sin(t*46)};
+ return s};
 function cms(sign='CMS',accent=C.lilac){
  const w=mat(C.white,.55),k=mat(C.ink,.45),g=G(rbox(3.9,2.75,2.5,w,0,1.42,0,.16),rbox(4.15,.2,2.75,mat(C.light,.6),0,.1,0,.08),rbox(4.1,.24,2.7,k,0,2.86,0,.1),
   mesh(keep('door',()=>{const s=new THREE.Shape();s.moveTo(-.46,0);s.lineTo(.46,0);s.lineTo(.46,1.1);s.absarc(0,1.1,.46,0,PI);return extrude(s,.12)}),k,0,.18,1.27),ball(.055,mat(C.lilac,.3),.27,.85,1.36));
@@ -923,6 +947,9 @@ function mirror(){const arch=(w,h)=>{const s=new THREE.Shape();s.moveTo(-w,0);s.
  const shine=[[-.62,.16],[-.32,.07]].map(([x,w])=>turn(at(new THREE.Mesh(new THREE.PlaneGeometry(w,2.6),flat('#ffffff',{transparent:true,opacity:.32,depthWrite:false})),x,3.2,.15),0,0,-.42));
  return G(fuse(G(mesh(keep('frame',()=>extrude(arch(1.36,5.2),.24,.05)),mat(C.ink,.35),0,.06,0),rbox(2,.14,1.1,mat(C.ink,.4),0,.07,-.1,.06))),glass,shine,blob(1.6,.55))}
 const bin=()=>G(fuse(G(mesh(keep('bin',()=>new THREE.LatheGeometry([[0,.05],[1.0,.05],[1.06,.1],[1.28,2.75],[1.36,2.78],[1.38,2.9],[1.34,2.98],[1.25,2.94],[1.2,2.8],[1.0,.2],[0,.2]].map(p=>new THREE.Vector2(...p)),64)),cloth('#4a4b53','ribS',2)),ring(1.32,.06,mat(C.ink,.4),0,2.9,0).rotateX(PI/2))),at(on(slab(74,34,C.white,6,.06),T(()=>lang=='en'?'PURGE':'清除',17)),0,1.6,1.2),blob(1.7));
+// a mouse pointer; its tip is the origin
+const cursor=()=>{const s=new THREE.Shape([[0,0],[0,-1.28],[.3,-1],[.5,-1.46],[.75,-1.35],[.55,-.9],[.94,-.9]].map(p=>new THREE.Vector2(...p))),rim=new THREE.ExtrudeGeometry(s,{depth:.16,bevelSize:.1,bevelThickness:.08,bevelOffset:0,bevelSegments:5}).translate(0,0,-.08);
+ return G(turn(G(mesh(rim,mat(C.white,.35)),mesh(extrude(s,.44,.04),mat(C.ink,.35))),-.12,-.4,.12))};
 const stage=(r=150,c=C.lilac)=>{const g=G(cyl(r*U,r*U*1.04,.24,mat(c,.5),0,.12,0),cyl(r*U*.9,r*U*.9,.04,mat(C.white,.6),0,.26,0),blob(r*U*1.15));return g};
 const seal=()=>{const g=slab(140,92,C.white,10,.16);g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-.95,.58,.09),V(-.02,-.1,.1),V(.02,-.1,.1),V(.95,.58,.09)],false,'catmullrom',0),20,.03,8),mat(C.mid,.5)));on(g,G(turn(cyl(.34,.36,.12,mat(C.lilac,.35),0,0,0),PI/2),bar(-7,0,-1,6,5,C.ink),bar(-1,6,9,-6,5,C.ink)),0,14,.04);return G(g)};
 const lock=()=>{const g=G(rbox(.72,.56,.24,mat(C.ink,.4),0,-.12,0,.1),mesh(keep('shackle',()=>new THREE.TorusGeometry(.21,.055,12,30,PI)),mat(C.mid,.25,{metalness:.6}),0,.18,0),ball(.07,mat(C.lilac,.4),0,-.1,.11));g.front=.12;return g};
@@ -944,7 +971,7 @@ const scenes=[],val=(n,k,t)=>{let v=n.v[k];for(const m of n.m[k]||[]){if(t>=m.t+
 function scene(name,dur,bg,caps,build){
  const g=G();g.visible=false;world.add(g);
  const S={name,dur,bg,caps,g,nodes:[],cam:{v:{x:540,y:338,zoom:1,yaw:0,pitch:.1},m:{}},
-  add(e,x=0,y=0,v={}){g.add(e);const n={e,v:{x,y,z:0,s:1,r:0,ry:0,o:1,aL:0,aR:0,hy:0,nod:0,dr:1,...v},m:{},hops:[],rigs:[],k:S.nodes.length*1.7};e.traverse(q=>q.rig&&n.rigs.push(q));n.blob=e.children.find(c=>c.material?.map==blobTex);S.nodes.push(n);return n},
+  add(e,x=0,y=0,v={}){g.add(e);const n={e,v:{x,y,z:0,s:1,r:0,ry:0,o:1,aL:0,aR:0,hy:0,nod:0,run:0,dr:1,...v},m:{},hops:[],rigs:[],k:S.nodes.length*1.7};e.traverse(q=>q.rig&&n.rigs.push(q));n.blob=e.children.find(c=>c.material?.map==blobTex);S.nodes.push(n);return n},
   to(n,t,d,p,e='io'){for(const k in p){(n.m[k]||=[]).push({t,d,to:p[k],e});n.m[k].sort((a,b)=>a.t-b.t)}return n},
   drop(n,t,d,p={}){S.to(n,t,d,{y:F+40,...p},'in');return S.hide(n,t+d-.1,.12)},
   pop(e,x,y,t,v={}){const s=v.s??1,n=S.add(e,x,y,{...v,s:s*.4,o:0});S.to(n,t,.5,{s},'back');S.to(n,t,.2,{o:1},'lin');return n},
@@ -969,51 +996,61 @@ function pose(S,t){
   if(!calm){for(const h of n.hops){const p=(t-h.t)/h.d;if(p>0&&p<1){y+=h.h*U*4*p*(1-p);sq=.07*Math.cos(p*2*PI)*-1}}if(n.amb){y+=Math.sin(t*n.amb[1]+n.amb[2])*n.amb[0]*U;r+=Math.sin(t*n.amb[1]*.8+n.amb[2])*1.2}}
   n.e.position.set((val(n,'x',t)-540)*U,y,val(n,'z',t));n.e.rotation.set(0,val(n,'ry',t),-r*PI/180);n.e.scale.set(s*(1-sq*.5),s*(1+sq),s*(1-sq*.5));
   if(n.blob){n.blob.position.y=.015-y/s;n.blob.visible=y<3}
-  if(n.rigs.length){const v={aL:val(n,'aL',t),aR:val(n,'aR',t),hy:val(n,'hy',t),nod:val(n,'nod',t)};n.rigs.forEach(k=>k.rig(calm?0:t+idle,v,n.k))}
+  if(n.rigs.length){const v={aL:val(n,'aL',t),aR:val(n,'aR',t),hy:val(n,'hy',t),nod:val(n,'nod',t),run:val(n,'run',t)};n.rigs.forEach(k=>k.rig(calm?0:t+idle,v,n.k))}
   if(n.tube)n.tube.setDrawRange(0,Math.round(60*val(n,'dr',t))*60)}}
 let view=[1,1,1];
 const turned={yaw:0,pitch:0,held:false}; // how far the viewer has dragged the scene round
 const camAt=(S,t)=>{const c={};for(const k in S.cam.v)c[k]=val(S.cam,k,t);if(!calm)c.yaw+=.055*Math.sin(t*.32+S.start);return c};
 function draw(k,l){
  const S=scenes[k],P=scenes[k-1],e=P&&l<1.1&&!calm?ease.io(l/1.1):1,c=camAt(S,l),W=Math.max(19,10*view[0]/view[1]*1.1);
- scenes.forEach(s=>{s.g.visible=s==S||(s==P&&e<1)});pose(S,l);S.g.position.x=W*(1-e);
- if(e<1){pose(P,P.dur);P.g.position.x=-W*e;const q=camAt(P,P.dur);for(const i in c)c[i]=mix(q[i],c[i],e)}
+ scenes.forEach(s=>{s.g.visible=s==S||(s==P&&e<1)});pose(S,l);shiba.dye.set(...S.coat?S.coat(l):COATS.red);S.g.position.x=W*(1-e);
+ if(e<1){pose(P,P.dur);P.g.position.x=-W*e;if(S.from){S.from.e.visible=false;S.runner.e.position.x+=mix(val(S.from,'x',P.dur)-540,0,e)*U+1.6*Math.sin(PI*e)-W*(1-e)}const q=camAt(P,P.dur);for(const i in c)c[i]=mix(q[i],c[i],e)}
  c.yaw+=turned.yaw;c.pitch=clamp(c.pitch+turned.pitch,.02,.9);
  const [w,h,full]=view,tan=Math.tan(eye.fov*PI/360),d=Math.max(9.7/2/tan,16.7/2/tan/(w/h))/c.zoom*(1+.45*Math.abs(Math.sin(turned.yaw))),x=(c.x-540)*U,y=(F-c.y)*U;
  eye.aspect=w/h;eye.setViewOffset(w,h,0,0,w,full);eye.position.set(x+Math.sin(c.yaw)*Math.cos(c.pitch)*d,y+Math.sin(c.pitch)*d,Math.cos(c.yaw)*Math.cos(c.pitch)*d);eye.lookAt(x,y,0);
  const a=P&&e<1?P.bg:S.bg,hue=i=>'#'+new THREE.Color(a[i]).lerp(new THREE.Color(S.bg[i]),e).getHexString();document.getElementById('film').style.background=`linear-gradient(${hue(0)} 20%,${hue(1)})`;
  gl.render(world,eye)}
 
-/* ---------- 13 scenes, 319 seconds ---------- */
+/* ---------- 13 scenes, 325.5 seconds ---------- */
 const SNOW=['#f2f2f7','#cbccd7'],LILAC=['#ece7fc','#c4b8f0'],STONE=['#e2e3ea','#b5b7c4'],ROSE=['#f8f0f0','#e2cbcb'];
 const card=(w,h,title,c)=>{const g=slab(w,h,c||C.white,26,.26);return title?on(g,T(title,36,{f:c==C.ink?C.white:C.ink}),0,-h/2+46):g};
 const row=(w,h,c=C.pale)=>slab(w,h,c,16,.14);
 const two=(a,b)=>()=>lang=='en'?a:b;
 function build(){
-scene('Meet the page',22,SNOW,[
- [0,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
- [5,'A website never reads the page itself. It shows a snapshot of it, like a reflection in a mirror.','網站不會直接讀取頁面，只會顯示它的快照，就像鏡中的倒影。'],
- [11.5,'Plugins want to work on the page. Other CMSs want a copy.','插件想處理這個頁面，其他 CMS 也想要一份複本。'],
- [16.2,'The Worker CMS Protocol is the set of rules they share, so tools from different makers can work together.','Worker CMS 協定是大家共用的一套規則，讓不同開發者的工具能互相配合。']],S=>{
- const tall=innerWidth<768;Object.assign(S.cam.v,{zoom:tall?2.2:2.2,y:tall?470:376,x:tall?535:415,yaw:.14,pitch:.03});S.look(0,1.6,{zoom:1.45,y:400,x:540});S.look(4.2,1.4,{zoom:1,y:338,yaw:0,pitch:.1});
- const p=S.add(page(),540,F,{s:1.24});S.wave(p,1.1,1.5);S.jump(p,3.1,24);
- const a=S.pop(cms(),150,F,4.5,{z:-1}),w=S.pop(site(),955,F,4.9,{s:.88,z:-.5,ry:-.12}),g=S.pop(plugin(),292,F,5.2,{s:.74,z:1.9});
- S.to(p,5.2,.8,{x:480});S.pop(tag('Websites'),955,300,5.6);
- S.pop(mirror(),705,F,6.7,{z:-.5,ry:-.22});S.to(p,6.9,.5,{hy:.55});S.to(p,9.8,.6,{hy:0});
- S.pop(tag('Snapshot'),705,205,7.5);
- const c=S.add(mini(),705,400,{o:0,z:1});S.show(c,8.3,.2);S.hop(c,8.6,.9,955,470,100);S.hide(c,9.350,.2);
- S.pop(shown(),955,F-136,9.4,{s:.88,z:-.28,ry:-.12});
- S.plate('Plugins',292,11.7,4);S.jump(g,11.7);S.jump(g,12.3,24);S.pop(tag('Other CMSs'),150,285,13.7,{z:-.5});S.jump(a,13.7,24);
- const L=[[[480,430,420,330,300,330,190,470]],[[500,430,560,130,820,130,930,400]],[[470,470,430,560,390,560,330,540]]];L.forEach(([q],n)=>S.line(q,16.7+n*.4,{c:C.lilac,w:13,z:-1.1+(n==2)*1.6}));
- S.wave(p,17.9,2.2);S.jump(p,19,40);S.spin(g,19.3);
+scene('Meet the page',28.5,SNOW,[
+ [0,'This is a page. It starts as a sheet of paper, but a page can be anything.','這是一個頁面。它起初只是一張紙，但頁面可以是任何東西。'],
+ [6.5,'This one is a Shiba. It announces a party called Spring Gala.','這一個是柴犬，要宣佈一場「春日晚會」。'],
+ [11.5,'A website never reads the page itself. It shows a snapshot of it, like a reflection in a mirror.','網站不會直接讀取頁面，只會顯示它的快照，就像鏡中的倒影。'],
+ [18,'Plugins want to work on the page. Other CMSs want a copy.','插件想處理這個頁面，其他 CMS 也想要一份複本。'],
+ [22.7,'The Worker CMS Protocol is the set of rules they share, so tools from different makers can work together.','Worker CMS 協定是大家共用的一套規則，讓不同開發者的工具能互相配合。']],S=>{
+ const tall=innerWidth<768,X=5.7;Object.assign(S.cam.v,{zoom:tall?2.2:2.2,y:tall?470:376,x:tall?535:415,yaw:.14,pitch:.03});S.look(0,1.6,{zoom:1.45,y:400,x:540});S.look(X,.12,{zoom:1.6});S.look(X+.12,.6,{zoom:1.45});S.look(10.7,1.4,{zoom:1,y:338,yaw:0,pitch:.1});
+ // the sheet rolls itself up, and boom
+ const q=S.add(paper(),540,F,{s:1.24,ry:.25});S.to(q,X-1,.95,{aL:1},'in');S.to(q,X-.3,.3,{y:F-190,r:-18},'out');S.hide(q,X,.1);
+ const fl=S.add(glare(),540,430,{o:0,s:.01,z:2.4});S.to(fl,X-.02,.12,{o:1,s:9},'out');S.to(fl,X+.12,.4,{s:.01},'in');S.hide(fl,X+.5,.05);
+ const puff=c=>{const m=mat(c,.95,{emissive:c,emissiveIntensity:.3}),f=fuse(G([[0,0,0,.42],[.38,.1,.05,.3],[-.36,.06,.1,.32],[.12,.34,-.05,.3],[-.14,-.26,.1,.28],[.26,-.22,.15,.24]].map(([x,y,z,r])=>ball(r,m,x,y,z))));f.traverse(o=>o.castShadow=o.receiveShadow=false);return G(f)};
+ for(let k=0;k<13;k++){const a=k/13*2*PI,d=120+k%3*34,m=S.add(puff(k%4==1?C.lil:C.white),540,430,{o:0,s:.5,z:.8,r:k*47});S.show(m,X,.05);S.to(m,X,.4,{x:540+Math.cos(a)*d*1.3,y:425-Math.sin(a)*d,s:1.15,z:k%2?1.5:-.6},'out');S.to(m,X+.35,.5,{s:.02,x:540+Math.cos(a)*d*1.7,y:405-Math.sin(a)*d*1.3},'in');S.hide(m,X+.8,.05)}
+ for(let k=0;k<22;k++){const a=k*2.4,d=230+k%5*45,c=S.add(rbox(.24,.34,.03,mat([C.white,C.lilac,C.blush,C.ink][k%4],.5),0,0,0,.01),540,440,{o:0,z:1});S.show(c,X,.05);S.to(c,X,.6,{x:540+Math.cos(a)*d*1.3,y:400-Math.abs(Math.sin(a))*d,r:k%2?260:-220,ry:4,z:k%3},'out');S.to(c,X+.6,1.1,{y:F-6,r:k%2?420:-380,ry:7},'in');S.hide(c,X+2+k%4*.15)}
+ const p=S.pop(page(),540,F,X+.05,{s:1.24});S.jump(p,X+.1,60);S.wave(p,7.6,1.5);S.jump(p,9.6,24);
+ const a=S.pop(cms(),150,F,11,{z:-1}),w=S.pop(site(),955,F,11.4,{s:.88,z:-.5,ry:-.12}),g=S.pop(plugin(),292,F,11.7,{s:.74,z:1.9});
+ S.to(p,11.7,.8,{x:480});S.pop(tag('Websites'),955,300,12.1);
+ S.pop(mirror(),705,F,13.2,{z:-.5,ry:-.22});S.to(p,13.4,.5,{hy:.55});S.to(p,16.3,.6,{hy:0});
+ S.pop(tag('Snapshot'),705,205,14);
+ const c=S.add(mini(),705,400,{o:0,z:1});S.show(c,14.8,.2);S.hop(c,15.1,.9,955,470,100);S.hide(c,15.850,.2);
+ S.pop(shown(),955,F-136,15.9,{s:.88,z:-.28,ry:-.12});
+ S.plate('Plugins',292,18.2,4);S.jump(g,18.2);S.jump(g,18.8,24);S.pop(tag('Other CMSs'),150,285,20.2,{z:-.5});S.jump(a,20.2,24);
+ const L=[[480,430,420,330,300,330,190,470],[740,390,800,230,890,230,945,400],[470,470,430,560,390,560,330,540]];L.forEach((q,n)=>S.line(q,23.2+n*.4,{c:C.lilac,w:13,z:n<2?-1.1:.5}));
+ S.wave(p,24.4,2.2);S.jump(p,25.5,40);S.spin(g,25.8);
+ if(!calm){S.to(p,27.7,.4,{run:1,ry:1.62,z:1.5});S.to(p,28,.5,{x:510},'in')}S.page=p; // off it runs, into the next scene
 });
 
 scene('What a page is',28,LILAC,[
  [0,'Every page has a uuid. That name stays the same in every database and on every site.','每個頁面都有一個 uuid。無論在哪個資料庫或網站，這個名稱都不變。'],
  [6.5,'Its content is one JSON object, called a lect.','頁面內容是一個 JSON 物件，稱為 lect。'],
  [11.5,'Some fields hold a single value. Others hold a value per language, a list, or a pointer to another page.','有些欄位只有一個值，有些則按語言分開、是一份清單，或指向另一個頁面。'],
- [19.5,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','Blueprint 列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。']],S=>{
- const p=S.add(page(),540,F,{s:1.2});S.spin(p,1,1.5);
+ [19.5,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','藍圖列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。']],S=>{
+ // the same Shiba arrives from the first scene: draw() keeps this one in view during the slide and hides the other
+ const p=S.add(page(),540,F,calm?{s:1.2}:{s:1.24,run:1,ry:1.62,z:1.5});
+ if(!calm){S.from=scenes[0].page;S.runner=p;p.k=S.from.k+scenes[0].dur/1.3;S.to(p,1,.45,{run:0,ry:0,z:0,s:1.2});S.jump(p,1.4,24)}
  const u=S.pop(tag('uuid 0b0f4b1e-7f0c…',30,C.ink,C.white,1),540,185,2.2);S.sway(u,4);
  S.look(1.6,1.2,{zoom:1.25,y:360});S.look(5.8,1,{zoom:1,y:338});
  S.to(p,6.2,.9,{x:140,s:1.05});S.hide(u,6);S.to(p,7,.5,{hy:.35});
@@ -1026,7 +1063,7 @@ scene('What a page is',28,LILAC,[
   const h=S.add(slab(420,98,C.lilac,16,.06),560+X,y,{o:0,z:.15});S.show(h,t);S.hide(h,t+1.4);sh.push(h);
   sh.push(S.pop(T(k,28,{m:1,a:'start'}),362+X,y,7.5+n*.25,{z:.2}));sh.push(S.pop(v,640+X,y,7.7+n*.25,{z:.26}))});
  sh.forEach(n=>{const x=n.m.x?n.m.x[0].to:n.v.x;S.to(n,19.3,.8,{x:x-X-42})});
- S.slide(on(card(310,490,0,C.ink),T('blueprint',32,{f:C.white,m:1}),0,-214),910,345,20,700);
+ S.slide(on(card(310,490,0,'#2743e3'),T('blueprint',32,{f:C.white,m:1}),0,-214),910,345,20,700);
  [['@date','one value'],['title','per language'],['speakers[]','a list'],['*venue','a pointer']].forEach(([k,d],n)=>{const y=221+n*104;
   S.pop(G(at(T(k,30,{f:C.lil,m:1}),0,.24),at(T(d,25,{f:C.white}),0,-.3)),910,y,20.8+n*.6,{z:.18});S.line([762,y,740,y],21+n*.6,{w:12,d:.3})});
  S.jump(p,24,40);S.wave(p,24.5,1.5);
@@ -1062,15 +1099,29 @@ scene('The life of a page',27,STONE,[
  [16.5,'Restoring brings it back as a draft. It is not published again by itself.','還原後，頁面會變回草稿，但不會自動重新發佈。'],
  [22,'Only a purge deletes it for good.','只有清除，才會永久刪除頁面。']],S=>{
  S.pop(stage(135),350,F,.7);S.plate('Draft',350,.9);
- [1,2,3].forEach(n=>{const v=S.add(G(mini('page',1.25),at(on(slab(56,40,C.ink,10,.1),T('v'+n,24,{f:C.white})),.95,-.2,.1)),350,420,{o:0,s:.6,z:1.4});S.show(v,5.5+n*1.1,.15);S.to(v,5.5+n*1.1,.7,{x:75,y:605-n*135,s:1,z:0},'out');S.hide(v,24.4)});
+ [1,2,3].forEach(n=>{const v=S.add(G(mini(['cream','black','page'][n-1],1.25),at(on(slab(56,40,C.ink,10,.1),T('v'+n,24,{f:C.white})),.95,-.2,.1)),350,420,{o:0,s:.6,z:1.4});S.show(v,5.5+n*1.1,.15);S.to(v,5.5+n*1.1,.7,{x:75,y:605-n*135,s:1,z:0},'out');S.hide(v,24.4)});
  S.pop(site(),648,F,8.9,{s:.86,z:-.4});S.plate('Public copy',648,9);
  const c=S.add(mini(),350,420,{o:0,z:1.4});S.show(c,9.2);S.hop(c,9.4,.8,648,480,140);S.hide(c,10.150,.15);
- const sh=S.pop(shown(),648,F-133,10.2,{s:.86,z:-.19});S.drop(sh,12.3,.6,{r:40,z:1.5});S.pop(on(row(230,64,C.light),T('Taken down',27)),648,F-133,13.1,{z:-.15});
+ const sh=S.pop(shown(),648,F-133,10.2,{s:.86,z:-.19});S.drop(sh,13.2,.6,{r:40,z:1.5});S.pop(on(row(230,64,C.light),T('Taken down',27)),648,F-133,14,{z:-.15});
  const b=S.pop(bin(),935,F,2.5,{s:.98});S.plate('Trash',935,2.7);
- const p=S.add(page(),350,F-19,{o:0,s:.95});S.show(p,.8);S.jump(p,1.1,50);[6.6,7.7,8.8].forEach(t=>S.jump(p,t,24));
- S.hop(p,11.6,1,935,F-105,250);S.to(p,11.6,1,{s:.68});S.jump(b,12.5,14);S.wave(p,14.5,1.5);
- S.hop(p,17,1,350,F-19,250);S.to(p,17,1,{s:.95});S.jump(p,18.3,40);S.wave(p,19,1.5);
- S.hop(p,22.3,1,935,F-105,250);S.to(p,22.3,1,{s:.68});S.jump(b,23.2,14);S.to(p,24,.45,{s:.02,y:F-60},'in');S.hide(p,24.350,.1);
+ const p=S.add(page(),350,F-19,{o:0,s:.95});S.show(p,1.1);S.jump(p,1.4,50);[6.6,7.7,8.8].forEach(t=>S.jump(p,t,24));
+ // every edit changes its coat, and the save right after it keeps that coat. All dogs share one dye, so this one appears only once the slide is over
+ S.coat=t=>{const [a,b,q]=t<7.8?[COATS.cream,COATS.black,t-7.2]:[COATS.black,COATS.red,t-8.3];return a.map((v,i)=>mix(v,b[i],clamp(q/.25)))};
+ // the pointer takes the page by the scarf, carries it over the website and lets go above the bin
+ const held=(x,y,s,r)=>{const a=r*PI/180,u=20*s,v=165*s;return{x:x+u*Math.cos(a)+v*Math.sin(a),y:y+u*Math.sin(a)-v*Math.cos(a)}},m=S.add(cursor(),760,640,{o:0,z:2.6});
+ const drag=(t,d,x,y,s,r,z,e)=>{S.to(p,t,d,{x,y,s,r,z},e);S.to(m,t,d,{...held(x,y,s,r),z:z+1.5*s},e)};
+ S.show(m,10.3,.2);S.to(m,10.3,.8,{...held(350,F-19,.95,0),z:1.45},'out');S.to(m,11.15,.12,{s:.82});
+ drag(11.3,.35,365,F-70,.95,7,.9);drag(11.65,.55,640,F-235,.82,16,1.3,'lin');drag(12.2,.5,935,F-245,.68,0,0,'out');
+ S.to(m,12.85,.12,{s:1});S.to(p,12.9,.3,{y:F-105},'in');S.jump(b,13.15,14);S.to(m,13.3,.8,{x:1010,y:200});S.hide(m,13.9,.25);S.wave(p,14.5,1.5);
+ // restore: the same way back
+ S.show(m,16.2,.2);S.to(m,16.2,.75,{...held(935,F-105,.68,0),z:2.1},'out');S.to(m,16.98,.12,{s:.82});
+ drag(17.12,.4,935,F-245,.68,0,0,'out');drag(17.52,.55,640,F-235,.82,-16,1.3,'lin');drag(18.07,.5,350,F-19,.95,0,0,'out');
+ S.to(m,18.62,.12,{s:1});S.to(m,18.8,.7,{x:560,y:200});S.hide(m,19.25,.25);S.jump(p,18.8,40);S.wave(p,19.4,1.5);
+ // purge: into the bin once more, then a click on its label
+ S.show(m,21.2,.2);S.to(m,21.2,.7,{...held(350,F-19,.95,0),z:1.45},'out');S.to(m,21.95,.12,{s:.82});
+ drag(22.08,.3,365,F-70,.95,7,.9);drag(22.38,.45,640,F-235,.82,16,1.3,'lin');drag(22.83,.4,935,F-245,.68,0,0,'out');
+ S.to(m,23.25,.1,{s:1});S.to(p,23.28,.25,{y:F-105},'in');S.jump(b,23.48,14);
+ S.to(m,23.4,.5,{x:950,y:F-98,z:1.8});S.to(m,23.98,.1,{s:.8});S.to(m,24.12,.15,{s:1});S.pulse(b,24.02,1.04);S.to(m,24.7,.7,{x:1030,y:F+60});S.hide(m,25.1,.25);S.to(p,24.05,.4,{s:.02,y:F-60},'in');S.hide(p,24.350,.1);
  for(let k=0;k<10;k++){const a=k/10*6.283,q=S.add(G(ball((14+k%3*7)*U,mat(k%2?C.lilac:C.white,.4))),935,400,{o:0});S.show(q,24.4,.05);S.to(q,24.4,.8,{x:935+Math.cos(a)*150,y:330+Math.sin(a)*110,z:Math.sin(a*2)*1.5,s:.2},'out');S.hide(q,24.9)}
 });
 
@@ -1200,13 +1251,13 @@ scene('Two CMSs, one page',19,SNOW,[
 
 scene('Optional extras',49,LILAC,[
  [0,'Some features are optional. Here are six of them.','有些功能是可選的，以下是其中六項。'],
- [4,'Sub-accounts let people share one login. Each person has their own permissions, and the login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的權限，單憑共用登入並不足夠。'],
+ [4,'Sub-accounts let people share one login. Each person has their own PIN and permissions. The login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的 PIN 和權限，單憑共用登入並不足夠。'],
  [11,'Media stores uploaded files. Each one gets its own address, and risky file types are refused.','媒體功能會儲存上載的檔案。每個檔案都有自己的網址，有風險的檔案類型會被拒絕。'],
  [18,'Search finds drafts by their words and tags, but only the pages you may read.','搜尋功能按文字和標籤尋找草稿，但只限你有權讀取的頁面。'],
  [24,'Credits let a CMS charge for what plugins do. If the work fails, the credits go back.','點數讓 CMS 可以就插件的動作收費。如果工作失敗，點數便會退回。'],
  [31,'Background work runs later, so nobody has to wait. Permission is checked again before it starts.','背景工作稍後才執行，無須等候。開始之前，會再次檢查權限。'],
  [37.5,'The audit log records who did what, and when. Not even an admin can edit it.','審計日誌記錄誰在何時做了甚麼，連管理員也不能更改。'],
- [43,'The CMS lists the plugin modules it supports, so a plugin can check first and adapt.','CMS 會列出支援的插件模組，讓插件先查詢，再作調整。']],S=>{
+ [43,'Each CMS chooses its features, and tells plugins what it supports.','每個 CMS 可自行選用功能，並告訴插件它支援甚麼。']],S=>{
  const names=['Sub-accounts','Media','Search','Credits','Background','Audit log'];
  const tile=n=>on(on(slab(318,300,C.white,30,.26),icon(n),0,-34),T(names[n],32),0,106);
  names.forEach((k,n)=>{const c=S.pop(tile(n),195+n%3*345,200+(n>2)*292,.7+n*.35,{s:.9});S.hide(c,3.6)});
@@ -1215,8 +1266,9 @@ scene('Optional extras',49,LILAC,[
   const c=p(tile(n),195,350,.1,{ry:.2});S.sway(c,4,1.2);p(card(620,500),715,350,.3);f(p,a);all.forEach(q=>S.hide(q,b-.35,.3))},z={z:.22},w={z:.4};
  part(0,4,11,(p,a)=>{
   p(on(on(row(560,84),lock(),-232),T('Shared login',31,{a:'start'}),-188),715,160,.8,z);
-  [['Mei','mei','Write'],['Sam','sam','Publish']].forEach(([k,who,may],n)=>{const x=575+n*280;S.hide(S.line([x,204,x,250],a+1.4+n*.3,{d:.4,z:.3}),a+6.650);
-   const q=p(cast(who),x,572,1.7+n*.3,{s:.8,z:.75});p(tag(may,26,C.lilac),x,276,2.9+n*.4,w);p(tag(k,24,C.ink,C.white),x,592,1.8+n*.3,{z:1});S.jump(q,a+2.9+n*.4,20);S.wave(q,a+2.9+n*.4,.9)});
+  [['Mei','mei','Write'],['Sam','sam','Publish']].forEach(([k,who,may],n)=>{const x=575+n*280;S.hide(S.line([x,204,x,222],a+1.4+n*.3,{d:.3,z:.3}),a+6.650);
+   p(on(row(176,46,C.ink),T('PIN',25,{f:C.white,a:'start'}),-68),x,243,1.7+n*.3,w);[0,1,2,3].forEach(k=>p(G(ball(.085,mat(C.lilac,.4),0,0,0)),x+4+k*21,243,2.7+n*.3+k*.15,{z:.62}));
+   const q=p(cast(who),x,572,1.7+n*.3,{s:.74,z:.75});p(tag(may,26,C.lilac),x,299,3.7+n*.4,w);p(tag(k,24,C.ink,C.white),x,592,1.8+n*.3,{z:1});S.jump(q,a+3.7+n*.4,20);S.wave(q,a+3.7+n*.4,.9)});
   p(tag('Not enough',23,C.blush,C.white),892,160,4.9,w)});
  part(1,11,18,(p,a)=>{
   p(on(on(row(560,120),mini('page',.92),-225),T('cover.jpg',31,{a:'start',m:1}),-170),715,205,.9,z);p(tick(30),935,205,1.5,w);
@@ -1236,15 +1288,16 @@ scene('Optional extras',49,LILAC,[
  part(5,37.5,43,p=>{
   [['09:00','User 12','page.update'],['09:05','User 7','page.delete'],['09:12','User 12','page.create']].forEach(([h,u,k],n)=>p(on(on(on(row(580,88),T(h,23,{a:'start',m:1}),-270),T(u,25,{a:'start'}),-178),T(k,24,{a:'end',m:1}),270),715,185+n*104,.8+n*.45,z));
   p(lock(),600,515,2.9,{z:.4,s:1.2});p(tag('No changes',30,C.ink,C.white),755,515,3,w)});
- S.slide(card(560,540,'This CMS supports'),330,330,43,-900);
- [['Hooks',1],['Publishing',1],['Files',1],['Credits',0]].forEach(([k,ok],n)=>{const y=205+n*106;S.pop(on(row(500,90),T(k,33,{a:'start'}),-218),330,y,43.5+n*.15,{z:.22});S.pop(ok?tick(28):cross(28),530,y,45+n*.5,{z:.4})});
- const g=S.pop(plugin(C.white),860,F,43.2,{s:1.450,z:.5,hy:-.3});S.jump(g,44.2,40);S.pop(tag('What do you have?',30,C.ink,C.white),860,232,44.2);
+ S.slide(card(720,510,'This CMS supports'),370,350,43,-1000);
+ // the feature switches in the CMS's cms.features.json
+ ['audit','collaboration','credits','i18n','jobs','media','plugin-pointer-indexes','plugins','profiles','publish','runtime-content-types','search','trash','users-roles'].forEach((k,n)=>{const x=n<7?200:540,y=203+n%7*57;S.pop(on(row(330,49),T(k,20,{a:'start',m:1}),-154),x,y,43.5+n*.07,{z:.22});S.pop(tick(15),x+144,y,44.8+n*.18,{z:.4})});
+ const g=S.pop(plugin(C.white),915,F,43.2,{s:1.250,z:.5,hy:-.3});S.jump(g,44.2,40);S.pop(tag('What do you have?',27,C.ink,C.white),915,275,44.2);
 });
 
 scene('Come and join in',15,SNOW,[
  [0,'One page, written once, can now be shown, shared and extended by tools from different makers.','一個頁面只需撰寫一次，就能由不同開發者的工具顯示、共用和擴充。'],
  [7,'Build a CMS, a plugin or a website that follows the rules, and it can join in. <a href="https://github.com/LionRockJS/worker-cms-protocol" target="_blank" rel="noopener">Read the full protocol</a> in English or 繁體中文.','按照這些規則建立 CMS、插件或網站，就能加入。<a href="https://github.com/LionRockJS/worker-cms-protocol/tree/main/zh-hant" target="_blank" rel="noopener">閱讀完整協定</a>，備有繁體中文及英文版。']],S=>{
- [[480,430,420,330,300,330,190,470],[500,430,560,130,820,130,930,400],[470,470,430,560,390,560,330,540],[520,520,600,640,700,650,800,585]].forEach((q,n)=>S.line(q,1.5+n*.3,{c:C.lilac,w:13,z:n<2?-1.1:.6}));
+ [[480,430,420,330,300,330,190,470],[740,390,800,230,890,230,945,400],[470,470,430,560,390,560,330,540],[520,520,600,640,700,650,800,585]].forEach((q,n)=>S.line(q,1.5+n*.3,{c:C.lilac,w:13,z:n<2?-1.1:.6}));
  S.pop(cms(),140,F,.7,{z:-1});const h=S.pop(site(shown()),965,F,.9,{s:.86,z:-.6,ry:-.12});S.pop(mirror(),705,F,1.2,{z:-.6,ry:-.22});S.pop(plugin(),285,F,1.1,{s:.72,z:1.9});S.pop(plugin(C.white),845,F,1.3,{s:.66,z:2.2});
  const p=S.pop(page(),490,F,1,{s:1.240,z:.3}),b=S.pop(cast('kit'),50,F+6,1.5,{s:.86,z:2});
  [[140,240,480,330],[965,460,705,400]].forEach(([x,y,u,v],n)=>{const m=S.add(mini(),u,v,{o:0,z:1});S.show(m,3+n*.6,.1);S.hop(m,3+n*.6,1.1,x,y,140);if(n)S.hide(m,4.7,.2)});
@@ -1255,7 +1308,8 @@ scene('Come and join in',15,SNOW,[
 }
 
 /* ---------- take the photographs, then build the scenes ---------- */
-{const p=page();p.children[0].position.x=.42;shoot('page',p,384,384,3.42,6.6,C.lil,-.12);shoot('full',p,512,1024,2.1,14.2,'#dcdce6',.12);shoot('wide',p,1024,384,3.45,6.8,C.lil,-.15);
+{const p=page();p.children[0].position.x=.42;shoot('page',p,384,384,3.42,6.6,C.lil,-.12);
+ for(const k of ['cream','black'])shoot(k,p,384,384,3.42,6.6,C.lil,-.12,COATS[k]);shoot('full',p,512,1024,2.1,14.2,'#dcdce6',.12);shoot('wide',p,1024,384,3.45,6.8,C.lil,-.15);
  for(const k in CAST)shoot(k,cast(k),256,256,3.4,6.6,C.light,-.12)}
 build();
 
@@ -1278,7 +1332,7 @@ function render(){
  $('ch').textContent=tr(S.name);$('cap').innerHTML=c[lang=='en'?1:2];$('cap').classList.remove('rise');void $('cap').offsetWidth;$('cap').classList.add('rise');
 }
 /* the film's clock leads and the narration follows it */
-const au=new Audio(),voice={en:'narration.mp3','zh-hant':'narration-zh-hant.mp3'},loaded={};
+const au=new Audio(),voice={en:'narration-3d.mp3','zh-hant':'narration-3d-zh-hant.mp3'},loaded={};
 async function speak(){
  const l=lang;au.pause();au.removeAttribute('src');$('mute').hidden=false;
  try{if(!loaded[l]){const r=await fetch(voice[l]);if(!r.ok)throw 0;loaded[l]=URL.createObjectURL(await r.blob())}}catch{loaded[l]=voice[l]}

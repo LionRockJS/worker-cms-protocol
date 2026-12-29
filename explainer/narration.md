@@ -121,13 +121,13 @@ placeholder.
 | Start | End | Narration |
 | --- | --- | --- |
 | 4:15.0 | 4:19.0 | Some features are optional. Here are six of them. |
-| 4:19.0 | 4:26.0 | Sub-accounts let people share one login. Each has their own permissions, and the login alone isn’t enough. |
+| 4:19.0 | 4:26.0 | Sub-accounts let people share one login. Each has their own PIN and permissions. The login alone isn’t enough. |
 | 4:26.0 | 4:33.0 | Media stores uploaded files. Each one gets its own address, and risky file types are refused. |
 | 4:33.0 | 4:39.0 | Search finds drafts by their words and tags, but only the pages you may read. |
 | 4:39.0 | 4:46.0 | Credits let a CMS charge for what plugins do. If the work fails, the credits go back. |
 | 4:46.0 | 4:52.5 | Background work runs later, so nobody waits. Permission is checked again first. |
 | 4:52.5 | 4:58.0 | The audit log records who did what, and when. Even admins cannot edit it. |
-| 4:58.0 | 5:04.0 | The CMS lists the plugin modules it supports, so plugins can check and adapt. |
+| 4:58.0 | 5:04.0 | Each CMS chooses its features, and tells plugins what it supports. |
 
 ## Come and join in (5:04 to 5:19)
 
@@ -135,3 +135,15 @@ placeholder.
 | --- | --- | --- |
 | 5:04.0 | 5:11.0 | One page, written once, can now be shown, shared and extended by many different tools. |
 | 5:11.0 | 5:19.0 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
+
+## 3D version
+
+[3d.html](3d.html) opens with a sheet of paper that turns into the page, so it has its own
+recording, [narration-3d.mp3](narration-3d.mp3). Its first line above is replaced by the two
+lines below. Every later line is the same and starts 6.5 seconds later. The recording has a soft
+thump at 0:05.7, when the paper bursts.
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 0:00.0 | 0:05.7 | This is a page. It starts as a sheet of paper. But a page can be anything! |
+| 0:06.5 | 0:11.5 | This one is a Shiba. It announces a party called Spring Gala. |

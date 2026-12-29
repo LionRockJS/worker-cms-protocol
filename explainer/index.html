@@ -99,7 +99,7 @@ const ZH={
  "Sub-accounts":"子帳戶","Shared login":"共用登入","Not enough":"並不足夠",
  "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
  "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
- "This CMS supports":"此 CMS 支援","Hooks":"Hook","Publishing":"發佈","What do you have?":"你支援甚麼？","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
+ "This CMS supports":"此 CMS 支援","What do you have?":"你支援甚麼？","blueprint":"藍圖","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
  "Saving a change":"儲存修改","The life of a page":"頁面的生命週期","Who may do what":"誰可以做甚麼","Going public":"公開頁面","On the website":"在網站上","Replies come back":"收集回覆",
  "Adding a plugin":"加入插件","Personal data":"個人資料","Two CMSs, one page":"兩個 CMS，一個頁面","Optional extras":"可選功能","Come and join in":"一起加入","The Worker CMS Protocol in five minutes":"五分鐘認識 Worker CMS 協定",
  "Follow one page from its first draft to the public web, and see the rules that keep it safe on the way.":"跟隨一個頁面，由第一份草稿走到公開網站，看看沿途有哪些規則保護它。","Worker CMS Protocol explained":"Worker CMS 協定動畫解說","Animated illustration. The caption below describes each step.":"動畫插圖。下方字幕說明每個步驟。","Play":"播放","Pause":"暫停","Play again":"重新播放",
@@ -217,7 +217,7 @@ scene('What a page is',28,[C.y,C.yd,'#ffdc5c'],[
  [0,'Every page has a uuid. That name stays the same in every database and on every site.','每個頁面都有一個 uuid。無論在哪個資料庫或網站，這個名稱都不變。'],
  [6.500,'Its content is one JSON object, called a lect.','頁面內容是一個 JSON 物件，稱為 lect。'],
  [11.500,'Some fields hold a single value. Others hold a value per language, a list, or a pointer to another page.','有些欄位只有一個值，有些則按語言分開、是一份清單，或指向另一個頁面。'],
- [19.500,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','Blueprint 列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。']],S=>{
+ [19.500,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','藍圖列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。']],S=>{
  const p=S.add(page(),540,F,{s:1.2,o:0});S.show(p,.7);S.jump(p,1,50);
  const u=S.pop(`<path d="M0 10V74" stroke="${C.i}" stroke-width="5"/>`+tag('uuid 0b0f4b1e-7f0c…',36,C.i,C.w,1),540,150,2);S.sway(u,4);
  S.to(p,6.200,.8,{x:165,s:.92});S.hide(u,6.100);
@@ -406,13 +406,13 @@ scene('Two CMSs, one page',19,[C.sk,C.sd,'#bcc8ff'],[
 
 scene('Optional extras',49,[C.p],[
  [0,'Some features are optional. Here are six of them.','有些功能是可選的，以下是其中六項。'],
- [4,'Sub-accounts let people share one login. Each person has their own permissions, and the login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的權限，單憑共用登入並不足夠。'],
+ [4,'Sub-accounts let people share one login. Each person has their own PIN and permissions. The login alone is not enough.','子帳戶讓多人共用一個登入帳戶。各人有自己的 PIN 和權限，單憑共用登入並不足夠。'],
  [11,'Media stores uploaded files. Each one gets its own address, and risky file types are refused.','媒體功能會儲存上載的檔案。每個檔案都有自己的網址，有風險的檔案類型會被拒絕。'],
  [18,'Search finds drafts by their words and tags, but only the pages you may read.','搜尋功能按文字和標籤尋找草稿，但只限你有權讀取的頁面。'],
  [24,'Credits let a CMS charge for what plugins do. If the work fails, the credits go back.','點數讓 CMS 可以就插件的動作收費。如果工作失敗，點數便會退回。'],
  [31,'Background work runs later, so nobody has to wait. Permission is checked again before it starts.','背景工作稍後才執行，無須等候。開始之前，會再次檢查權限。'],
  [37.500,'The audit log records who did what, and when. Not even an admin can edit it.','審計日誌記錄誰在何時做了甚麼，連管理員也不能更改。'],
- [43,'The CMS lists the plugin modules it supports, so a plugin can check first and adapt.','CMS 會列出支援的插件模組，讓插件先查詢，再作調整。']],S=>{
+ [43,'Each CMS chooses its features, and tells plugins what it supports.','每個 CMS 可自行選用功能，並告訴插件它支援甚麼。']],S=>{
  const ic=[`<circle cx="-26" cy="-22" r="20" fill="${C.pd}"/><path d="M-60 42V32a34 34 0 0 1 68 0V42Z" fill="${C.pd}"/><circle cx="24" cy="-14" r="22" fill="${C.b}"/><path d="M-14 46V40a38 34 0 0 1 76 0V46Z" fill="${C.b}"/>`,
   `${R(-58,-44,116,88,12,C.sk)}<circle cx="26" cy="-16" r="12" fill="${C.y}"/><path d="M-58 32L-20-14L10 20L28 4L58 32a12 12 0 0 1-12 12H-46a12 12 0 0 1-12-12Z" fill="${C.b}"/>`,
   `<circle cx="-10" cy="-10" r="34" fill="${C.sk}" stroke="${C.b}" stroke-width="13"/><path d="M18 18L46 46" stroke="${C.b}" stroke-width="16" stroke-linecap="round"/>`,
@@ -430,9 +430,10 @@ scene('Optional extras',49,[C.p],[
  part(0,4,11,(p,a)=>{
   p(R(-265,-44,530,88,18,row)+`<g transform="translate(-220 -2)">${lock}</g>`+T('Shared login',-175,14,38,{a:'start'}),715,205,.8);
   [['Mei',C.y,'#ffd9b8','#7a3d1d',2,'Write'],['Sam',C.b,'#c98b5e','#14163a',0,'Publish']].forEach(([k,c,f,h,kind,may],n)=>{const x=575+n*280;
-   S.hide(S.line(`M${x} 252V306`,a+1.400+n*.3,{c:C.b,d:.4}),a+6.650);
+   S.hide(S.line(`M${x} 252V270`,a+1.400+n*.3,{c:C.b,d:.3}),a+6.650);
+   p(R(-92,-23,184,46,14,C.i)+T('PIN',-74,10,28,{f:C.w,a:'start'}),x,296,1.700+n*.3);[0,1,2,3].forEach(k=>p(`<circle r="7.500" fill="${C.y}"/>`,x+6+k*22,296,2.700+n*.3+k*.15));
    const q=p(person(c,f,h,kind),x,560,1.700+n*.3,{s:.72});p(T(k,0,0,36),x,608,1.800+n*.3);
-   p(tag(may,32,C.b,C.w),x,344,2.900+n*.4);S.jump(q,a+2.900+n*.4,20)});
+   p(tag(may,30,C.b,C.w),x,358,3.700+n*.4);S.jump(q,a+3.700+n*.4,20)});
   p(tag('Not enough',28,C.c,C.w),870,205,4.900)});
  part(1,11,18,(p,a)=>{
   p(R(-265,-60,530,120,18,row)+`<g transform="translate(-215 0) scale(.9)">${mini()}</g>`+T('cover.jpg',-160,12,38,{a:'start',m:1}),715,240,.9);
@@ -460,9 +461,10 @@ scene('Optional extras',49,[C.p],[
   [['09:00','User 12','page.update'],['09:05','User 7','page.delete'],['09:12','User 12','page.create']].forEach(([h,u,k],n)=>
    p(R(-280,-44,560,88,18,row)+T(h,-262,10,28,{a:'start',m:1})+T(u,-160,10,30,{a:'start'})+T(k,50,10,30,{a:'start',m:1}),715,215+n*104,.8+n*.45));
   p(lock,572,545,2.900,{s:1.200});p(tag('No changes',36,C.i,C.w),745,548,3)});
- S.slide(box(560,560)+T('This CMS supports',0,-206,46),340,370,43,-700);
- [['Hooks',1],['Publishing',1],['Files',1],['Credits',0]].forEach(([k,ok],n)=>{const y=260+n*108;S.pop(R(-240,-46,480,92,18,'#eef1ff')+T(k,-200,14,42,{a:'start'}),340,y,43.500+n*.15);S.pop(ok?tick(30):cross(30),530,y,45+n*.5)});
- const g=S.pop(plugin(C.y),850,650,43.200,{s:1.700});S.jump(g,44.200,40);S.pop(tag('What do you have?',36,C.i,C.w),850,280,44.200);
+ S.slide(box(720,560)+T('This CMS supports',0,-206,46),370,370,43,-900);
+ // the feature switches in the CMS's cms.features.json
+ ['audit','collaboration','credits','i18n','jobs','media','plugin-pointer-indexes','plugins','profiles','publish','runtime-content-types','search','trash','users-roles'].forEach((k,n)=>{const x=n<7?200:540,y=226+n%7*62;S.pop(R(-165,-26,330,52,12,'#eef1ff')+T(k,-154,7,20,{a:'start',m:1}),x,y,43.500+n*.07);S.pop(tick(15),x+144,y,44.800+n*.18)});
+ const g=S.pop(plugin(C.y),915,650,43.200,{s:1.500});S.jump(g,44.200,40);S.pop(tag('What do you have?',31,C.i,C.w),915,310,44.200);
 });
 
 scene('Come and join in',15,[C.b,C.bd,'#3b57f0'],[
