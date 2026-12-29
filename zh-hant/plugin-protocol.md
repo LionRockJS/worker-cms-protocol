@@ -60,8 +60,8 @@
 | 配對密鑰（pairwise secret） | 只屬於某一對（主機、插件）的共用密鑰。 |
 | 頁面（page） | 內容的單位。每個頁面都有「頁面類型」。 |
 | Lect | 頁面的結構化內容，是一個 JSON 物件，見 8.2。 |
-| Blueprint | 頁面類型的欄位宣告。 |
-| 自有類型（owned type） | 在插件自己的 blueprint 中宣告的頁面類型。 |
+| 藍圖（blueprint） | 頁面類型的欄位宣告。 |
+| 自有類型（owned type） | 在插件自己的藍圖中宣告的頁面類型。 |
 | 委託類型（delegated type） | 屬於他方，而插件要求讀取或寫入的頁面類型。 |
 | 管理員（admin） | 可在主機上管理插件的人。 |
 
@@ -527,7 +527,7 @@
 
 ### 5.10 驗證
 
-身分欄位、協定版本、`requiresSecurity` 陣列、`replication` 旗標、信任級別、blueprint 鍵、敏感欄位、租戶變數或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
+身分欄位、協定版本、`requiresSecurity` 陣列、`replication` 旗標、信任級別、藍圖鍵、敏感欄位、租戶變數或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
 
 ## 6. 註冊、身分與批准
 
@@ -690,7 +690,7 @@ Admin        Host                                  Plugin
 
 ## 8. 內容模型
 
-第 8.1 至 8.4 節由 [CMS 核心協定](cms-core-protocol.md)版本 1 定義。主機**必須**遵從該文件。插件**必須**遵從該文件對頁面、lect、blueprint 及合併的規定。本節其餘部分關於兩者之間的呼叫。
+第 8.1 至 8.4 節由 [CMS 核心協定](cms-core-protocol.md)版本 1 定義。主機**必須**遵從該文件。插件**必須**遵從該文件對頁面、lect、藍圖及合併的規定。本節其餘部分關於兩者之間的呼叫。
 
 ### 8.1 頁面
 
@@ -702,9 +702,9 @@ Admin        Host                                  Plugin
 
 插件可能在得知主機使用哪些語言之前便寫入內容。這時它**建議**使用每個主機都支援的語言代碼 `mis`。`GET /content-meta`（9.10）會列出各語言。
 
-### 8.3 Blueprint 條目
+### 8.3 藍圖條目
 
-核心協定[第 6 節](cms-core-protocol.md#6-blueprint)定義 blueprint 的條目，[第 6.2 節](cms-core-protocol.md#62-初始化頁面內容)示範主機如何初始化頁面內容。每個可重複欄位的初始值均為 `[]`。更新時，略去欄位會保留原有項目，傳送 `[]` 則移除所有項目。插件**必須**忽略舊內容中的空白項目。
+核心協定[第 6 節](cms-core-protocol.md#6-藍圖)定義藍圖的條目，[第 6.2 節](cms-core-protocol.md#62-初始化頁面內容)示範主機如何初始化頁面內容。每個可重複欄位的初始值均為 `[]`。更新時，略去欄位會保留原有項目，傳送 `[]` 則移除所有項目。插件**必須**忽略舊內容中的空白項目。
 
 ### 8.4 合併規則
 
@@ -953,7 +953,7 @@ Admin        Host                                  Plugin
 - `operator` 為 `AND`（預設）、`OR` 或 `NOT`。
 - 空的 `criteria` 清單會配對所選類型的每個頁面。
 - `limit` 為 1 至 500，預設 20。`page` 由 1 開始。
-- `sort` 為 `id`、`name`、`slug`、`weight`、`created_at`、`updated_at`，或未加密的 blueprint 路徑。未知的值會改用 `updated_at`。
+- `sort` 為 `id`、`name`、`slug`、`weight`、`created_at`、`updated_at`，或未加密的藍圖路徑。未知的值會改用 `updated_at`。
 
 ```json
 {
@@ -1689,7 +1689,7 @@ JSON 範本按次序列出各 section：
 
 ### 13.6 欄位類型
 
-`fieldTypes: [{ "type": "map" }]` 為 `"location:map"` 之類的 blueprint 條目提供編輯器控制項。插件在 `/__plugin/views/snippets/pagefield/map/basic.liquid` 提供它。名稱**建議**以插件 id 作前綴，以免衝突。
+`fieldTypes: [{ "type": "map" }]` 為 `"location:map"` 之類的藍圖條目提供編輯器控制項。插件在 `/__plugin/views/snippets/pagefield/map/basic.liquid` 提供它。名稱**建議**以插件 id 作前綴，以免衝突。
 
 ### 13.7 主機頁面與動作
 

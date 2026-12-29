@@ -28,7 +28,7 @@
 { "assets": [{ "path": "/assets/contact-duplicates.js", "label": "Duplicate warning", "editorTypes": ["contact"] }] }
 ```
 
-主機只會在以下條件全部成立時，於建立及編輯畫面載入指令碼。插件須有受信任的介面，其已獲批准的 blueprint 須擁有該頁面類型，而檔案亦須獲管理員批准。主機會核對獲批准的內容雜湊值。檔案一經更改，便會停止載入，直至重新獲批。使用 `?native=1` 可開啟不載入這些指令碼的編輯器。即使指令碼未能載入，編輯器仍須可用。
+主機只會在以下條件全部成立時，於建立及編輯畫面載入指令碼。插件須有受信任的介面，其已獲批准的藍圖須擁有該頁面類型，而檔案亦須獲管理員批准。主機會核對獲批准的內容雜湊值。檔案一經更改，便會停止載入，直至重新獲批。使用 `?native=1` 可開啟不載入這些指令碼的編輯器。即使指令碼未能載入，編輯器仍須可用。
 
 ## 可移轉的註冊設定
 
@@ -44,7 +44,7 @@
 | --- | --- |
 | `GET /pages` | 列出指定類型的頁面，必須提供 `page_type`。支援 `limit`、`offset`、文字查詢 `q`、上層頁面 `page_id`，以及指標、純量、範圍、ID 或 slug 篩選。可用 `fields` 選擇回傳欄位，亦可設定 `include_tags=1`、`include_live_status=1` 及 `count=0`。 |
 | `POST /pages/list-batch` | 主體為 `{ queries: [...] }`。一次查詢多份各有識別鍵的類型清單，每項包含 `key`、`page_type`、`limit`、`sort`、`order`。可按純量、範圍或 ID 篩選，亦可透過 `group_by` 按分類分組。 |
-| `POST /pages/search` | 以結構化條件跨可讀取的類型搜尋，支援 AND／OR 配對、排序、分頁及可選的 `include_tags: true`。`sort` 接受頁面欄位或未加密的 blueprint 路徑（`position[*].organization_name` 按第一列排序，空值置後）。只有已登入、具有 `pii:reveal` 權限並以 `x-acting-user-token` 證明身分的使用者，才會配對已標示欄位，見[搜尋已標示欄位](#搜尋已標示欄位)。設定 `sealed: false` 一律排除這些欄位。回應列明實際使用的 `sealed` 值。以 `GET /content-meta` 取得可搜尋路徑。 |
+| `POST /pages/search` | 以結構化條件跨可讀取的類型搜尋，支援 AND／OR 配對、排序、分頁及可選的 `include_tags: true`。`sort` 接受頁面欄位或未加密的藍圖路徑（`position[*].organization_name` 按第一列排序，空值置後）。只有已登入、具有 `pii:reveal` 權限並以 `x-acting-user-token` 證明身分的使用者，才會配對已標示欄位，見[搜尋已標示欄位](#搜尋已標示欄位)。設定 `sealed: false` 一律排除這些欄位。回應列明實際使用的 `sealed` 值。以 `GET /content-meta` 取得可搜尋路徑。 |
 | `POST /pages/lookup` | 主體為 `{ page_type, fields, value }`。回傳載有完全相符電郵地址的頁面的 `ids`，見[查找電郵地址](#查找電郵地址)。 |
 | `GET /pages/:id` | 讀取範圍內的草稿頁面，當中的 `lect` 已解析。 |
 | `POST /pages` | 建立頁面，必須提供 `page_type`。支援名稱、slug、結構化 `lect`、上層頁面、排程、權重及標籤 ID。 |
@@ -175,11 +175,11 @@ manifest 的 `limits` 可宣告頁面配額，範圍包括 `total`、`per_parent
 | Manifest 能力 | 主機行為及限制 |
 | --- | --- |
 | Manifest 及租戶探索 | 透過 `GET /__plugin/manifest` 取得 manifest，支援自動登記租戶及輪換或撤銷憑證。插件 ID 須符合 `^[a-z][a-z0-9-]{0,63}$`。 |
-| 內容類型及欄位 | 提供 blueprint、可重用區塊、分類設定、發佈時的 lect 欄位選取規則及欄位片段。 |
+| 內容類型及欄位 | 提供藍圖、可重用區塊、分類設定、發佈時的 lect 欄位選取規則及欄位片段。 |
 | 瀏覽器信任級別 | `server-only` 沒有瀏覽器介面。`sandboxed-ui` 使用 origin 不透明的 iframe，不可宣告自訂編輯或讀取檢視。`trusted-ui` 允許在 CMS 的 origin 使用獲批的資源及檢視。舊版 manifest 預設為 `trusted-ui`。 |
 | 後台導覽及權限 | 在 `/admin/plugins/<id>` 下代理已驗證的 `/__plugin/admin/...` 請求，並列出可指派給角色的有效插件權限。 |
 | 自訂編輯及讀取檢視 | `newViews`、`editViews`、`readViews` 會取代已宣告類型的相應主機檢視。 |
-| 生命週期 hook | 已宣告的 `create`、`submission`、`update`、`publish`、`unpublish`、`delete` 通知會送往插件的 hook 處理程序。這些通知以非同步方式傳送，不構成跨 Workers 的交易。插件收到哪些頁面取決於以下規則。<br>• 沒有個別頁面存取政策的頁面會送往所有訂閱者。<br>• 如已啟用政策，只會送往在 manifest 宣告該頁面類型（透過 blueprint、`readTypes` 或 `writeTypes`）**且**獲管理員批准存取該類型的插件。所有在後台建立的頁面均有此政策（只限擁有人，模式 600）。<br>• 個別頁面的模式位元只決定使用者可看到甚麼，不影響插件會收到甚麼。<br>• 不獲傳送的頁面會連同插件及事件記錄下來，絕不送出。 |
+| 生命週期 hook | 已宣告的 `create`、`submission`、`update`、`publish`、`unpublish`、`delete` 通知會送往插件的 hook 處理程序。這些通知以非同步方式傳送，不構成跨 Workers 的交易。插件收到哪些頁面取決於以下規則。<br>• 沒有個別頁面存取政策的頁面會送往所有訂閱者。<br>• 如已啟用政策，只會送往在 manifest 宣告該頁面類型（透過藍圖、`readTypes` 或 `writeTypes`）**且**獲管理員批准存取該類型的插件。所有在後台建立的頁面均有此政策（只限擁有人，模式 600）。<br>• 個別頁面的模式位元只決定使用者可看到甚麼，不影響插件會收到甚麼。<br>• 不獲傳送的頁面會連同插件及事件記錄下來，絕不送出。 |
 | 發佈目標 | 管理員在 **Plugins → Page types** 批准頁面類型後，設有 `publishTarget: true` 的插件會收到發佈及移除頁面的呼叫，主機會等待回應。除非另獲 **Receive contact details** 批准，否則聯絡資料會顯示為 `***`。移除請求一律送出。目標可另加標籤目錄及移除標籤的處理程序。目標失敗時會向管理員或 API 呼叫方回報。每次發佈呼叫均帶有 `x-cms-operation-id`，重試同一操作時沿用，目標可據此識別重複請求，避免重複執行。CMS 無法查詢插件目標的狀態，因此傳送結果未明的操作會留在發佈操作佇列，等待操作員處理。 |
 | 自動發佈 | `autoPublishTypes` 讓已宣告的類型使用主機的自動發佈功能。 |
 | 檢視傳送 | 檢視可來自主機、儲存桶快取或本地，見[載入插件檢視](https://github.com/LionRockJS/worker-cms/blob/main/docs/plugin-view-loading.md)。須同時提供公開的 `/__plugin/views/...` 供伺服器解析，以及須驗證身分的 `/__plugin/admin/views/...` 供用戶端檢視使用。 |
