@@ -5,6 +5,10 @@ Open protocols for building a CMS, plugin or website that works with
 
 New here? Watch the five-minute animation: [English](https://lionrockjs.github.io/worker-cms-protocol/explainer/#en) or [繁體中文](https://lionrockjs.github.io/worker-cms-protocol/explainer/#zh-hant)
 
+Or watch it in 3D, with a Shiba Inu as the page: [English](https://lionrockjs.github.io/worker-cms-protocol/explainer/3d.html#en) or [繁體中文](https://lionrockjs.github.io/worker-cms-protocol/explainer/3d.html#zh-hant)
+
+Or walk through the 3D museum and try the rules yourself: [English](https://lionrockjs.github.io/worker-cms-protocol/museum/#en) or [繁體中文](https://lionrockjs.github.io/worker-cms-protocol/museum/#zh-hant)
+
 | Protocol | English | 繁體中文 |
 |---|---|---|
 | Core: pages, content types, tags, languages, roles | [Read](en/cms-core-protocol.md) | [閱讀](zh-hant/cms-core-protocol.md) |

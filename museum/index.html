@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Museum of a Page</title>
+<meta name="claude:search" content="A 3D museum of the Worker CMS Protocol that you walk through in the browser. Nine sunlit, colourful halls hold hands-on exhibits: merge an edit, publish a snapshot, break and retry a target, approve a plugin, or edit two copies of one page. Take the spoken guided tour or walk freely with keys, mouse or touch. In English or Traditional Chinese (繁體中文). A virtual exhibition and interactive explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Red+Hat+Mono:wght@600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+<style type="text/tailwindcss">
+@theme{
+ --font-sans:Gabarito,"Noto Sans HK","PingFang HK","Microsoft JhengHei","Segoe UI",sans-serif;
+ --color-cobalt:#2743e3;--color-cobalt-deep:#1b2fae;--color-sun:#ffcf24;--color-ink:#14163a;--color-sky:#cdd7ff;--color-mist:#eef1ff;--color-poppy:#d92f1f;
+}
+@layer base{
+ html,body{@apply h-full overflow-hidden}
+ body{@apply m-0 bg-sky font-sans font-medium text-ink;color-scheme:light}
+ button,a{@apply cursor-pointer}
+ :focus-visible{outline:3px solid var(--color-cobalt);outline-offset:3px}
+}
+@custom-variant side (@media (min-width:700px) and (min-aspect-ratio:11/10));
+@utility btn{@apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[17px] leading-tight font-bold transition-colors}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="relative h-full">
+ <canvas id="view" class="absolute inset-0 block h-full w-full touch-none outline-none" tabindex="0" aria-label="3D museum. The card describes the hall you are in."></canvas>
+ <div id="fade" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-200"></div>
+
+ <header class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 side:p-5">
+  <button id="home" class="btn pointer-events-auto invisible bg-white hover:bg-mist">Museum of a Page</button>
+  <div class="pointer-events-auto flex gap-2">
+   <button id="mute" hidden class="grid size-11 place-items-center rounded-full bg-white hover:bg-mist"><svg viewBox="0 0 24 24" class="size-6"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path id="mute-i" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button id="lang" lang="zh-Hant" class="btn bg-white hover:bg-mist">繁體中文</button>
+  </div>
+ </header>
+
+ <section id="intro" class="absolute inset-x-3 bottom-3 rounded-[28px] bg-white p-6 side:inset-x-auto side:bottom-8 side:left-8 side:w-[430px] side:p-8">
+  <h1 id="i-title" class="m-0 text-[40px] leading-[1.05] font-extrabold text-balance side:text-[52px]">Museum of a Page</h1>
+  <p id="i-text" class="mt-3 mb-5 text-[18px] leading-snug">Walk through nine halls and try the rules of the Worker CMS Protocol with your own hands. One page, Spring Gala, shows you around.</p>
+  <div class="flex flex-wrap gap-2">
+   <button id="tour" disabled class="btn bg-sun hover:bg-[#ffdb57] disabled:opacity-60">Opening the doors…</button>
+   <button id="free" hidden class="btn bg-mist hover:bg-sky">Walk by myself</button>
+  </div>
+  <p id="i-help" class="mt-4 mb-0 text-[15px] leading-snug">Drag to look around. Click the floor or press W, A, S and D to walk.</p>
+ </section>
+
+ <section id="card" hidden aria-labelledby="c-title" class="absolute inset-x-0 bottom-0 max-h-[50%] overflow-y-auto rounded-t-[28px] bg-white p-5 pb-3 side:inset-x-auto side:bottom-6 side:left-6 side:max-h-[calc(100%-110px)] side:w-[390px] side:rounded-[28px] side:p-7 side:pb-5">
+  <h2 id="c-title" class="m-0 text-[28px] leading-[1.05] font-extrabold text-balance side:text-[36px]"></h2>
+  <p id="c-text" class="mt-2 mb-0 text-[16px] leading-snug side:mt-3 side:text-[18px]"></p>
+  <label id="slide" hidden class="mt-3 block text-[16px] font-bold"><span id="s-label"></span><input id="s-in" type="range" class="mt-1 block h-11 w-full accent-cobalt"></label>
+  <div id="acts" class="mt-3 flex flex-wrap gap-2 side:mt-4"></div>
+  <p id="said" aria-live="polite" class="mt-3 mb-0 rounded-2xl bg-mist px-4 py-3 text-[16px] leading-snug side:mt-4 side:min-h-[90px]"></p>
+  <p class="mt-3 mb-0 text-[15px]"><a id="read" target="_blank" rel="noopener" class="font-bold text-cobalt underline underline-offset-4"></a></p>
+  <nav class="sticky -bottom-3 mt-2 -mb-3 flex bg-white pb-3 side:static side:mb-0 side:pb-0 items-center gap-1 border-t-2 border-mist pt-2 side:mt-3">
+   <button id="prev" class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-mist"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M15.500 4.500 8 12l7.500 7.500-2 2L4 12l9.500-9.500z"/></svg></button>
+   <div id="plan" class="flex min-w-0 flex-1 justify-between"></div>
+   <button id="next" class="grid size-11 shrink-0 place-items-center rounded-full hover:bg-mist"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M8.500 4.500 16 12l-7.500 7.500 2 2L20 12l-9.500-9.500z"/></svg></button>
+   <button id="play" class="grid size-11 shrink-0 place-items-center rounded-full bg-sun hover:bg-[#ffdb57]"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="play-i" d="M7 4v16l13-8z"/></svg></button>
+  </nav>
+ </section>
+</main>
+<script type="module">
+import('./main.js').catch(e=>{console.error(e);
+ const zh=document.documentElement.lang!='en';
+ document.getElementById('tour').hidden=true;
+ document.getElementById('i-help').innerHTML=zh?'此瀏覽器無法開啟 3D 展館。你可改為<a class="font-bold text-cobalt underline" href="https://lionrockjs.github.io/worker-cms-protocol/explainer/#zh-hant">觀看五分鐘動畫</a>。':'This browser could not open the 3D museum. You can <a class="font-bold text-cobalt underline" href="https://lionrockjs.github.io/worker-cms-protocol/explainer/#en">watch the five-minute animation</a> instead.'});
+</script>
+</body>
+</html>
