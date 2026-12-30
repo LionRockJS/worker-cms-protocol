@@ -476,6 +476,7 @@ All except `trustLevel` are OPTIONAL.
 | `autoPublishTypes` | string[] | Owned types proposed for republication on save once live. Separate approval per type (6.3) |
 | `autoTenant` | boolean | Supports enrollment, see section 7 |
 | `tenantVars` | string[] | Names of plugin settings an admin can set per tenant, see 5.8 |
+| `serviceJobs` | object[] | Unattended jobs an admin can allow, see 5.11 |
 | `nav` | object[] | Admin navigation, see 5.4 |
 | `permissions` | object[] | Plugin permissions, see 5.5 |
 | `assets` | object[] | Browser scripts and styles, see 5.6 |
@@ -678,10 +679,59 @@ MUST match `^[A-Za-z0-9][A-Za-z0-9._-]*$`.
 
 An invalid identity field, protocol version, `requiresSecurity` array, `replication`
 flag, trust level, blueprint key, sensitive field, tenant
-variable, file prefix, or a declared collection of the wrong JSON type makes the
+variable, service job, file prefix, or a declared collection of the wrong JSON type makes the
 whole manifest invalid. The host MUST NOT run a plugin whose manifest is
 invalid. Malformed entries inside `permissions`, `limits` and `credits` are
 dropped one by one.
+
+### 5.11 Service jobs
+
+`serviceJobs` is OPTIONAL. It lists up to 32 unattended jobs
+([Security §5](cms-security-protocol.md#5-service-actions)) that an admin can allow
+from the host's own screens. A plugin that declares it MUST also require
+`scoped-service-identity`. It grants nothing by itself.
+
+```json
+{
+  "job": "links",
+  "label": "Approval links",
+  "token": "SERVICE_TOKEN_LINKS",
+  "actions": ["page-read", "page-update", "file-upload"],
+  "types": ["event"],
+  "prefixes": ["events/"],
+  "reveal": ["event"],
+  "destination": "Anyone holding a signed link"
+}
+```
+
+- `job` is unique and matches `^[a-z0-9][a-z0-9._-]{0,79}$`. `label` is for the admin.
+- `token` is the unique name of the setting that receives the job's token. It follows
+  5.8, is not in `tenantVars` and is accepted by `PUT /__plugin/tenants/config` (7.4).
+- `actions` lists service actions other than `usage-report`. `types` is present exactly
+  when one of them is about pages, and `prefixes` when one is about files. The job may
+  reach every page of its types. `*` is not allowed.
+- `reveal` and `destination` are present exactly when `actions` has `page-read`. `reveal`
+  lists types from `types` whose ordinary personal data the job reads, and `destination`
+  says who receives it (8.8).
+
+When an admin allows a job, the host:
+
+1. MUST show the actions, types, prefixes, `reveal` and `destination`, and approve exactly
+   what was shown. If the manifest has changed meanwhile it MUST refuse.
+2. Creates the token, stores its digest and approved scope, and sends the token to the
+   plugin with `PUT /__plugin/tenants/config`. It MUST NOT show, log or keep the token.
+3. Reports success only when the answer lists the name in `configured`. If the answer is
+   lost, the new token and the previous one both stay valid until a later delivery is
+   confirmed, because the plugin may hold either.
+
+A renewal with the same scope replaces the token. The previous one MUST stop working within
+ten minutes of the confirmed delivery. The host MAY renew without an admin while the grant is
+confirmed, unexpired and unrevoked, and the job's scope, the plugin's registration, `id` and URL
+and the host's origin are all unchanged. It MUST tell the admin so before they allow the job, and
+MUST audit each renewal as its own act and not the admin's. A changed scope needs a new approval.
+Until then the earlier grant keeps its earlier scope and expiry. Revocation MUST end all the job's tokens at once, even
+when the plugin cannot be reached.
+
 
 ## 6. Registration, identity and approval
 

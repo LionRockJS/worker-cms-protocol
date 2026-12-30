@@ -237,7 +237,10 @@ both `page-update` and `page-read` under Plugin §10.8.
   `page-create` the selection is a list of page types, and for `file-upload` and
   `file-delete` a list of file prefixes. Restrict the destination when the job delivers
   content. The operator provisions it over a protected channel. Issuance and renewal use
-  the deployment's own management interface.
+  the deployment's own management interface. For a job in the manifest (Plugin §5.11)
+  the host MAY offer them to an admin who can manage plugins, and an admin who allows
+  a job with `reveal` MUST be allowed to see that personal data. That section also says
+  when the host may renew by itself.
 - The plugin stores the credential in its secret store. It MUST NOT expose it
   to a browser, put it in a URL or save it in a queued request. A worker obtains
   it at execution. Check expiry, revocation, scope and each selected record on

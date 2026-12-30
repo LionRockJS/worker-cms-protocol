@@ -394,6 +394,7 @@
 | `autoPublishTypes` | string[] | 建議一經發佈便在儲存時重新發佈的自有類型。須逐一按類型批准（6.3） |
 | `autoTenant` | boolean | 支援登記，見第 7 節 |
 | `tenantVars` | string[] | 管理員可按租戶設定的插件設定名稱，見 5.8 |
+| `serviceJobs` | object[] | 管理員可准許的無人值守工作，見 5.11 |
 | `nav` | object[] | 後台導覽，見 5.4 |
 | `permissions` | object[] | 插件權限，見 5.5 |
 | `assets` | object[] | 瀏覽器的指令碼及樣式，見 5.6 |
@@ -527,7 +528,38 @@
 
 ### 5.10 驗證
 
-身分欄位、協定版本、`requiresSecurity` 陣列、`replication` 旗標、信任級別、藍圖鍵、敏感欄位、租戶變數或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
+身分欄位、協定版本、`requiresSecurity` 陣列、`replication` 旗標、信任級別、藍圖鍵、敏感欄位、租戶變數、服務工作或檔案前綴無效，或所宣告的集合屬錯誤的 JSON 類型，都會令整份 manifest 無效。主機**不得**執行 manifest 無效的插件。`permissions`、`limits` 及 `credits` 內格式錯誤的條目會逐一捨棄。
+
+### 5.11 服務工作
+
+`serviceJobs` 為**可選**。它列出最多 32 項無人值守的工作（[安全協定第 5 節](cms-security-protocol.md#5-服務操作)），供管理員在主機本身的畫面准許。宣告此欄位的插件**必須**同時要求 `scoped-service-identity`。宣告本身不授予任何權限。
+
+```json
+{
+  "job": "links",
+  "label": "Approval links",
+  "token": "SERVICE_TOKEN_LINKS",
+  "actions": ["page-read", "page-update", "file-upload"],
+  "types": ["event"],
+  "prefixes": ["events/"],
+  "reveal": ["event"],
+  "destination": "Anyone holding a signed link"
+}
+```
+
+- `job` 不得重複，並須符合 `^[a-z0-9][a-z0-9._-]{0,79}$`。`label` 供管理員閱讀。
+- `token` 是接收該工作 token 的設定名稱，不得重複。它須符合 5.8、不在 `tenantVars` 之內，並獲 `PUT /__plugin/tenants/config` 接受（7.4）。
+- `actions` 列出 `usage-report` 以外的服務操作。只有當中包含頁面操作時才附上 `types`，只有當中包含檔案操作時才附上 `prefixes`。工作可存取其類型的所有頁面。不得使用 `*`。
+- 只有 `actions` 包含 `page-read` 時才附上 `reveal` 及 `destination`。`reveal` 列出 `types` 中由工作讀取一般個人資料的類型，`destination` 說明誰會收到這些資料（8.8）。
+
+管理員准許工作時，主機：
+
+1. **必須**顯示操作、類型、前綴、`reveal` 及 `destination`，並只批准所顯示的內容。如 manifest 其間已更改，**必須**拒絕。
+2. 建立 token，儲存其摘要及獲批准的範圍，並以 `PUT /__plugin/tenants/config` 把 token 傳送給插件。**不得**顯示、記錄或保留 token。
+3. 只有回應的 `configured` 列出該名稱時才回報成功。如未能收到回應，新 token 及先前的 token 均維持有效，直至其後的傳送獲確認，因為插件可能持有其中任何一個。
+
+範圍不變的續期會更換 token。先前的 token **必須**在傳送獲確認後十分鐘內失效。如授權已獲確認、未到期亦未撤銷，而工作的範圍、插件的登記、`id` 及網址，以及主機的 origin 均沒有改變，主機**可以**在沒有管理員參與下續期。主機**必須**在管理員准許工作前說明此事，並**必須**把每次續期記錄為主機本身而非管理員的操作。範圍有變則須重新批准，在此之前，原有授權維持原有範圍及期限。撤銷**必須**立即終止該工作的所有 token，即使未能連接插件。
+
 
 ## 6. 註冊、身分與批准
 

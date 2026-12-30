@@ -24,6 +24,10 @@ Plugin §8.8 lets a plugin show ordinary personal data to the holder of a signed
 a service grant of its own. Before, no public request could reveal it. H66 covers this.
 Security §5 refers to it.
 
+Plugin §5.11 adds the optional manifest field `serviceJobs`. An admin can allow, renew and
+revoke a listed job, and the host sends its token to the plugin. The host may renew an
+unchanged grant by itself. H67 covers it. Security §5 refers to it.
+
 F19 and F20 cover shared-login profiles and plugin pointer indexes (Features §§2.1–2.2).
 
 F21–F23 cover disabled audit review, locale editing and trash (Features §§6 and 10, Core §12.4 and Plugin §9.9).
