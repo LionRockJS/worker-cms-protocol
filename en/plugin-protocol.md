@@ -380,7 +380,7 @@ Every route in this table needs a valid signature (4.7). The unsigned enrollment
 claim follows §7.3. A route that takes a user or a service grant answers
 `401 acting_token_required` without either. When a user token is sent, the host also checks
 the user's own permission ([Security §4](cms-security-protocol.md#4-acting-for-a-user)), except
-for a lookup (8.7).
+for a lookup (8.7) and where the plugin's permissions stand in for it (8.10).
 
 Without a user, no route reads, finds or changes a page with limited access. The page counts
 as not found, even where the table says that no user is needed (core protocol,
@@ -467,7 +467,7 @@ All except `trustLevel` are OPTIONAL.
 | --- | --- | --- |
 | `requiresSecurity` | string[] | Required host controls. Missing requirements block activation, see [Security §2](cms-security-protocol.md#2-security-requirements) |
 | `trustLevel` | string | REQUIRED. `server-only`, `sandboxed-ui` or `trusted-ui`, see 5.3 |
-| `capabilities` | string[] | Extra powers needing their own approval. Defined: `taxonomy:create`, `publish:trigger`, `audit:read`, `holds:place` (10.7), `identity:email` (8.9), `lookup:` (8.7), `reveal:`, `reveal-spi:`, `reveal-phi:` (8.8) and `replicate:` (10.8) followed by a page type. Only `reveal:*` may request multiple types for review |
+| `capabilities` | string[] | Extra powers needing their own approval. Defined: `taxonomy:create`, `publish:trigger`, `audit:read`, `holds:place` (10.7), `identity:email` (8.9), `permit:own-pages` and `permit:approved-reads` (8.10), `lookup:` (8.7), `reveal:`, `reveal-spi:`, `reveal-phi:` (8.8) and `replicate:` (10.8) followed by a page type. Only `reveal:*` may request multiple types for review |
 | `hooks` | string[] | Any of `create`, `submission`, `update`, `publish`, `unpublish`, `delete`, `restore`, `purge`, `tag`, see section 11. A host ignores a name it does not know |
 | `replication` | boolean | Requests peer registration under §10.8. Default false. No authority by itself |
 | `publishTarget` | boolean | Receives publish traffic, see section 12 |
@@ -1168,6 +1168,36 @@ for example the approver named in a rule. Such a plugin requests `identity:email
   with read scope and a separate `lookup:<type>` approval. If lookup is
   unsupported, refused or fails, the result is unknown. The plugin MUST NOT
   fall back to list filters, search or a different field.
+
+### 8.10 Working without content permissions
+
+Some plugins serve people who do not edit content, for example staff who file and approve
+forms. With `content:read` and `content:write` those people could open and change every
+draft in the CMS itself, past the plugin's own rules. Such a plugin can instead ask for
+its own permissions (5.5) to be enough. A host MAY offer this:
+
+| Capability | The plugin's permissions stand in for |
+| --- | --- |
+| `permit:own-pages` | `content:read`, `content:write` and `content:delete` on the types in its `blueprint` that it is approved to write, and the host's upload permission for its approved file prefixes |
+| `permit:approved-reads` | `content:read` on the other types it is approved to read. Has no effect without `permit:own-pages` |
+
+- It applies only to a user proven under 4.6 who may enter the plugin and holds at least one
+  of its permissions now. It never applies to a service grant.
+- It stands in for nothing else. Publishing, publication windows, tags, taxonomies,
+  retention holds and seeing masked values still need the user's own permission. Page access
+  (core protocol, [11.4](cms-core-protocol.md#114-page-access)) still applies.
+- It MUST NOT open anything outside this plugin's calls, such as the host's own page screens.
+- An approval of `"*"` as a read or write type does not count. Name the types.
+- When a request relies on it for any permission, the host MUST limit the whole request to
+  the types above. It answers `403 forbidden_user_action` for any other type the plugin is
+  approved for. An item of a batch keeps the code `forbidden_page_type`.
+- For a write, the host MUST check the approval and the user's permissions again when it
+  commits.
+- The host cannot tell which of its permissions the plugin means for which action. Before
+  each call the plugin MUST check that this user may do this to this page, and MUST NOT
+  show a page the host returned to a user who may not see it. A plugin that does not do so
+  MUST NOT ask for these capabilities. The host SHOULD tell the administrator this
+  before approval.
 
 ## 9. Host API: core
 
@@ -3166,6 +3196,7 @@ update cannot trigger it again.
 - [ ] Offers email lookup only with its own approval, a limit and a log, if at all (8.7)
 - [ ] Checks type, class and user or job authority on each disclosure (8.8)
 - [ ] Sends a user's email to a plugin only with its approval, and never one that users share (8.9)
+- [ ] Lets plugin permissions stand in for content permissions only once approved, and only for the plugin's own types, files and approved reads (8.10)
 - [ ] Runs no plugin script that was not approved, whatever its type or path (13.1, 13.4)
 - [ ] Sends `nosniff` with all plugin bytes, and cleans what client views render (13.1, 13.3)
 - [ ] Keeps its CSP nonce out of plugin templates and HTML (13.3)
@@ -3214,6 +3245,7 @@ Run [Conformance §4.3](cms-conformance-protocol.md#43-cms-peer-replication) for
 - [ ] Treats write timeouts as unknown outcomes (15.3)
 - [ ] Uses only host paths and shared templates listed here (13.7, 13.8), and works without presence (13.9)
 - [ ] Treats a masked name or email as nobody, and refuses decisions that depend on it (8.9)
+- [ ] Checks its own permissions and the page before each call, if it asks for `permit:own-pages` (8.10)
 
 ## Appendix C: reference host notes
 

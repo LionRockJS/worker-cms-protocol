@@ -184,7 +184,9 @@ rules. Every applicable check must allow the action.
 | Read the audit log | `audit:read` and access to the named page |
 
 Equivalent local permissions are allowed under Core §11.3. On a single page, page access can
-stand in for `content:read` or `content:write` (Core §11.4). For requests that
+stand in for `content:read` or `content:write` (Core §11.4). With an administrator's
+approval, a plugin's own permissions can stand in for content permissions on the plugin's
+own pages and files (Plugin §8.10). For requests that
 combine actions, check all of them. Check each item of a batch before changing
 it. Preserve the route's existing transaction and per-item error rules.
 

@@ -107,6 +107,15 @@
 
 實例可參考 Procurement 的 `src/permissions.ts` 及 `src/approval.ts`。
 
+### 讓使用者毋須內容權限
+
+如 CMS 檢查每名使用者本身的角色，只有插件權限的人會收到 `403 forbidden_user_action`。給予 `content:read` 及 `content:write` 可解決問題，但也會在 CMS 本身的畫面開放所有草稿。插件可請求以自己的權限代替：
+
+- 宣告 `"capabilities": ["permit:own-pages"]`，並在 **Plugins → Page types** 批准 **Let its permissions open its pages**。加上 `permit:approved-reads`，便可同時讀取其他獲批准讀取的類型，例如聯絡人。
+- 使用者須有 `plugin:access` 及該插件的一項權限。他們便可只透過該插件讀取、儲存及移除該插件自己類型的頁面，並使用其檔案。
+- 發佈、發佈日期、標籤、保留及 `pii:reveal` 仍須各自的權限。
+- CMS 無法得知哪項權限對應哪項操作。每次呼叫前，請檢查該權限，以及該使用者可否查看該頁面。
+
 ### 查找電郵地址
 
 插件可透過 `POST /pages/lookup` 查找哪些頁面載有指定的電郵地址，毋須使用者登入。例如，傳送 `{ "page_type": "contact", "fields": ["email[*].email"], "value": "jane@example.com" }`，可得到 `{ "ids": [42] }`，亦可能沒有相符的 id。

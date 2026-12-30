@@ -710,7 +710,9 @@ conditions in [Publish §5](cms-publish-protocol.md#5-publishing) hold. A host
 MUST check permission again before execution, including on deferred work.
 
 A CMS MAY add more. A plugin's own permissions start with its id, see the plugin
-protocol, [5.5](plugin-protocol.md#55-permissions). A CMS MUST ignore a plugin
+protocol, [5.5](plugin-protocol.md#55-permissions). They grant nothing listed above,
+except inside that plugin under [8.10](plugin-protocol.md#810-working-without-content-permissions).
+A CMS MUST ignore a plugin
 permission whose name equals one of its own. Otherwise an admin who grants it to a
 role would grant something else than its label says.
 

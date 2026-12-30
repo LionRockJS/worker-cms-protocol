@@ -16,6 +16,10 @@ P29–P31 cover restricted tags and cleanup of published copies.
 
 C18 and H64 cover the limits of page access under Core §11.4, for users and for plugins.
 
+Plugin §8.10 adds the optional capabilities `permit:own-pages` and `permit:approved-reads`: with
+an administrator's approval, a plugin's own permissions are enough for its own pages and
+files. H65 covers them. Security §4 and Core §11.3 refer to it.
+
 F19 and F20 cover shared-login profiles and plugin pointer indexes (Features §§2.1–2.2).
 
 F21–F23 cover disabled audit review, locale editing and trash (Features §§6 and 10, Core §12.4 and Plugin §9.9).
