@@ -20,6 +20,10 @@ Plugin §8.10 adds the optional capabilities `permit:own-pages` and `permit:appr
 an administrator's approval, a plugin's own permissions are enough for its own pages and
 files. H65 covers them. Security §4 and Core §11.3 refer to it.
 
+Plugin §8.8 lets a plugin show ordinary personal data to the holder of a signed link, under
+a service grant of its own. Before, no public request could reveal it. H66 covers this.
+Security §5 refers to it.
+
 F19 and F20 cover shared-login profiles and plugin pointer indexes (Features §§2.1–2.2).
 
 F21–F23 cover disabled audit review, locale editing and trash (Features §§6 and 10, Core §12.4 and Plugin §9.9).

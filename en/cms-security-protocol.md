@@ -210,7 +210,7 @@ The plugin MUST require `scoped-service-identity` if it depends on this facility
 
 | Service action | Plugin API routes under `/__cms` |
 | --- | --- |
-| `page-read` | Scheduled reads of real values under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH. An ordinary read with masked values needs no grant |
+| `page-read` | Scheduled and signed-link reads of real values under Plugin §8.8 and authorized peer reads under §10.8, including a synchronized copy returned by PATCH. An ordinary read with masked values needs no grant |
 | `page-create` | `POST /pages`, `/pages/batch`, `/pages/duplicate` only when no positive fee applies (Plugin §10.6) |
 | `page-update` | `PUT` or `PATCH /pages/:id`, `PATCH /pages/batch` |
 | `page-delete` | `DELETE /pages/:id`, `/pages/batch`, `/pages/children`, and `POST /pages/delete-batch`, `/pages/delete-children` |
@@ -228,7 +228,7 @@ including the import of submissions, lookup and state. [Plugin
 grant alone cannot authorize disclosure, a user charge or a change to host approvals. It
 does not reach pages with limited access (Core §11.4).
 `usage-report` only updates the amount of a subscription that a user has started (Plugin
-§10.6). For a protected scheduled read, also require the separate job, destination, type
+§10.6). For a protected scheduled or signed-link read, also require the separate job, destination, type
 and class decisions in Plugin §8.8. A peer PATCH returning a synchronized copy requires
 both `page-update` and `page-read` under Plugin §10.8.
 

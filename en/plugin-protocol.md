@@ -1125,8 +1125,9 @@ corresponding capability and the matching actor authority. For `guest`:
   labels take precedence over the ordinary treatment of contact details.
 - Verify an interactive user's live session under §4.6. A public request,
   claimed user id, missing proof or host replay cannot reveal protected
-  values. Mask each unauthorized value under §8.5. Never treat a partial
-  mask as authorization. The signed-in user's own address follows §8.9.
+  values, except through a signed link as set out below. Mask each unauthorized
+  value under §8.5. Never treat a partial mask as authorization. The signed-in
+  user's own address follows §8.9.
 - For unattended work require a distinct, expiring service identity under
   [Security §5](cms-security-protocol.md#5-service-actions). Scheduled
   page reads of real values use the action `page-read`. Require
@@ -1135,6 +1136,22 @@ corresponding capability and the matching actor authority. For `guest`:
   plugin grants. A service token alone confers no disclosure. Limit unattended
   SPI and PHI to paired replication under §10.8. Never convert a refused user
   request into a scheduled job.
+- A plugin MAY show ordinary personal data to the holder of a signed link, for
+  example an approver without an account. This needs a service grant of its own
+  with `page-read`, separate from scheduled jobs. Its `destination` MUST name the
+  link holders, and before approval the administrator MUST be told that anyone
+  holding the link sees the values. SPI and PHI are never shown this way.
+  - The link MUST name one page and one purpose, carry a signature and expire.
+    The plugin MUST be able to withdraw it.
+  - On every request the plugin MUST check the signature and expiry before it
+    reads real values, and MUST check that the link is not withdrawn before it
+    shows any. A request without a valid link gets masked values or none.
+  - The plugin MUST show values only from the page the link names. It MAY use
+    values from other records to carry out the requested action, such as
+    addressing the next approver, but MUST NOT show them.
+  - Send the page with `Cache-Control: no-store` and
+    `Referrer-Policy: no-referrer`. Record each opening without the values, the
+    address or the link itself.
 - A host that cannot protect or classify a requested type MUST withhold
   protected values and refuse its replication. Never return raw protected
   values in nested objects, list results, hook payloads or mutation responses
