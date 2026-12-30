@@ -86,7 +86,7 @@
 
 插件收到的姓名、電郵地址及電話號碼均為 `***`。如插件需要真實值，例如用來傳送電郵，可按頁面類型提出要求。
 
-- 宣告 `"capabilities": ["reveal:guest"]`，並在 **Plugins → Page types** 批准 **See real names and contact details**。單憑擁有該類型並不足夠。
+- 宣告 `"capabilities": ["reveal:guest"]`，並在 **Plugins → Page types** 批准 **See personal data (PII and SPI)**。單憑擁有該類型並不足夠。
 - 適用於任何頁面類型的插件可宣告 `reveal:*`。每種類型會分開列出，須逐一批准，無法一次批准全部類型。
 - 代表已登入的使用者呼叫時，須轉送行事使用者的 token。如使用者沒有 `pii:reveal` 權限，或只指明使用者而沒有提供 token，值仍為 `***`。沒有使用者的呼叫（例如 cron）只需上述批准。
 - 如插件按排程傳送資料，只可讓具有 `pii:reveal` 權限的使用者選擇傳送哪些資料及目的地。由於相關頁面亦可在 CMS 編輯，請參照 Event Actions 的做法，儲存時為設定加上簽署，每次執行前再核對。
