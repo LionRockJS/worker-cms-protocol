@@ -66,7 +66,7 @@ button svg{width:24px;height:24px;fill:currentColor;display:block}
    <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
    <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0"></div>
+   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="357" aria-valuenow="0"></div>
    <span id="time">0:00 / 5:19</span>
    <button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
    <button id="speed" aria-label="Playback speed">1×</button>
@@ -85,7 +85,7 @@ const ZH={
  "Spring Gala":"春日晚會","Websites":"網站","Plugins":"插件","Other CMSs":"其他 CMS","Publish":"發佈","Plugin":"插件",
  "one value":"單一值","per language":"按語言","a list":"清單","a pointer":"指標","Stored page":"已儲存頁面",
  "City Hall":"大會堂","1 May":"5 月 1 日","8 May":"5 月 8 日","kept":"保留","Stored list":"已儲存清單","Editor’s list":"編輯者的清單",
- "Draft":"草稿","Public copy":"公開副本","Taken down":"已撤回","Trash":"回收筒","Viewer":"檢視者","Moderator":"審閱者",
+ "Draft":"草稿","Public copy":"公開副本","Please delete it":"請刪除它","Its own records":"自己的記錄","Deleted":"已刪除","Taken down":"已撤回","Trash":"回收筒","Viewer":"檢視者","Moderator":"審閱者",
  "Editor":"編輯者","Admin":"管理員","Write":"撰寫","Delete":"刪除","Everything":"所有權限","Account only":"只有帳戶",
  "Snapshot":"快照","Privacy check":"私隱檢查","Database":"資料庫","Files":"檔案","Files: failed":"檔案：失敗","same id 7f3c":"相同 id 7f3c",
  "Published":"已發佈","Page not found":"找不到頁面","Too early":"太早","Live":"公開中","Ended":"已結束","start":"開始",
@@ -100,7 +100,7 @@ const ZH={
  "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
  "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
  "Staff":"職員","Its own pages":"它自己的頁面","CMS drafts":"CMS 的草稿","Approved":"已批准","Unattended jobs":"無人值守工作","Clean up files":"清理檔案","Signed link":"簽署連結","Link only":"只限連結","Expired":"已到期",
- "Default":"預設","Tags":"標籤","Parent":"上層頁面","Only this page":"只限這一頁","Music":"音樂","Food":"美食","Photo":"相片","Text":"文字","Deleted":"已刪除","Kept by law":"依法保留","Not found":"找不到","Manage users":"管理使用者","Last admin":"最後一位管理員","Remove":"移除","Saved":"已儲存","Unchanged":"沒有改變","Take down":"撤回","Trying again":"再次嘗試","Part of a value":"部分內容","Refused":"已拒絕","Pages":"頁面","Replies":"回覆","Big change":"重大更改","Allow this plugin?":"允許此插件？","Approve":"批准","OK!":"可以！","Sign in again":"再次登入","Isolated frame":"隔離框","Access ended":"存取終止","Pages stay":"頁面保留","Privacy rules stay":"私隱規則保留","Kept apart":"分開保存","Editing together":"一起編輯","Limits":"上限","Settings file":"設定檔","Guests per event":"每場活動的賓客","Full":"已滿","In the file":"在檔案內","Never":"絕不包括","Roles":"角色","Page types":"頁面類型","Users":"使用者","Secrets":"密鑰","Keeping plugins in check":"管好插件",
+ "Default":"預設","Tags":"標籤","Parent":"上層頁面","Only this page":"只限這一頁","Music":"音樂","Food":"美食","Photo":"相片","Text":"文字","Not found":"找不到","Manage users":"管理使用者","Last admin":"最後一位管理員","Remove":"移除","Saved":"已儲存","Unchanged":"沒有改變","Take down":"撤回","Trying again":"再次嘗試","Part of a value":"部分內容","Refused":"已拒絕","Pages":"頁面","Replies":"回覆","Big change":"重大更改","Allow this plugin?":"允許此插件？","Approve":"批准","OK!":"可以！","Sign in again":"再次登入","Isolated frame":"隔離框","Access ended":"存取終止","Pages stay":"頁面保留","Privacy rules stay":"私隱規則保留","Kept apart":"分開保存","Editing together":"一起編輯","Limits":"上限","Settings file":"設定檔","Guests per event":"每場活動的賓客","Full":"已滿","In the file":"在檔案內","Never":"絕不包括","Roles":"角色","Page types":"頁面類型","Users":"使用者","Secrets":"密鑰","Keeping plugins in check":"管好插件",
  "This CMS supports":"此 CMS 支援","What do you have?":"你支援甚麼？","blueprint":"藍圖","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
  "Saving a change":"儲存修改","The life of a page":"頁面的生命週期","Who may do what":"誰可以做甚麼","Going public":"公開頁面","On the website":"在網站上","Replies come back":"收集回覆",
  "Adding a plugin":"加入插件","Personal data":"個人資料","Two CMSs, one page":"兩個 CMS，一個頁面","Optional extras":"可選功能","Come and join in":"一起加入","The Worker CMS Protocol in five minutes":"五分鐘認識 Worker CMS 協定",
@@ -164,6 +164,9 @@ const glass=`<ellipse cy="-215" rx="80" ry="128" fill="${C.sk}"/><path d="M-52-1
 const lock=`<path d="M-15-4V-16a15 15 0 0 1 30 0V-4" fill="none" stroke="${C.i}" stroke-width="8"/>${R(-24,-6,48,36,8,C.i)}`;
 const badge=(k=1,f=C.y)=>`<g transform="scale(${k})"><circle r="46" fill="${f}"/>${lock}</g>`;
 const box=(w,h,f=C.w,r=22)=>R(-w/2+8,-h/2+10,w,h,r,C.i,'opacity=".16"')+R(-w/2,-h/2,w,h,r,f);
+// a stage curtain between two topics. It closes at the end of one scene and opens at the start of the next
+const drape=d=>`<g transform="scale(${d} 1)">${R(0,-1500,1400,3500,0,C.c)}${Array.from({length:15},(_,k)=>R(34+k*94,-1500,40,3500,0,C.i,'opacity=".16"')).join('')}${R(0,-1500,16,3500,0,C.y)}</g>`;
+const curtain=(S,t,opens)=>[-1,1].forEach(d=>S.to(S.add(drape(d),540+(opens?0:d*1450),0),t,opens?1.300:.9,{x:540+(opens?d*1450:0)},opens?'in':'out'));
 const hills=(f,g)=>`<ellipse cx="-420" cy="${F+20}" rx="560" ry="190" fill="${f}"/><ellipse cx="640" cy="${F+40}" rx="760" ry="170" fill="${f}"/><ellipse cx="1640" cy="${F+20}" rx="520" ry="230" fill="${f}"/><rect x="-3000" y="${F-14}" width="7000" height="3000" fill="${g}"/>`;
 
 /* ---------- tiny timeline: a node holds start values and a list of moves per property.
@@ -223,7 +226,7 @@ function draw(S,t,leaving){
  S.eyes.forEach((e,k)=>{const p=(t+.6+k*1.7)%3.7;e.setAttribute('transform',`translate(0 ${e.dataset.y}) scale(1 ${!calm&&p<.14?.12:1})`)});
 }
 
-/* ---------- 14 scenes, 350.4 seconds ---------- */
+/* ---------- 14 scenes, 356.8 seconds ---------- */
 function build(){
 scene('Meet the page',22,[C.b,C.bd,'#3b57f0'],[
  [0,3.7,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
@@ -343,31 +346,39 @@ scene('Saving a change',20,[C.sk,C.sd,'#bcc8fd'],[
  const z=S.pop(item('s3','Sam Lee',C.y),372,520,16.600);S.pulse(z,17.200);
 });
 
-scene('The life of a page',34,[C.b,C.bd,'#3b57f0'],[
+scene('The life of a page',41.600,[C.b,C.bd,'#3b57f0'],[
  [0,4.0,'A page starts as a draft. Nothing is public yet.','頁面最初是草稿，尚未公開。'],
  [5.5,4.0,'Each save can keep a version, so an editor can go back.','每次儲存都可以保留一個版本，方便編輯者回到之前的內容。'],
  [11,4.2,'Deleting moves the page to trash, and its public copies are taken down.','刪除會把頁面移至回收筒，並撤回已公開的副本。'],
  [16.5,4.0,'Restoring brings it back as a draft. It is not published again by itself.','還原後，頁面會變回草稿，但不會自動重新發佈。'],
- [22,3.6,'Only a purge deletes it for good.','只有清除，才會永久刪除頁面。'],
- [27,5.0,'After a purge, plugins must delete what they kept too, unless the law says to keep it. A legal hold delays the purge.','清除後，插件也必須刪除所保留的內容，除非法律要求保留。依法保留期間，不能清除頁面。']],S=>{
- S.pop(R(-150,-8,300,44,22,C.y),365,F,.7);S.pop(T('Draft',0,0,40,{f:C.w}),365,F+92,.9);
- [1,2,3].forEach(n=>{const v=S.add(`<g transform="scale(1.250)">${mini([C.sk,C.y,C.pd][n-1])}</g>`+T('v'+n,74,12,36,{f:C.w}),365,420,{o:0,s:.6});S.show(v,5.500+n*1.100,.15);S.to(v,5.500+n*1.100,.7,{x:95,y:610-n*135,s:1},'out');S.hide(v,24.400)});
- S.pop(site(),640,F-10,8.900,{s:.82});S.pop(T('Public copy',0,0,36,{f:C.w}),640,F+92,9);
- const c=S.add(`<g transform="scale(1.150)">${mini()}</g>`,365,420,{o:0});S.show(c,9.300);S.hop(c,9.300,.8,640,487,140);
- S.to(c,12.300,.6,{y:900,r:40},'in');S.pop(T('Taken down',0,0,34),640,498,13);
- const back=R(-88,-240,176,40,20,C.i)+`<path d="M-80-220H80L66 0H-66Z" fill="${C.i}"/>`+shadow(80);S.keep('back',back,925,F,2.500);
- const p=S.keep('page',page(),365,F,.8);S.jump(p,1.100,50);[6.600,7.700,8.800].forEach(t=>S.jump(p,t,24));
- S.hop(p,11.600,1,925,F-125,230);S.to(p,11.600,1,{s:.6});
- S.hop(p,17,1,365,F,230);S.to(p,17,1,{s:1});S.jump(p,18.300,40);
- S.hop(p,22.300,1,925,F-125,230);S.to(p,22.300,1,{s:.6});S.to(p,24,.5,{s:.02},'in');S.hide(p,24.400,.1);
- const front=`<path d="M-88-200H88L72-8a10 10 0 0 1-10 8H-62a10 10 0 0 1-10-8Z" fill="${C.pd}"/><path d="M40-200H88L72-8a10 10 0 0 1-10 8H30Z" fill="${C.i}" opacity=".14"/>${R(-98,-216,196,30,12,C.p)}<path d="M-40-160L-34-40M0-160V-40M40-160L34-40" stroke="${C.i}" stroke-width="9" stroke-linecap="round" opacity=".5"/>`;S.keep('front',front,925,F,2.500);
- S.pop(T('Trash',0,0,40,{f:C.w}),925,F+92,2.700);
- for(let k=0;k<7;k++){const a=k/7*6.283,q=S.add(`<circle r="${14+k%3*7}" fill="${k%2?C.y:C.w}"/>`,925,380,{o:0});S.show(q,24.400,.05);S.to(q,24.400,.8,{x:925+Math.cos(a)*130,y:360+Math.sin(a)*100,s:.2},'out');S.hide(q,24.900)}
- // plugins delete what they kept, unless the law says otherwise
- S.clear(26.700);S.keep('back',back,490,F,27,{s:.8});S.keep('cms',cms('CMS',C.pd),160,F,27.200,{s:1});const g=S.keep('plugin',plugin(C.y,'Events'),845,F,27.400,{s:1.250}),kept=[730,960].map((x,n)=>S.pop(`<g transform="scale(1.250)">${mini(n?C.y:C.pd)}</g>`,x,255,27.900+n*.2));
- S.keep('front',front,490,F,27,{s:.8});
- const e=S.add(seal(),270,470,{o:0});S.show(e,28.600);S.hop(e,28.900,1.100,690,450,190);S.hide(e,30,.2);S.jump(g,30.100,30);
- S.hop(kept[0],30.500,.8,490,F-90,90);S.hide(kept[0],31.250,.1);S.pop(tag('Deleted',32,C.c,C.w),490,340,31.300);S.pop(badge(),1010,205,31.900);S.pop(tag('Kept by law',30,C.w),950,350,32);
+ [22,3.6,'Only a purge deletes it for good. A legal hold can delay it.','只有清除，才會永久刪除頁面。依法保留期間，不能清除。'],
+ [27,5.0,'Pages live in the CMS. A plugin can only ask the CMS to delete one, and that moves it to trash.','頁面存放在 CMS。插件只可以請 CMS 刪除，而頁面會移至回收筒。'],
+ [34,6.4,'After a purge, a plugin must delete its own records and files about the page, unless the law says to keep them.','頁面清除後，插件也必須刪除自己保留的相關記錄和檔案，除非法律要求保留。']],S=>{
+ // the trash, the draft and its versions are inside the CMS. The published copy is outside, on the right
+ const zone=S.add(R(-5,85,715,650,34,C.w,'opacity=".13"'),0,0,{o:0});S.show(zone,.3,.5);
+ const inCms=[zone,S.pop(tag('CMS',36),85,85,.6),S.pop(R(-150,-8,300,44,22,C.y),385,F,.7),S.pop(T('Draft',0,0,40,{f:C.w}),385,F+92,.9)];
+ [1,2,3].forEach(n=>{const v=S.add(`<g transform="scale(1.250)">${mini([C.sk,C.y,C.pd][n-1])}</g>`+T('v'+n,74,12,36,{f:C.w}),385,420,{o:0,s:.6});S.show(v,5.500+n*1.100,.15);S.to(v,5.500+n*1.100,.7,{x:600,y:610-n*135,s:1},'out');S.hide(v,24.400)});
+ S.pop(site(),915,F-10,8.900,{s:.950});S.pop(T('Public copy',0,0,40,{f:C.w}),915,F+92,9);
+ const c=S.add(`<g transform="scale(1.150)">${mini()}</g>`,385,420,{o:0});S.show(c,9.300);S.hop(c,9.300,.8,915,467,140);
+ S.to(c,12.300,.6,{y:900,r:40},'in');S.pop(T('Taken down',0,0,38),915,480,13);
+ const back=R(-88,-240,176,40,20,C.i)+`<path d="M-80-220H80L66 0H-66Z" fill="${C.i}"/>`+shadow(80);inCms.push(S.pop(back,115,F,2.500));
+ const p=S.keep('page',page(),385,F,.8);S.jump(p,1.100,50);[6.600,7.700,8.800].forEach(t=>S.jump(p,t,24));
+ S.hop(p,11.600,1,115,F-125,230);S.to(p,11.600,1,{s:.6});
+ S.hop(p,17,1,385,F,230);S.to(p,17,1,{s:1});S.jump(p,18.300,40);
+ S.hop(p,22.300,1,115,F-125,230);S.to(p,22.300,1,{s:.6});S.to(p,24,.5,{s:.02},'in');S.hide(p,24.400,.1);
+ const front=`<path d="M-88-200H88L72-8a10 10 0 0 1-10 8H-62a10 10 0 0 1-10-8Z" fill="${C.pd}"/><path d="M40-200H88L72-8a10 10 0 0 1-10 8H30Z" fill="${C.i}" opacity=".14"/>${R(-98,-216,196,30,12,C.p)}<path d="M-40-160L-34-40M0-160V-40M40-160L34-40" stroke="${C.i}" stroke-width="9" stroke-linecap="round" opacity=".5"/>`;const lid=S.pop(front,115,F,2.500);inCms.push(lid);
+ inCms.push(S.pop(T('Trash',0,0,40,{f:C.w}),115,F+92,2.700));
+ const puff=t=>{for(let k=0;k<7;k++){const a=k/7*6.283,q=S.add(`<circle r="${14+k%3*7}" fill="${k%2?C.y:C.w}"/>`,115,380,{o:0});S.show(q,t,.05);S.to(q,t,.8,{x:115+Math.cos(a)*130,y:360+Math.sin(a)*100,s:.2},'out');S.hide(q,t+.5)}};puff(24.400);
+ // the pages stay in the CMS. A plugin can only ask, and the CMS moves the page to trash
+ S.clear(26.700,...inCms);const g=S.pop(plugin(C.y,'Events'),915,F,27,{s:1.150}),q=S.pop(page('Autumn Gala',C.sd),385,F,27);S.g.insertBefore(q.e,lid.e);
+ const say=S.pop(`<path d="M-14 20L10 62L30 20Z" fill="${C.w}"/>`+tag('Please delete it',34),905,315,28.200);S.jump(g,28.200,26);
+ S.hop(q,30.200,1.200,115,F-125,230);S.to(q,30.200,1.200,{s:.6});
+ // the page is purged. The plugin has a folder of its own records about it, and has to empty that too
+ S.hide(say,34.100);S.to(q,34.300,.5,{s:.02},'in');S.hide(q,34.700,.1);puff(34.700);
+ const own=[S.pop(`<path d="M-66-50H-16L0-34H66V50H-66Z" fill="${C.pd}"/>${R(-52,-24,104,60,6,C.w)}<path d="M-66-6H66V44a8 8 0 0 1-8 8H-58a8 8 0 0 1-8-8Z" fill="${C.p}"/>`,915,325,35.400),S.pop(tag('Its own records',32),915,228,35.700)];
+ const no=S.pop(cross(28),975,285,37.200);S.jump(g,37.400,26);own.forEach(n=>S.to(n,38.600,.4,{s:.02},'in'));own.forEach(n=>S.hide(n,38.900,.1));
+ S.hide(no,38.600);S.pop(tag('Deleted',36,C.c,C.w),915,325,39);
+ curtain(S,40.500);
 });
 
 scene('Who may do what',32,[C.p,C.pd,'#ffb0c4'],[
@@ -392,6 +403,7 @@ scene('Who may do what',32,[C.p,C.pd,'#ffb0c4'],[
  S.clear(24.700);[['Moderator',150,cast.mei()],['Editor',450,cast.sam()],['Last admin',870,cast.admin()]].forEach(([k,x,a],n)=>{S.keep(n<2?k:'Admin',a,x,F,25.200,{s:1.120});S.pop(T(k,0,0,40),x,F+66,25.300+n*.2)});
  const give=S.pop(tag('Manage users',34),450,295,25.900);S.hop(give,26.600,.8,155,295,80);S.pop(cross(42),155,210,27.500);S.to(give,28,.7,{y:900,r:-20},'in');
  const role=S.pop(tag('Admin',44,C.c,C.w),870,315,26.200);S.pop(tag('Remove',34),870,150,28.600);[29.100,29.500].forEach(t=>S.pulse(role,t,1.150));S.pop(badge(),975,275,29.900);
+ curtain(S,.7,1);
 });
 
 scene('Going public',45,[C.y,C.yd,'#ffdc5c'],[
