@@ -43,7 +43,7 @@ h1:lang(zh-Hant){letter-spacing:0;font-weight:900;line-height:1.08}
    <button id="prev" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
    <button id="play" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
    <button id="next" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-   <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="325" aria-valuenow="0" class="order-first flex h-11 flex-[1_1_100%] cursor-pointer touch-none items-center gap-[2px] rounded-lg md:order-none md:flex-[1_1_260px] md:gap-[3px]"></div>
+   <div id="bar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="349" aria-valuenow="0" class="order-first flex h-11 flex-[1_1_100%] cursor-pointer touch-none items-center gap-[2px] rounded-lg md:order-none md:flex-[1_1_260px] md:gap-[3px]"></div>
    <span id="time" class="ml-auto text-[15px] whitespace-nowrap tabular-nums md:text-[16px]">0:00 / 5:25</span>
    <button id="mute" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.5 4.5 0 0 1 0 7M17.5 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
    <button id="speed" class="ctl">1×</button>
@@ -75,6 +75,7 @@ const ZH={
  "Sub-accounts":"子帳戶","Shared login":"共用登入","Not enough":"並不足夠",
  "gala":"晚會","Autumn Gala":"秋日晚會","Gala budget":"晚會預算","My credits":"我的點數","Send invitations":"發送邀請","Failed":"失敗",
  "Save the job":"儲存工作","Check permission":"檢查權限","Do the work":"執行工作","User 12":"使用者 12","User 7":"使用者 7","No changes":"不可更改",
+ "Staff":"職員","Its own pages":"它自己的頁面","CMS drafts":"CMS 的草稿","Approved":"已批准","Unattended jobs":"無人值守工作","Clean up files":"清理檔案","Signed link":"簽署連結","Link only":"只限連結","Expired":"已到期",
  "This CMS supports":"此 CMS 支援","What do you have?":"你支援甚麼？","blueprint":"藍圖","Meet the page":"認識這個頁面","What a page is":"頁面是甚麼",
  "Saving a change":"儲存修改","The life of a page":"頁面的生命週期","Who may do what":"誰可以做甚麼","Going public":"公開頁面","On the website":"在網站上","Replies come back":"收集回覆",
  "Adding a plugin":"加入插件","Personal data":"個人資料","Two CMSs, one page":"兩個 CMS，一個頁面","Optional extras":"可選功能","Come and join in":"一起加入","The Worker CMS Protocol in five minutes":"五分鐘認識 Worker CMS 協定",
@@ -1011,7 +1012,7 @@ function draw(k,l){
  const a=P&&e<1?P.bg:S.bg,hue=i=>'#'+new THREE.Color(a[i]).lerp(new THREE.Color(S.bg[i]),e).getHexString();document.getElementById('film').style.background=`linear-gradient(${hue(0)} 20%,${hue(1)})`;
  gl.render(world,eye)}
 
-/* ---------- 13 scenes, 325.5 seconds ---------- */
+/* ---------- 13 scenes, 349 seconds ---------- */
 const SNOW=['#f2f2f7','#cbccd7'],LILAC=['#ece7fc','#c4b8f0'],STONE=['#e2e3ea','#b5b7c4'],ROSE=['#f8f0f0','#e2cbcb'];
 const card=(w,h,title,c)=>{const g=slab(w,h,c||C.white,26,.26);return title?on(g,T(title,36,{f:c==C.ink?C.white:C.ink}),0,-h/2+46):g};
 const row=(w,h,c=C.pale)=>slab(w,h,c,16,.14);
@@ -1201,12 +1202,14 @@ scene('Replies come back',18,ROSE,[
  S.pop(cross(34),600,345,12.5,{z:.8});S.pop(tag('Never public',28,C.white),745,275,12.5,{z:.8});
 });
 
-scene('Adding a plugin',33,STONE,[
+scene('Adding a plugin',49,STONE,[
  [0,'A plugin is a separate service that adds features to the CMS over HTTPS.','插件是獨立的服務，經 HTTPS 為 CMS 增加功能。'],
  [6,'First it shows a manifest, a list of what it would like to do.','它首先會出示 manifest，列出想做的事。'],
  [12,'An admin decides on each request separately. Asking for something never grants it.','管理員會逐項決定。提出要求，並不代表已獲批准。'],
  [19,'Calls between them are signed with a shared secret. If a request is changed on the way, it is refused.','雙方的呼叫都以共用密鑰簽署。請求如在途中被更改，就會被拒絕。'],
- [26.5,'When a page changes, the CMS sends a short notice. The plugin then reads only what it was approved for.','頁面有變更時，CMS 會發出簡短通知，插件再讀取已獲批准的內容。']],S=>{
+ [26.5,'When a page changes, the CMS sends a short notice. The plugin then reads only what it was approved for.','頁面有變更時，CMS 會發出簡短通知，插件再讀取已獲批准的內容。'],
+ [33,'Some people only use the plugin. With an admin’s approval, they can edit its own pages there, but not open drafts in the CMS.','有些人只使用插件。經管理員批准，他們可在插件內編輯它自己的頁面，但不能在 CMS 開啟草稿。'],
+ [41.5,'A plugin can also work while nobody is signed in. An admin allows each job first, and can stop it at any time.','沒有人登入時，插件也可以工作。每項工作須先獲管理員准許，並可隨時停止。']],S=>{
  const h=S.line([300,530,790,530],2.2,{w:14,z:.6,c:C.ink});
  S.pop(cms(),165,F,.7,{s:1.02});const g=S.pop(plugin(C.lilac,'Events'),915,F,1.2,{s:1.3,z:.3,hy:-.25});S.jump(g,2.9,40);
  const l=S.pop(tag('HTTPS',32,C.white),540,530,3,{z:.75});[h,l].forEach(n=>{S.hide(n,5.9);S.show(n,19.2)});
@@ -1218,20 +1221,32 @@ scene('Adding a plugin',33,STONE,[
  const e=S.add(seal(),215,470,{o:0,z:2.4});S.show(e,19.6);S.hop(e,20,1.5,770,430,150);S.hide(e,21.5,.2);const k=S.pop(tick(40),760,300,21.5,{z:1});S.hide(k,22.5);
  const f=S.add(seal(),215,470,{o:0,z:2.4});S.show(f,22.6);S.to(f,22.9,.8,{x:490,y:400});const bad=S.add(on(slab(170,108,C.blush,10,.18),T('changed',28,{f:C.white})),490,400,{o:0,r:-8,z:1.5});S.show(bad,23.7,.15);S.hide(f,23.7,.1);S.to(bad,24.2,.6,{x:740,y:430},'in');S.drop(bad,24.8,.7,{x:560,r:-80});const x=S.pop(cross(40),760,300,24.8,{z:1});S.hide(x,26);
  const n=S.add(tag('Page updated',32),240,440,{o:0,z:1.5});S.show(n,26.9);S.hop(n,27.1,1.1,760,430,120);S.hide(n,28.2);S.jump(g,28.3,30);
- S.pop(tag('event',34,C.white,C.ink,1),470,190,29);S.pop(tick(32),620,190,29.6);S.pop(tag('contact',34,C.white,C.ink,1),470,300,30.2);S.pop(cross(32),620,300,30.8);
+ [S.pop(tag('event',34,C.white,C.ink,1),470,190,29),S.pop(tick(32),620,190,29.6),S.pop(tag('contact',34,C.white,C.ink,1),470,300,30.2),S.pop(cross(32),620,300,30.8),h,l].forEach(n=>S.hide(n,32.7));
+ // the plugin's own permissions are enough for its own pages
+ const P=[],p=S.pop(cast('kit'),500,F+10,33.4,{s:.92,z:1.6});S.wave(p,33.7,.8);P.push(p,S.pop(tag('Staff',28,C.ink,C.white),500,F-28,33.8,{z:3.2}),S.pop(tag('Approved',30,C.lilac),500,190,35.2,{z:.6}));
+ S.to(p,36.2,.6,{hy:.7});S.wave(p,36.4,.9);P.push(S.pop(mini('page',1.05),865,190,36.4,{z:.5}),S.pop(tick(28),945,190,37,{z:.8}),S.pop(tag('Its own pages',27),895,285,36.7,{z:.8}));S.jump(g,37,30);
+ S.to(p,38.6,.6,{hy:-.7});P.push(S.pop(lock(),165,195,38.8,{z:.8,s:1.3}),S.pop(tag('CMS drafts',27),165,285,38.6,{z:1.6}));P.forEach(n=>S.hide(n,41.1));
+ // unattended jobs
+ [h,l].forEach(n=>S.show(n,41.8));S.pop(card(430,330,'Unattended jobs'),575,235,41.8,{z:.3});
+ const jobs=['Send invitations','Clean up files'].map((k,n)=>{S.pop(on(row(390,94),T(k,28,{a:'start'}),-175),575,235+n*108,42.1+n*.25,{z:.5});return S.pop(tick(27),727,235+n*108,43.4+n*.8,{z:.75})});
+ const a=S.pop(cast('ada'),300,F+10,42.4,{s:.62,z:2.6,hy:.4});S.pop(tag('Admin',24,C.ink,C.white),300,F-20,42.7,{z:3.8});[43.4,44.2,46.9].forEach(t=>{S.jump(a,t,18);S.wave(a,t-.2,.6)});
+ const j=S.add(seal(),790,452,{o:0,z:1.2,s:.85});S.show(j,44.8,.2);S.to(j,45,1.2,{x:400});S.hide(j,46.2,.2);S.hide(jobs[1],46.9,.15);S.pop(cross(27),727,343,46.95,{z:.75});
 });
 
-scene('Personal data',20,LILAC,[
+scene('Personal data',27.5,LILAC,[
  [0,'Some fields are about people. A plugin has to say which ones, and of what kind.','有些欄位涉及個人資料。插件必須說明是哪些欄位，以及屬於哪一類。'],
  [6.5,'When plugins read those fields, by default they see stars instead of the real value.','插件讀取這些欄位時，預設只會看到星號，而不是真實的值。'],
- [13,'Sensitive and health data are never published. Other personal data stays private unless an admin approves that field.','敏感和健康資料永不發佈。其他個人資料不會公開，除非管理員批准該欄位。']],S=>{
+ [13,'Sensitive and health data are never published. Other personal data stays private unless an admin approves that field.','敏感和健康資料永不發佈。其他個人資料不會公開，除非管理員批准該欄位。'],
+ [20,'With an admin’s approval, a signed link can show ordinary personal data from one page to whoever holds it, until it expires.','經管理員批准，持有簽署連結的人可看到一個頁面的一般個人資料，直至連結到期。']],S=>{
  const k=S.pop(cast('mei'),95,F,.6,{s:1.02,z:.8,hy:.25});S.plate('Guest',95,1.1,3.2);
  S.slide(card(850,470),650,310,.7,0,-900);
  [['Email','jane@example.com','Personal',C.lil,C.ink,'Needs approval',C.lilac],['ID number','A123456','Sensitive',C.mid,C.ink,'Never public',C.ink],['Health note','Asthma','Health',C.blush,C.white,'Never public',C.ink]].forEach(([q,v,cl,f,tx,out,of],n)=>{const y=168+n*142;
   S.pop(on(row(800,118),T(q,27,{a:'start',f:C.grey}),-378),650,y,1.2+n*.2,{z:.22});
-  const a=S.pop(T(v,27,{a:'start'}),452,y,1.5+n*.2,{z:.32});S.hide(a,8+n*.7,.2);S.pop(G([0,1,2].map(i=>at(T('*',64),(.25+i*.42),-.16))),452,y,8.2+n*.7,{z:.32});
-  const pill=(s,c,t)=>on(slab(262,68,c,34,.18),T(s,26,{f:t}));const c=S.pop(pill(cl,f,tx),905,y,2.8+n*.9,{z:.38});S.hide(c,13.3+n*.8,.2);S.pop(pill(out,of,of==C.ink?C.white:C.ink),905,y,13.5+n*.8,{z:.38})});
+  const a=S.pop(T(v,27,{a:'start'}),452,y,1.5+n*.2,{z:.32});S.hide(a,8+n*.7,.2);const st=()=>G([0,1,2].map(i=>at(T('*',64),(.25+i*.42),-.16))),b=S.pop(st(),452,y,8.2+n*.7,{z:.32});
+  const pill=(s,c,t)=>on(slab(262,68,c,34,.18),T(s,26,{f:t}));const c=S.pop(pill(cl,f,tx),905,y,2.8+n*.9,{z:.38});S.hide(c,13.3+n*.8,.2);const e=S.pop(pill(out,of,of==C.ink?C.white:C.ink),905,y,13.5+n*.8,{z:.38});
+  if(!n){S.hide(e,20.9,.2);S.pop(pill('Link only',C.lilac,C.ink),905,y,21.1,{z:.38});S.hide(b,22.4,.2);S.hide(S.pop(T(v,27,{a:'start'}),452,y,22.6,{z:.32}),25.7,.2);S.pop(st(),452,y,25.9,{z:.32})}});
  const g=S.slide(plugin(C.white),580,F+30,6.7,0,500,{s:.86,z:3});S.jump(g,8,30);S.jump(g,9.5,30);S.to(g,12.7,.5,{y:F+500},'in');S.hide(g,13.1,.1);
+ const r=S.slide(cast('sam'),580,F+30,20.3,0,500,{s:.7,z:3});S.jump(r,22.7,24);S.wave(r,22.7,1);const u=S.pop(tag('Signed link',28,C.ink,C.white),755,F-30,21,{z:3.4});S.hide(u,25.5,.2);S.pop(tag('Expired',28,C.blush,C.white),755,F-30,25.6,{z:3.4});
 });
 
 scene('Two CMSs, one page',19,SNOW,[
