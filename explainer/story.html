@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Fox and the Spring Gala</title>
+<meta name="claude:search" content="A five-minute animated story that explains the Worker CMS Protocol, played in the browser like a short captioned film with a spoken narration. A fox tries every way into a CMS to see the guest list of the Spring Gala, and each rule he meets is shown under the caption. Viewers can play, pause, mute, scrub, change speed and jump between 11 chapters, in English or Traditional Chinese (繁體中文). Flat, colourful picture-book illustration.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Red+Hat+Mono:wght@500;700&display=swap">
+<style>
+:root{--f:Gabarito,"Avenir Next","Segoe UI",sans-serif;--b:#2743e3;--bd:#1b2fae;--y:#ffcf24;--i:#14163a;--line:#d9dcef}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:#fff;color:var(--i);font:500 17px/1.45 var(--f);overflow:hidden}
+main{position:relative;height:100%;display:flex;flex-direction:column}
+#stage{flex:1 1 0;position:relative;overflow:hidden;background:var(--b);cursor:pointer}
+#s{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+#s text{font-family:var(--f);font-weight:700}
+#s text.m{font-family:"Red Hat Mono",Menlo,Consolas,monospace;font-weight:700}
+section{position:relative;background:#fff;padding:22px max(4vw,16px) 10px}
+.words{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:8px 36px;align-items:start;max-width:1240px;margin:auto;min-height:136px}
+h1{margin:0;font-size:clamp(26px,3vw,38px);line-height:1.05;font-weight:800;text-wrap:balance}
+#cap{margin:0;font-size:clamp(20px,2.1vw,27px);line-height:1.3;max-width:34em;text-wrap:pretty}
+#cap.in{animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:1240px;margin:4px auto 0}
+button{font:inherit;font-weight:700;color:inherit;background:none;border:0;border-radius:12px;min-width:44px;height:44px;padding:0 10px;cursor:pointer;display:inline-grid;place-items:center}
+button:hover{background:#e9ecff}
+button svg{width:24px;height:24px;fill:currentColor;display:block}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+#bar{flex:1 1 260px;height:44px;display:flex;gap:3px;align-items:center;cursor:pointer;touch-action:none;border-radius:8px}
+#bar i{height:10px;background:var(--line);border-radius:5px;overflow:hidden;transition:height .15s}
+#bar:hover i{height:14px}
+#bar b{display:block;height:100%;width:0;background:var(--b)}
+#time{font-variant-numeric:tabular-nums;white-space:nowrap}
+#big{position:absolute;right:max(4vw,16px);top:0;transform:translateY(-82%);width:auto;height:84px;padding:0 34px 0 26px;border-radius:42px;background:var(--y);display:flex;align-items:center;gap:12px;font-size:26px;font-weight:800;box-shadow:0 8px 0 #0000002e;z-index:2}
+#big:hover{background:#ffdb57}
+#big svg{width:36px;height:36px}
+#big[hidden]{display:none}
+#lang{position:absolute;top:14px;right:max(2vw,14px);z-index:2;background:#fff;border-radius:22px;padding:0 18px}
+#lang:hover{background:#e9ecff}
+:lang(zh-Hant){--f:Gabarito,"Noto Sans HK","PingFang HK","PingFang TC","Microsoft JhengHei",sans-serif}
+:lang(zh-Hant) #cap{line-height:1.5}:lang(zh-Hant) h1{line-height:1.2;font-weight:900}
+#rule{margin:8px 0 0;font-size:18px;line-height:1.35;max-width:46em;color:var(--b);text-wrap:pretty}#rule:empty{display:none}
+#rule a{color:inherit}
+@media(max-width:700px){
+ section{padding-top:18px}
+ .words{grid-template-columns:minmax(0,1fr);min-height:206px;align-content:start}
+ .poster .words{padding-top:26px}
+ #bar{flex-basis:100%;order:-1;gap:2px}
+ #time{margin-left:auto}
+ .ctl{column-gap:0}
+ .ctl button{min-width:40px;padding:0 6px}
+ #big{height:68px;font-size:22px;padding:0 26px 0 20px}
+}
+@media(max-height:520px){.words{min-height:84px}section{padding-top:10px}h1{font-size:22px}#cap{font-size:18px}#rule{font-size:15px;margin-top:4px}}
+@media(prefers-reduced-motion:reduce){#cap.in{animation:none}}
+</style>
+</head>
+<body>
+<main id="film" class="poster">
+ <div id="stage"><svg id="s" viewBox="-24 0 1128 760" role="img" aria-label="Animated illustration. The caption below describes each step."></svg></div>
+ <button id="lang" lang="zh-Hant">繁體中文</button>
+ <section>
+  <button id="big"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l15-8.500z"/></svg><span>Play</span></button>
+  <div class="words"><h1 id="ch">The Fox and the Spring Gala</h1><div><p id="cap" aria-live="polite">A five-minute story about a page, a party and a very curious fox. It follows the rules of the Worker CMS Protocol.</p><p id="rule"></p></div></div>
+  <div class="ctl">
+   <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+   <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
+   <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="300" aria-valuenow="0"></div>
+   <span id="time">0:00 / 5:00</span>
+   <button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button id="speed" aria-label="Playback speed">1×</button>
+   <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2.500H6.500V10H4zM14 4h6v6h-2.500V6.500H14zM4 14h2.500v3.500H10V20H4zM17.500 14H20v6h-6v-2.500h3.500z"/></svg></button>
+  </div>
+ </section>
+</main>
+<script>
+{
+/* ---------- colours and drawing kit. Every standing object has its base at 0,0 ---------- */
+const C={b:'#2743e3',bd:'#1b2fae',sk:'#cdd7ff',sd:'#a9b8fb',p:'#ffc2d1',pd:'#ff8dab',y:'#ffcf24',yd:'#f5b400',c:'#f0402f',i:'#14163a',w:'#ffffff'};
+const F=610;
+/* ---------- 繁體中文 for every label. Captions carry both languages beside their time ---------- */
+let lang='en';
+const ZH={
+ "Spring Gala":"春日晚會","Guest list?":"賓客名單？","City Hall":"大會堂","1 May":"5 月 1 日","8 May":"5 月 8 日","Default":"預設","I’m an editor!":"我是編輯！","Viewer":"檢視者",
+ "Drafts":"草稿","Draft":"草稿","Make me an admin!":"讓我做管理員！","Admin":"管理員","Last admin":"最後一位管理員","Budget":"預算","Page not found":"找不到頁面","Am I in town yet?":"我進城了嗎？",
+ "Publish":"發佈","Snapshot":"快照","Privacy check":"私隱檢查","Database":"資料庫","Files":"檔案","Plugin":"插件","same id 7f3c":"相同 id 7f3c","Too early":"太早","I would like to…":"我想要…",
+ "Send invitations":"發送邀請","Manage events":"管理活動","Read contacts":"讀取聯絡人","OK!":"可以！","Sign in again":"再次登入","changed":"已更改","Who’s on the list?":"名單上有誰？",
+ "Guest list":"賓客名單","Name":"姓名","Email":"電郵","Phone":"電話","Refused":"已拒絕","Health note":"健康備註","Settings file":"設定檔","Pages":"頁面","Users":"使用者","Secrets":"密鑰",
+ "Owner":"來源","Copy":"複本","Revision 15":"修訂號 15","Revision 16":"修訂號 16","Based on 15":"依據 15","Compare":"比較","Moderator":"審閱者","Trying again":"再次嘗試","Audit log":"審計日誌",
+ "Sam":"阿森","Mei":"阿美","Ada":"艾達","Alex":"阿力","Fox":"狐狸","Move to trash":"移至回收筒","Save":"儲存","Allow plugin":"批准插件","Shared login":"共用登入","Media":"媒體","My credits":"我的點數",
+ "Failed":"失敗","Allowed by Ada":"艾達已批准","Guests":"賓客","Would you like":"你想","to come?":"來嗎？","Yes":"想","Yes, please!":"想！","Reply":"回覆","Never public":"永不公開",
+ "Dear Fox,":"親愛的狐狸：","you are invited!":"誠邀你出席！","Signed link":"簽署連結","Ended":"已結束","Access ended":"存取終止","Pages stay":"頁面保留","Worker CMS Protocol":"Worker CMS 協定",
+ "The Fox and the Spring Gala":"狐狸與春日晚會","A five-minute story about a page, a party and a very curious fox. It follows the rules of the Worker CMS Protocol.":"一個五分鐘的故事，關於一個頁面、一場晚會，還有一隻好奇的狐狸。故事依照 Worker CMS 協定的規則寫成。",
+ "Animated illustration. The caption below describes each step.":"動畫插圖。下方字幕說明每個步驟。","Play":"播放","Pause":"暫停","Play again":"重新播放","Previous chapter":"上一章",
+ "Next chapter":"下一章","Position":"播放位置","Mute":"靜音","Unmute":"取消靜音","Playback speed":"播放速度","Full screen":"全螢幕","Once upon a time":"從前","Mei writes the page":"阿美撰寫頁面",
+ "Fox knocks":"狐狸敲門","Gala goes to town":"春日晚會進城","Buzz wants to help":"小蜂來幫忙","Nothing but stars":"只有星號","The house across the river":"河對岸的小屋","The worst day":"最糟的一天",
+ "The night before":"晚會前夕","Fox asks":"狐狸開口問","The first of May":"五月一日"};
+const tr=s=>lang=='zh-hant'&&ZH[s]||s;
+const wide=(s,m)=>[...s].reduce((a,c)=>a+(c>'\u2e7f'?1:m||.54),0);
+const T=(s,x,y,z,o={})=>`<text x="${x}" y="${y}" font-size="${z}" fill="${o.f||C.i}" text-anchor="${o.a||'middle'}"${o.m?' class="m"':''}${o.k?` fill-opacity="${o.k}"`:''}>${o.raw?s:tr(s)}</text>`;
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
+const shadow=(w,y=4)=>`<ellipse cx="0" cy="${y}" rx="${w}" ry="${Math.max(7,w*.1)}" fill="${C.i}" opacity=".2"/>`;
+const tag=(s,z=36,f=C.w,k=C.i,m=0)=>{const w=wide(tr(s),m?.61:.53)*z+z*1.2,h=z*1.65;return R(-w/2,-h/2,w,h,h/2,f)+T(s,0,z*.35,z,{f:k,m})};
+const tick=(r=30,bg=C.b,fg=C.w)=>`<circle r="${r}" fill="${bg}"/><path d="M${-r*.42} ${r*.02}L${-r*.1} ${r*.36}L${r*.46} ${-r*.32}" fill="none" stroke="${fg}" stroke-width="${r*.24}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cross=(r=30,bg=C.c)=>`<circle r="${r}" fill="${bg}"/><path d="M${-r*.34} ${-r*.34}L${r*.34} ${r*.34}M${r*.34} ${-r*.34}L${-r*.34} ${r*.34}" stroke="#fff" stroke-width="${r*.24}" stroke-linecap="round"/>`;
+const eyes=(y,gap=26,r=9,k=C.i)=>`<g class="eyes" data-y="${y}"><circle cx="${-gap}" r="${r}" fill="${k}"/><circle cx="${gap}" r="${r}" fill="${k}"/></g>`;
+const smile=(y,w=16,k=C.i)=>`<path d="M${-w} ${y}q${w} ${w*1.1} ${w*2} 0" fill="none" stroke="${k}" stroke-width="6" stroke-linecap="round"/>`;
+const page=(name='Spring Gala',head=C.pd,legs=1)=>`${legs?shadow(96)+`<path d="M-36-46V-5h-14M36-46V-5h14" fill="none" stroke="${C.i}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+ <path d="M-92-310H62L104-268V-46a12 12 0 0 1-12 12H-92a12 12 0 0 1-12-12V-298a12 12 0 0 1 12-12Z" fill="#fff"/>
+ <path d="M104-268V-46a12 12 0 0 1-12 12H60C88-90 92-180 84-268Z" fill="#e4e9ff"/>
+ <path d="M62-310V-276a8 8 0 0 0 8 8H104Z" fill="${C.sd}"/>
+ ${R(-86,-252,172,112,10,head)}
+ <path d="M-86-246Q0-206 86-246" fill="none" stroke="${C.i}" stroke-width="3"/>
+ <path d="M-74-241l24 9-16 18ZM-34-228l26 5-15 20ZM10-223l26-5-11 22ZM52-233l23-8-6 23Z" fill="${C.y}"/>
+ ${eyes(-180)}${smile(-165)}
+ ${T(name,0,-98,wide(tr(name))>5.5?28:33)}
+ ${R(-78,-80,156,10,5,C.sd)}${R(-78,-60,104,10,5,C.sd)}`;
+const mini=(head=C.pd)=>`${R(-34,-46,68,92,8,C.w,`stroke="${C.sd}" stroke-width="3"`)}${R(-26,-37,52,34,5,head)}${R(-26,6,52,7,3,C.sd)}${R(-26,20,36,7,3,C.sd)}`;
+const cms=(sign='CMS',roof=C.c)=>`${shadow(158)}
+ ${R(74,-306,30,80,4,C.i)}
+ ${R(-134,-196,268,196,6,C.w)}<path d="M60-196H128a6 6 0 0 1 6 6V-6a6 6 0 0 1-6 6H60Z" fill="#e4e9ff"/>
+ <path d="M-156-190L-108-276H108L156-190Z" fill="${roof}"/><path d="M52-190L70-276H108L156-190Z" fill="${C.i}" opacity=".16"/>
+ ${R(-104,-166,64,58,6,C.y)}${R(40,-166,64,58,6,C.y)}<path d="M-72-166v58M72-166v58M-104-137h64M40-137h64" stroke="#fff" stroke-width="6"/>
+ <path d="M-30 0V-74a30 30 0 0 1 60 0V0Z" fill="${C.i}"/><circle cx="16" cy="-40" r="5" fill="${C.y}"/>
+ ${R(-66,-258,132,54,10,C.i)}${T(sign,0,-218,sign.length>4?30:40,{f:C.w})}`;
+const site=(inner='')=>`${shadow(120)}<path d="M-26-50L-50 0M26-50L50 0" stroke="${C.i}" stroke-width="12" stroke-linecap="round"/>
+ ${R(-150,-270,300,222,18,C.i)}${R(-138,-224,276,164,8,C.w)}
+ <circle cx="-124" cy="-247" r="7" fill="${C.c}"/><circle cx="-102" cy="-247" r="7" fill="${C.y}"/><circle cx="-80" cy="-247" r="7" fill="${C.sd}"/>${R(-56,-257,184,20,10,'#3a3d6b')}${inner}`;
+const plugin=(f=C.y,label='')=>`${shadow(86)}${R(-46,-182,18,48,6,C.i)}${R(28,-182,18,48,6,C.i)}
+ ${R(-86,-146,172,146,30,f)}<path d="M40-146H56a30 30 0 0 1 30 30V-30a30 30 0 0 1-30 30H20C44-40 52-100 40-146Z" fill="${C.i}" opacity=".12"/>
+ ${eyes(-92,26,9)}${smile(-78)}${label?T(label,0,-22,30):''}`;
+const person=(shirt,skin,hair,kind)=>`${shadow(66)}<path d="M-66 0V-52a66 62 0 0 1 132 0V0Z" fill="${shirt}"/><path d="M30 0C46-40 44-80 30-107A66 62 0 0 1 66-52V0Z" fill="${C.i}" opacity=".13"/>
+ ${R(-13,-128,26,32,12,skin)}<circle cy="-160" r="46" fill="${skin}"/>
+ ${kind==1?`<path d="M-50-150C-62-226 62-226 50-150C40-186 0-190-20-186C-36-182-46-170-50-150Z" fill="${hair}"/>`:kind==2?`<path d="M-54-112C-70-226 70-226 54-112C44-130 48-170 26-184C0-172-30-176-40-164C-48-150-44-126-54-112Z" fill="${hair}"/>`:kind==3?`<circle cy="-216" r="20" fill="${hair}"/><path d="M-47-160a47 48 0 0 1 94 0C30-190-30-190-47-160Z" fill="${hair}"/>`:`<path d="M-48-162C-50-214 40-226 48-166C30-176 10-196-8-190C-24-184-34-172-48-162Z" fill="${hair}"/>`}
+ ${eyes(-156,16,5.5)}${smile(-142,10)}`;
+const seal=(f=C.c)=>`${R(-70,-46,140,92,10,C.w)}<path d="M-66-42L0 10L66-42" fill="none" stroke="${C.sd}" stroke-width="7" stroke-linejoin="round"/><circle cy="12" r="24" fill="${f}"/><path d="M-8 10a8 8 0 1 1 16 0l3 14h-22Z" fill="#fff"/>`;
+const lock=`<path d="M-15-4V-16a15 15 0 0 1 30 0V-4" fill="none" stroke="${C.i}" stroke-width="8"/>${R(-24,-6,48,36,8,C.i)}`;
+const badge=(k=1,f=C.y)=>`<g transform="scale(${k})"><circle r="46" fill="${f}"/>${lock}</g>`;
+const box=(w,h,f=C.w,r=22)=>R(-w/2+8,-h/2+10,w,h,r,C.i,'opacity=".16"')+R(-w/2,-h/2,w,h,r,f);
+const hills=(f,g)=>`<ellipse cx="-420" cy="${F+20}" rx="560" ry="190" fill="${f}"/><ellipse cx="640" cy="${F+40}" rx="760" ry="170" fill="${f}"/><ellipse cx="1640" cy="${F+20}" rx="520" ry="230" fill="${f}"/><rect x="-3000" y="${F-14}" width="7000" height="3000" fill="${g}"/>`;
+
+/* ---------- the cast and the props of this story ---------- */
+const FX='#ff8138',FD='#e0601a';
+const fox=(hat=0)=>`${shadow(72)}<path d="M36-8C110 0 142-60 112-126C96-86 70-66 34-60Z" fill="${FX}"/><path d="M112-126C130-98 130-66 118-42C108-60 98-70 82-76C98-90 106-106 112-126Z" fill="#fff"/>
+ <path d="M-52 0V-46a52 58 0 0 1 104 0V0Z" fill="${FX}"/><path d="M-24 0V-40a24 36 0 0 1 48 0V0Z" fill="#fff"/>
+ <path d="M-64-222L-62-140L-10-172ZM64-222L62-140L10-172Z" fill="${FX}"/><path d="M-55-202L-54-158L-26-174ZM55-202L54-158L26-174Z" fill="${C.i}"/>
+ <path d="M-72-138C-64-190 64-190 72-138C58-104 24-78 0-72C-24-78-58-104-72-138Z" fill="${FX}"/>
+ <path d="M-72-138C-46-140-14-122 0-72C-24-78-58-104-72-138ZM72-138C46-140 14-122 0-72C24-78 58-104 72-138Z" fill="#fff"/>
+ ${eyes(-140,27,7.5)}<ellipse cy="-80" rx="12" ry="9" fill="${C.i}"/>${hat?`<g transform="translate(0 -172) rotate(-6)">${R(-62,-10,124,16,8,C.b)}${R(-38,-74,76,70,8,C.b)}${R(-38,-28,76,14,0,C.y)}</g>`:''}`;
+const mei=()=>person(C.pd,'#ffd9b8','#7a3d1d',2),ada=()=>person(C.c,'#f3c6a0','#3a3d6b',3),sam=()=>person(C.w,'#c98b5e',C.i,0),alex=()=>person(C.b,'#8a5a3c','#2a1a16',1);
+const buzz=()=>plugin(C.y),nightBuzz=()=>buzz()+R(-46,-182,18,36,6,C.sd)+R(28,-182,18,36,6,C.sd),gala=(legs=1)=>page('Spring Gala',C.pd,legs);
+const say=(s,z=34,d=-1)=>{const h=z*1.65;return `<path d="M-15 ${h/2-6}L${d*30} ${h/2+30}L15 ${h/2-6}Z" fill="#fff"/>`+tag(s,z)};
+const big=(k=1.3,h=C.pd)=>`<g transform="scale(${k})">${mini(h)}</g>`;
+const seen=()=>`<g transform="translate(0 -62) scale(.5)">${gala(0)}</g>`;
+const gone=()=>T('404',0,-140,84,{f:C.sd})+T('Page not found',0,-96,32);
+const dark=R(-138,-224,276,164,8,C.i);
+const bin=()=>`${shadow(80)}<path d="M-88-200H88L72-8a10 10 0 0 1-10 8H-62a10 10 0 0 1-10-8Z" fill="${C.pd}"/><path d="M40-200H88L72-8a10 10 0 0 1-10 8H30Z" fill="${C.i}" opacity=".14"/>${R(-98,-216,196,30,12,C.p)}<path d="M-40-160L-34-40M0-160V-40M40-160L34-40" stroke="${C.i}" stroke-width="9" stroke-linecap="round" opacity=".5"/>`;
+const key=(f=C.y)=>`<circle cx="-34" r="24" fill="none" stroke="${f}" stroke-width="14"/><path d="M-10 0H60M36 0V22M56 0V26" fill="none" stroke="${f}" stroke-width="14" stroke-linecap="round"/>`;
+const coin=`<circle r="28" fill="${C.yd}"/><circle r="20" fill="${C.y}" stroke="#fff" stroke-width="3"/>`;
+const moon=`<circle r="54" fill="${C.y}"/><circle cx="-16" cy="-12" r="9" fill="${C.yd}"/><circle cx="18" cy="14" r="13" fill="${C.yd}"/>`;
+const grass=`<ellipse cx="-70" cy="-34" rx="74" ry="62" fill="${C.i}"/><ellipse cx="70" cy="-30" rx="78" ry="58" fill="${C.i}"/><ellipse cy="-56" rx="78" ry="74" fill="${C.i}"/>${R(-140,-30,284,34,17,C.i)}`;
+const night=S=>{S.add(moon,985,95);[[70,70],[210,150],[380,60],[600,110],[790,60],[860,180],[1060,230],[30,260]].forEach(([x,y],n)=>S.sway(S.add(`<circle r="${3+n%3}" fill="#fff"/>`,x,y),2,1+n*.2));S.base=S.nodes.length};
+const NIGHT=[C.i,'#0b0d28','#232762'];
+
+/* ---------- tiny timeline: a node holds start values and a list of moves per property.
+   Scenes are drawn in their own time. A caption is [scene time, seconds on screen, English, Chinese],
+   and can end with the rule behind it in both languages.
+   scene() stretches or squeezes the moves under each caption to fit its seconds ---------- */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ease={out:p=>1-(1-p)**3,io:p=>p<.5?4*p**3:1-(2-2*p)**3/2,back:p=>1+2.7*(p-1)**3+1.7*(p-1)**2,lin:p=>p,in:p=>p*p};
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('s'),scenes=[];
+const val=(n,k,t)=>{let v=n.v[k];for(const m of n.m[k]||[]){if(t>=m.t+m.d)v=m.to;else{if(t>m.t)v+=(m.to-v)*(calm&&k!='o'?+(t-m.t>m.d/2):ease[m.e]((t-m.t)/m.d));break}}return v};
+function scene(name,len,bg,lines,build){
+ const film=[0];lines.forEach(c=>film.push(+(film.at(-1)+c[1]).toFixed(1)));
+ const fit=t=>{let i=lines.length-1;while(i&&t<lines[i][0])i--;return film[i]+(t-lines[i][0])*lines[i][1]/((lines[i+1]?.[0]??len)-lines[i][0])},dur=film.at(-1),caps=lines.map((c,i)=>[film[i],...c.slice(2)]);
+ const g=document.createElementNS(NS,'g');g.style.display='none';svg.append(g);
+ const S={name,dur,caps,g,nodes:[],
+  add(html,x=0,y=0,v={}){const e=document.createElementNS(NS,'g');e.innerHTML=html;g.append(e);const n={e,v:{x,y,s:1,r:0,o:1,dr:1,...v},m:{},hops:[]};if(v.dr!=null)n.path=e.querySelector('path');S.nodes.push(n);return n},
+  to(n,t,d,p,e='io'){for(const k in p){(n.m[k]||=[]).push({t,d,to:p[k],e});n.m[k].sort((a,b)=>a.t-b.t)}if(p.y==900)S.to(n,t+d*.6,d*.4,{o:0},'lin');return n},
+  pop(html,x,y,t,v={}){const s=v.s??1,n=S.add(html,x,y,{...v,s:s*.4,o:0});S.to(n,t,.5,{s},'back');S.to(n,t,.2,{o:1},'lin');return n},
+  slide(html,x,y,t,dx=0,dy=0,v={}){const n=S.add(html,x+dx,y+dy,{...v,o:0});S.to(n,t,.7,{x,y},'out');S.to(n,t,.25,{o:1},'lin');return n},
+  clear(t,...keep){S.nodes.slice(S.base).forEach(n=>keep.includes(n)||S.hide(n,t))},
+  hide(n,t,d=.3){return S.to(n,t,d,{o:0},'lin')},
+  show(n,t,d=.3){return S.to(n,t,d,{o:1},'lin')},
+  hop(n,t,d,x,y,h=120){S.to(n,t,d,{x,y},'lin');n.hops.push({t,d,h});return n},
+  jump(n,t,h=40){n.hops.push({t,d:.5,h});return n},
+  pulse(n,t,k=1.1){const s=val(n,'s',t);S.to(n,t,.2,{s:s*k},'out');S.to(n,t+.2,.35,{s},'io');return n},
+  sway(n,a=5,f=1.6,r=0){n.amb=[a,f,r,Math.random()*6];return n},
+  line(d,t,o={}){const n=S.add(`<path d="${d}" pathLength="1" fill="none" stroke="${o.c||C.w}" stroke-width="${o.w||9}" stroke-linecap="round" stroke-dasharray="1 2"/>`,0,0,{dr:0});S.to(n,t,o.d||.8,{dr:1},'io');return n}};
+ S.start=scenes.reduce((a,s)=>a+s.dur,0);
+ // the new background fades in over the last scene
+ const prev=scenes.at(-1);
+ S.to(S.add(`<rect x="-3000" y="-3000" width="7000" height="7000" fill="${bg[0]}"/>`+(bg[1]?hills(bg[2],bg[1]):''),0,0,{o:prev?0:1}),0,.7,{o:1},'lin');
+ S.base=S.nodes.length;build(S);
+ for(const n of S.nodes)for(const q of [...Object.values(n.m).flat(),...n.hops]){const end=fit(q.t+q.d);q.t=fit(q.t);q.d=end-q.t}
+ S.eyes=[...g.querySelectorAll('.eyes')];scenes.push(S);
+}
+function draw(S,t){
+ for(const n of S.nodes){
+  const o=val(n,'o',t);n.e.style.display=o<.004?'none':'';if(o<.004)continue;
+  let x=val(n,'x',t),y=val(n,'y',t),r=val(n,'r',t);const s=val(n,'s',t);
+  if(!calm){for(const h of n.hops){const p=(t-h.t)/h.d;if(p>0&&p<1)y-=h.h*4*p*(1-p)}
+   if(n.amb){y+=Math.sin(t*n.amb[1]+n.amb[3])*n.amb[0];r+=Math.sin(t*n.amb[1]*.8+n.amb[3])*n.amb[2]}}
+  n.e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(2)}) scale(${Math.max(s,.001).toFixed(3)})`);
+  n.e.setAttribute('opacity',o.toFixed(3));
+  if(n.path){const d=val(n,'dr',t);n.path.setAttribute('stroke-dashoffset',(1-d).toFixed(4));n.path.style.visibility=d<.004?'hidden':''}
+ }
+ S.eyes.forEach((e,k)=>{const p=(t+.6+k*1.7)%3.7;e.setAttribute('transform',`translate(0 ${e.dataset.y}) scale(1 ${!calm&&p<.14?.12:1})`)});
+}
+
+/* ---------- the story. Every caption is five units long in scene time: caption n starts at 5n,
+   and scene() fits the moves under it to the seconds it has on screen ---------- */
+function build(){
+scene('Once upon a time',15,[C.b,C.bd,'#3b57f0'],[
+ [0,4.8,'Once upon a time, in a little house called the CMS, there lived a page.','從前，在一間叫 CMS 的小屋裡，住着一個頁面。','A CMS is where pages are written and kept.','CMS 是撰寫和保存頁面的地方。'],
+ [5,4.8,'Her name was Spring Gala, and she had one dream: to be seen by the whole town.','她叫「春日晚會」，有一個夢想：讓全鎮的人都看見她。'],
+ [10,5.3,'But outside, behind a bush, sat Fox. He wanted to see the guest list.','可是屋外的草叢後面，坐着一隻狐狸。狐狸想看賓客名單。']],S=>{
+ S.add(cms('CMS',C.c),205,F,{s:1.150});
+ const f=S.add(fox(),935,F+160,{o:0});S.add(grass,935,F+14);
+ const p=S.add(gala(),540,F+16,{s:1.150});S.jump(p,1,50);S.jump(p,1.700,30);
+ // her dream
+ const d=S.pop(`<g fill="#fff"><circle cx="-172" cy="82" r="20"/><circle cx="-208" cy="122" r="11"/><ellipse rx="215" ry="112"/></g>`+[-118,0,118].map(x=>`<g transform="translate(${x} 58) scale(.360)">${site(seen())}</g>`).join(''),850,150,6.600);
+ S.jump(p,7,50);S.jump(p,8.200,40);S.hide(d,10);
+ S.show(f,10.600,.1);S.to(f,10.600,.6,{y:F+2},'back');S.sway(f,3,1.300);S.pop(say('Guest list?',36),930,325,12.300);
+});
+
+scene('Mei writes the page',25,[C.y,C.yd,'#ffdc5c'],[
+ [0,6.5,'Mei, the editor, gave her a name tag called a uuid. Titles change. That tag never will.','編輯阿美給她一個名牌，叫 uuid。標題可以改，名牌永遠不變。','A uuid names a page everywhere. It is a name, not a password.','uuid 在任何地方都代表同一頁面。它是名稱，不是密碼。'],
+ [5,4.6,'Then she followed the blueprint, the list of what every event page needs.','然後她按照藍圖填寫，藍圖列明每個活動頁面需要甚麼。','Each type of page has a blueprint that lists its fields.','每類頁面都有一份藍圖，列明它的欄位。'],
+ [10,5,'She wrote the title in two languages. Everyone else would get the default.','她用中英文寫好標題。其他語言的讀者，會看到預設語言。','No translation? Readers get the default language.','沒有譯文時，讀者會看到預設語言。'],
+ [15,5.5,'The band could only come on the first of May. So Mei sent just the new date. Nothing else moved.','樂隊只有五月一日有空，阿美只送出新日期，其他內容絲毫不變。','A save changes only the fields that were sent.','儲存時，只會更改有送出的欄位。'],
+ [20,4.6,'And when she spilled tea all over the page, she went back to an earlier version.','後來她把茶打翻在頁面上，便回到較早的版本。','Each save can keep a version to go back to.','每次儲存都可以保留一個版本，方便日後還原。']],S=>{
+ const m=S.pop(mei(),120,F,.4,{s:1.100}),p=S.pop(gala(),410,F,.6,{s:1.100});
+ const u=S.pop(`<path d="M0 10V74" stroke="${C.i}" stroke-width="5"/>`+tag('uuid 0b0f4b1e…',32,C.i,C.w,1),410,190,1.800);S.sway(u,3);S.jump(m,1.600,24);S.jump(p,3.300,30);
+ // the blueprint
+ const K=[],k=n=>(K.push(n),n),X=835;
+ k(S.slide(box(450,470,C.b)+T('blueprint',0,-174,38,{f:C.w,m:1}),X,350,5.300,600));
+ const val=(v,y,t)=>S.pop(T(v,0,12,34,{a:'start'}),X-55,y,t);
+ ['title','date','venue'].forEach((n,i)=>k(S.pop(R(-200,-46,400,92,16,C.w)+T(n,-182,11,30,{a:'start',m:1,f:C.b}),X,245+i*112,5.900+i*.25)));
+ k(val('Spring Gala',245,7));const old=val('8 May',357,7.600);k(val('City Hall',469,8.200));S.jump(m,7,20);S.jump(m,8.200,20);
+ // two languages and a default
+ S.hide(old,10,.2);K.forEach(n=>{S.hide(n,10,.2);S.show(n,14.900)});S.show(old,14.900);
+ const L=[S.pop(box(450,470)+T('title',0,-174,40,{m:1}),X,350,10.200)];
+ [['en','Spring Gala',1],['zh-hant','春日晚會',1],['fr','?',0]].forEach(([c,v,ok],n)=>L.push(S.pop(R(-200,-46,400,92,16,ok?'#eef1ff':'none',ok?'':`stroke="${C.sd}" stroke-width="5" stroke-dasharray="12 10"`)+T(c,-182,11,28,{a:'start',m:1,f:C.b})+T(v,-28,13,36,{a:'start',raw:1}),X,245+n*112,10.500+n*.5)));
+ L.push(S.pop(tag('Default',26,C.b,C.w),X+145,192,12.600));const g=S.add(R(-105,-34,210,68,34,C.y)+T('Spring Gala',0,12,34,{raw:1}),X+65,245,{o:0});S.show(g,13,.1);S.hop(g,13,.8,X+65,469,40);L.push(g);L.forEach(n=>S.hide(n,14.700,.2));
+ // only the date
+ const n=S.pop(R(-70,-34,190,68,14,C.p)+T('1 May',-50,12,34,{a:'start'}),190,330,17);S.hop(n,17.800,.8,X-5,357,80);S.hide(old,18.500,.1);S.pulse(n,18.700,1.120);K.push(n);
+ // tea, and an earlier version
+ K.forEach(q=>S.hide(q,19.900,.2));
+ const tea=S.pop(`<path d="M-80-60C-40-120 20-70 60-90C110-100 100-30 80 0C110 50 50 80 10 60C-20 110-90 80-70 30C-120 10-110-40-80-60Z" fill="#a8632a"/><circle cx="104" cy="66" r="17" fill="#a8632a"/><circle cx="-108" cy="86" r="12" fill="#a8632a"/>`,410,430,20.600);S.jump(m,20.600,50);S.jump(p,20.700,20);
+ [1,2,3].forEach(v=>S.pop(big(1.600)+(v==3?`<path d="M-30-20C0-60 50-20 36 20C20 60-50 40-30-20Z" fill="#a8632a"/>`:'')+T('v'+v,0,136,38),665+(v-1)*150,330,21.300+v*.2));
+ S.pulse(S.pop(R(-66,-90,132,180,20,'none',`stroke="${C.b}" stroke-width="9"`),815,330,22.700),23);S.to(tea,23,.6,{s:.02},'in');S.hide(tea,23.500,.1);S.jump(p,23.800,50);
+});
+
+scene('Fox knocks',25,NIGHT,[
+ [0,5.7,'That night, Fox knocked in a fancy hat. “I’m an editor.” The house checked. He wasn’t.','那晚，狐狸戴着帽子來敲門：「我是編輯。」小屋一查，他不是。','Roles are checked again on every request.','每次收到請求，都會重新檢查角色。'],
+ [5,5.5,'So he made an account. But a new account is only a viewer, and viewers can’t open drafts.','於是他開了帳戶。但新帳戶只是檢視者，不能打開草稿。','New users start as viewers. By default, viewers can’t read drafts.','新使用者由檢視者開始。預設情況下，檢視者不能讀取草稿。'],
+ [10,5.1,'“Mei, make me an admin!” But she couldn’t. You can’t give away a power you don’t have.','「阿美，讓我做管理員！」她做不到。自己沒有的，不能送人。','Nobody can grant a permission they don’t have.','沒有人可以授予自己沒有的權限。'],
+ [15,5.7,'Even Ada, the last admin, couldn’t take off her own badge. Someone has to keep the keys.','連最後一位管理員艾達，也不能摘下徽章。總要有人保管鑰匙。','The last admin can’t lose the role.','最後一位管理員不能失去該角色。'],
+ [20,6.1,'And the party budget? Ada had hidden it. As far as Fox could tell, there was no such page.','晚會預算呢？艾達把它藏起來了。在狐狸眼中，沒有這一頁。','A page can be limited to certain people. Apart from admins, nobody else can find it, even by searching.','頁面可以限於特定的人。除管理員外，其他人連搜尋也找不到。']],S=>{
+ night(S);
+ // the hat trick
+ S.pop(cms('CMS',C.c),220,F,.3,{s:1.150});const f=S.slide(fox(1),680,F,.7,500,0,{s:1.200});S.hide(f,5,.15);
+ const a=S.pop(say('I’m an editor!',36),700,265,1.600);S.pulse(S.pop(cross(46),440,360,3.100),3.500);S.hide(a,4.800,.2);S.hide(S.nodes.at(-1),4.800,.2);
+ const f2=S.add(fox(),680,F,{s:1.200,o:0});S.show(f2,5,.15);S.jump(f2,5.200,30);S.to(f2,5.600,.6,{x:730});const hat=S.add(R(-62,-10,124,16,8,C.b)+R(-38,-74,76,70,8,C.b)+R(-38,-28,76,14,0,C.y),680,400,{o:0});S.show(hat,5,.1);S.to(hat,5.100,.9,{x:880,y:900,r:200},'in');
+ S.pop(tag('Viewer',42,C.sk),730,290,6.200);[400,490,580].forEach((x,n)=>S.pop(big(1.100,[C.pd,C.y,C.sk][n]),x-10,170,6.900+n*.15));S.pop(tag('Drafts',34),480,265,7.300);S.pop(badge(1.100),480,170,8);
+ // no borrowed power
+ S.clear(9.800);
+ const m=S.pop(mei(),260,F,10.200,{s:1.250}),g=S.pop(fox(),800,F,10.300,{s:1.200});S.jump(g,11,40);const b=S.pop(say('Make me an admin!',36),790,275,10.700);S.jump(g,11.700,30);
+ const t=S.pop(tag('Admin',42,C.c,C.w),260,290,12.200,{o:0});S.pop(cross(38),370,250,12.900);S.to(t,13.300,.7,{y:900,r:20},'in');S.hide(S.nodes.at(-1),14,.2);S.jump(m,12.900,16);
+ [m,g,b].forEach(n=>S.hide(n,14.800,.2));
+ // the last admin
+ const ad=S.pop(ada(),540,F,15.200,{s:1.450}),w=[S.pop(tag('Last admin',38),540,F+76,15.500)],r=S.pop(tag('Admin',46,C.c,C.w),540,215,15.900);[17,17.500,18].forEach(q=>{S.pulse(r,q,1.180);S.jump(ad,q,12)});w.push(S.pop(badge(),665,190,18.300),S.sway(S.pop(key(),770,440,18.600,{s:1.300}),4,2,4));
+ [ad,r,...w].forEach(n=>S.hide(n,19.800,.2));
+ // the hidden page
+ S.pop(ada(),130,F,20.200,{s:1.100});S.pop(page('Budget',C.y),390,F,20.400,{s:1.100});S.pop(badge(1.100),500,270,21);
+ S.pop(R(-6,0,12,470,6,C.sk,'opacity=".5"'),625,140,21.400);const h=S.slide(fox(),895,F,21.200,400,0,{s:1.200});S.pop(`<circle r="40" fill="none" stroke="${C.w}" stroke-width="13"/><path d="M30 30L66 66" stroke="${C.w}" stroke-width="17" stroke-linecap="round"/>`,720,430,21.900);S.to(S.nodes.at(-1),22.100,.5,{y:300},'io');S.to(S.nodes.at(-1),22.700,.5,{y:470},'io');S.pop(tag('Page not found',38),895,255,23.300);S.jump(h,23.300,20);
+});
+
+scene('Gala goes to town',35,[C.sk,C.sd,'#bcc8ff'],[
+ [0,5.6,'“Am I in town yet?” asked Gala in the morning. Not yet. Saving isn’t publishing.','早上，春日晚會問：「我進城了嗎？」還沒有。儲存不等於發佈。','A new page stays private until someone publishes it.','新頁面在有人發佈之前，不會公開。'],
+ [5,4.8,'So Mei pressed Publish. Click! The house took her picture, a snapshot.','於是阿美按下「發佈」。咔嚓！小屋為她拍了一張快照。','Publishing sends a snapshot, a copy of the draft at one moment.','發佈會送出快照，即草稿在某一刻的副本。'],
+ [10,4.8,'At the gate, a guard took out Mei’s phone number. Private things stay at home.','在閘口，守衛取走了阿美的電話號碼。私隱要留在家中。','Private fields are removed before anything leaves the CMS.','內容離開 CMS 之前，私隱欄位會先被移除。'],
+ [15,5,'Three copies flew off. The wind took one, but the other two still landed.','三份副本飛了出去。風吹走了一份，另外兩份仍順利到達。','If one target fails, the others go ahead, and the CMS says which failed.','一個目標失敗，其他目標仍會繼續，CMS 亦會指出哪個失敗。'],
+ [20,5,'The house sent it again, with the same number on it, so nobody could count it twice.','小屋再送一次，用的是同一個編號，所以不會重複計算。','A retry keeps its id, so a repeat is recognised.','重試會沿用同一個 id，因此能認出重複的操作。'],
+ [25,5.8,'And there she was, smiling from every screen in town! Fox looked closely. No guest list.','看！全鎮的螢幕上都有她的笑臉！狐狸看了又看，沒有賓客名單。','A website reads the published copy, never the draft.','網站讀取的是已發佈副本，絕不是草稿。'],
+ [30,5,'He tried the ticket page. Too early! It looked as if there was no such page.','他去看門票頁面，但來得太早，看起來就像沒有這一頁。','Start and end times are checked on every read.','每次讀取，都會檢查開始和結束時間。']],S=>{
+ const m=S.pop(mei(),170,F,.4,{s:1.200}),p=S.pop(gala(),480,F,.6,{s:1.150}),q=S.pop(say('Am I in town yet?',38),500,165,1.200),t=S.pop(tag('Draft',36,C.i,C.w),480,F+72,2.800),w=S.pop(site(T('?',0,-112,100,{f:C.sd})),890,F,.9);S.jump(p,1.300,40);S.jump(p,2,30);[q,t].forEach(n=>S.hide(n,4.900,.2));S.hide(w,5.900,.2);
+ // click
+ const b=S.pop(tag('Publish',42,C.b,C.w),170,300,5.200);S.jump(m,6.100,20);S.pulse(b,6.200,1.150);const fl=S.add('<circle r="520" fill="#fff"/>',540,360,{o:0});S.to(fl,6.900,.08,{o:.95},'lin');S.to(fl,7,.6,{o:0},'lin');
+ const row=(k,y,f=C.sk)=>R(-105,y-27,210,54,12,f)+T(k,0,y+11,32,{m:1});
+ const sh=S.add(box(260,330)+T('Snapshot',0,-110,38)+row('title',-52)+row('date',16),830,340,{o:0,s:.5}),ph=S.add(row('phone',0,C.p),830,424,{o:0,s:.5});[sh,ph].forEach(n=>{S.show(n,7.100,.1);S.to(n,7.100,.7,{s:1.150},'back')});S.to(ph,7.100,.7,{y:436},'back');
+ [m,p,b].forEach(n=>S.hide(n,9.800,.2));
+ // the gate
+ S.hop(sh,10.200,1,300,370,60);S.hop(ph,10.200,1,300,466,60);
+ const gt=S.add(`<path d="M-190 270V-190a30 30 0 0 1 30-30H160a30 30 0 0 1 30 30V270" fill="none" stroke="${C.b}" stroke-width="26" stroke-linecap="round"/><g transform="translate(0 -222)">${tag('Privacy check',36,C.b,C.w)}</g>`,300,-600);S.to(gt,10.300,.7,{y:350},'back');
+ const gd=S.pop(person(C.b,'#8a5a3c',C.i,1),610,F,10.700,{s:1.100});S.jump(gd,12.400,30);S.hop(ph,12.500,.9,645,300,60);S.pop(badge(.9),755,250,13.400);const lk=S.nodes.at(-1);[gd,ph,lk].forEach(n=>S.hide(n,14.900,.2));
+ // three copies
+ const ys=[140,350,560],art=[`<path d="M-50-34v68c0 30 100 30 100 0v-68" fill="${C.b}"/><ellipse cy="-34" rx="50" ry="20" fill="${C.sd}"/><path d="M-50 0c0 28 100 28 100 0" fill="none" stroke="#fff" stroke-width="5"/>`,`<g transform="translate(-14 -8)">${mini(C.sk)}</g><g transform="translate(16 10)">${mini(C.y)}</g>`,`<g transform="translate(0 56) scale(.620)">${buzz()}</g>`];
+ let bad;['Database','Files','Plugin'].forEach((k,n)=>{S.pop(box(250,186),915,ys[n],15.100+n*.15);S.pop(art[n],915,ys[n]-20,15.200+n*.15);S.pop(T(k,0,0,36),915,ys[n]+76,15.300+n*.15);
+  const c=S.add(big(1.200),300,350,{o:0});S.show(c,15.900,.1);
+  if(n!=1){S.hop(c,16,1.200,775,ys[n],40);S.hide(c,17.300,.15);S.pop(tick(34),1030,ys[n]-74,17.400)}
+  else{S.to(c,16,.8,{x:600,y:350},'io');S.to(c,16.900,1.200,{x:470,y:-120,r:-420},'in');bad=S.pop(cross(36),1030,276,18.300)}});
+ S.line('M560 420C640 400 640 300 570 310',16.700,{d:.6,w:10});const w1=S.nodes.at(-1);S.line('M620 470C720 440 700 260 610 250',16.900,{d:.6,w:10});[w1,S.nodes.at(-1)].forEach(n=>S.hide(n,18.300));
+ // the same number again
+ const c2=S.pop(big(1.200)+`<g transform="translate(0 100)">${tag('same id 7f3c',32,C.i,C.w)}</g>`,560,340,20.500);S.to(c2,22,.9,{x:750,s:.8});S.hide(c2,22.900,.15);S.hide(bad,22.900,.1);S.pulse(S.pop(tick(34),1030,276,23),23.500);
+ // on every screen
+ S.clear(24.700);[190,540,890].forEach((x,n)=>S.jump(S.pop(site(seen()),x,440,25.100+n*.3,{s:1.100}),26.200+n*.2,30));const f=S.slide(fox(),540,F+100,27,-900,0,{s:.95});S.pop(say('Guest list?',34,-2.500),735,525,28);S.jump(f,28,24);
+ // too early
+ S.clear(29.700);S.pop(site(gone()),690,F,30.100,{s:1.650});S.pop(fox(),230,F,30.200,{s:1.200});S.pop(`<circle r="66" fill="#fff" stroke="${C.i}" stroke-width="10"/><path d="M0-40V0L26 16" fill="none" stroke="${C.i}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`,230,140,30.700);S.pop(tag('Too early',38,C.y),230,265,31.500);
+});
+
+scene('Buzz wants to help',25,[C.b,C.bd,'#3b57f0'],[
+ [0,5.1,'A party needs helpers. In came Buzz, a plugin, with a long wish list.','晚會需要幫手。插件小蜂來了，帶着一張長長的願望清單。','A plugin shows a manifest, a list of what it would like to do.','插件會出示 manifest，列出它想做的事。'],
+ [5,7.1,'Ada read every line. Send invitations? Yes. Manage events? Yes. Read contacts? No.','艾達逐項細看。發送邀請？可以。管理活動？可以。讀取聯絡人？不行。','An admin decides on each request. Asking isn’t being allowed.','管理員逐項決定。提出要求，不代表已獲批准。'],
+ [10,5.9,'So Buzz tried to stamp it himself. Sweet, but no. Only a real admin can do that.','小蜂想自己蓋章。真可愛，但不行。只有管理員才可以。','A plugin can’t approve itself. Big changes need proof of a real admin, such as signing in again.','插件不能批准自己。重大更改須證明是管理員本人，例如再次登入。'],
+ [15,4.7,'Then the house and Buzz shared a secret, and used it to seal every letter.','然後，小屋和小蜂約定了一個密鑰，用它封好每一封信。','Calls are signed with a shared secret, a different one for each CMS.','呼叫以共用密鑰簽署，每個 CMS 的密鑰都不同。'],
+ [20,5.5,'Fox caught a letter and changed one word. The seal didn’t match. Straight into the bin!','狐狸攔住一封信，改了一個字。封印不符，丟進垃圾桶！','A request that was changed on the way is refused.','請求如在途中被更改，就會被拒絕。']],S=>{
+ // the wish list
+ const a=S.pop(ada(),120,F,.4,{s:1.150}),z=S.slide(buzz(),915,F,.7,500,0,{s:1.350});S.jump(z,1.500,50);S.jump(z,2.300,30);
+ S.pop(box(500,430)+R(-250,-215,500,84,22,C.y)+R(-250,-160,500,29,0,C.y)+T('I would like to…',0,-158,42),520,310,2);
+ [['Send invitations',6.300,1],['Manage events',7.200,1],['Read contacts',8.200,0]].forEach(([k,t,ok],n)=>{const y=230+n*104;S.pop(T(k,0,13,40,{a:'start'})+`<circle cx="410" r="32" fill="none" stroke="${C.sd}" stroke-width="5" stroke-dasharray="9 8"/>`,300,y,2.700+n*.35);const v=S.pop(ok?tick(36):cross(36),710,y,t);S.jump(a,t,22);if(!ok)S.pulse(v,11.900,1.400)});
+ // his own stamp
+ const st=S.pop(tag('OK!',46,C.c,C.w),915,340,10.500);S.hop(st,11.200,.7,690,400,70);S.jump(z,11.200,30);S.to(st,12.100,.9,{x:590,y:900,r:-70},'in');S.pop(tag('Sign in again',32,C.y),122,300,13);S.jump(a,13,24);
+ // a shared secret
+ S.clear(14.700);S.pop(cms('CMS',C.c),170,F,15.100);const y2=S.pop(buzz(),890,F,15.200,{s:1.350});
+ [[170,250],[890,300]].forEach(([x,y])=>{const k=S.pop(key(),540,250,15.700,{s:1.400});S.to(k,16.500,.8,{x,y,s:.9})});
+ const e=S.add(seal(),300,470,{o:0,s:1.200});S.show(e,17.300);S.hop(e,17.600,1.200,750,460,130);S.hide(e,18.900,.2);S.jump(y2,18.900,30);S.pop(tick(40,C.y,C.i),720,330,19);S.hide(S.nodes.at(-1),19.900,.2);
+ // one word
+ const l=S.add(seal(),750,460,{o:0,s:1.200}),f=S.slide(fox(),650,F+10,20.200,0,400,{s:1.100});S.show(l,20.200,.2);S.to(l,20.500,.8,{x:650,y:300});S.jump(f,21.300,20);
+ const x=S.add(R(-94,-60,188,120,12,C.pd)+T('changed',0,12,38),650,300,{o:0,r:-8});S.show(x,21.700,.1);S.hide(l,21.700,.1);S.pulse(x,21.800,1.150);S.to(x,22.400,.7,{x:430,y:260},'io');S.pop(bin(),440,F+20,20.600,{s:.8});S.pop(cross(42),430,165,23.100);S.hop(x,23.600,.7,440,460,60);S.to(x,23.600,.7,{s:.3,r:160});S.hide(x,24.200,.1);
+});
+
+scene('Nothing but stars',25,[C.p,C.pd,'#ffb0c4'],[
+ [0,4.9,'“Buzz, my friend,” said Fox. “Just tell me who’s on the guest list.”','狐狸說：「小蜂，好朋友，告訴我名單上有誰吧。」','A plugin must say which of its fields are about people.','插件必須說明哪些欄位涉及個人資料。'],
+ [5,4.1,'Buzz looked. But where the names should be, he saw only stars.','小蜂看了看。本來是名字的地方，只有星號。','By default, plugins see stars instead of personal data.','插件預設只會看到星號，而不是個人資料。'],
+ [10,4.9,'“Then search for anyone starting with F!” The house said no. You can’t guess your way in.','「那就搜尋 F 字頭的人！」小屋拒絕了。靠猜是進不來的。','Searching can’t reveal a hidden value. With approval, a plugin may look up one exact email.','搜尋不能揭露隱藏的值。經批准，插件可查找一個完整電郵。'],
+ [15,4.1,'“And their allergies?” Never. Health notes don’t go on any website.','「有誰食物敏感？」不行。健康資料永不放上網站。','Sensitive and health data are never published.','敏感和健康資料永不發佈。'],
+ [20,5.2,'Even Buzz’s own screens stayed behind glass, running only what Ada had approved.','連小蜂的畫面也留在玻璃後，只執行艾達批准的程式。','A plugin’s screens stay in an isolated frame until an admin trusts it. Only approved scripts run.','插件的畫面留在隔離框內，直至管理員信任它。只有已批准的程式碼可以執行。']],S=>{
+ const f=S.pop(fox(),130,F,.4,{s:1.150}),z=S.pop(buzz(),935,F,.6,{s:1.300}),q=S.pop(say('Who’s on the list?',30),168,265,1.300);S.jump(f,1.300,30);
+ const card=[S.pop(box(440,420)+R(-220,-210,440,80,22,C.i)+R(-220,-155,440,25,0,C.i)+T('Guest list',0,-156,42,{f:C.w}),570,330,.9)];S.hide(q,4.900,.2);
+ ['Name','Email','Phone'].forEach((k,n)=>{const y=265+n*96;card.push(S.pop(R(-198,-40,396,80,14,'#f1f3ff')+T(k,-180,12,32,{a:'start',f:C.b}),570,y,1.200+n*.2));const r=S.pop(R(-65,-10,170,20,10,C.sd),600,y,1.500+n*.2);S.hide(r,6.300+n*.4,.15);card.push(S.pop(T('***',0,37,68,{a:'start'}),545,y,6.400+n*.4))});
+ S.jump(z,5.600,24);S.jump(z,6.400,30);
+ // no guessing
+ card.forEach(n=>S.hide(n,9.900,.2));const s1=[S.pop(R(-240,-56,480,112,56,C.w,`stroke="${C.b}" stroke-width="8"`)+`<circle cx="-180" cy="-6" r="18" fill="none" stroke="${C.b}" stroke-width="8"/><path d="M-167 9L-152 24" stroke="${C.b}" stroke-width="11" stroke-linecap="round"/>`+T('F…',-130,14,42,{a:'start',m:1}),560,250,10.300),S.pop(cross(46),800,200,12.300),S.pop(tag('Refused',42,C.c,C.w),560,400,12.600)];S.jump(f,10.500,40);S.jump(z,12.300,16);s1.push(z);
+ s1.forEach(n=>S.hide(n,14.800,.2));
+ // health notes stay
+ S.pop(site(T('?',0,-112,100,{f:C.sd})),900,F,15.200);const s2=[S.nodes.at(-1),S.pop(R(-150,-120,300,240,20,C.c)+T('Health note',0,-50,40,{f:C.w})+R(-105,-10,210,16,8,C.w)+R(-105,28,210,16,8,C.w)+R(-105,66,130,16,8,C.w),430,300,15.300)],hn=s2[1];S.to(hn,16.400,.6,{x:560},'io');S.to(hn,17.100,.4,{x:410},'out');s2.push(S.pop(cross(50),690,300,17),S.pop(badge(),585,172,18));
+ [f,...s2].forEach(n=>S.hide(n,19.800,.2));
+ // behind glass
+ S.pop(box(900,540)+R(-450,-270,900,70,22,C.i)+R(-450,-225,900,25,0,C.i)+T('CMS',0,-222,38,{f:C.w}),540,340,20.200);
+ S.pop(buzz(),760,565,20.500,{s:1.300});S.pop(R(-195,-175,390,350,24,C.sk,`fill-opacity=".450" stroke="${C.b}" stroke-width="10"`)+`<path d="M-150-20L-40-140M-150 50L20-140" stroke="#fff" stroke-width="13" opacity=".7" stroke-linecap="round"/>`,760,405,20.800);
+ S.pop(tag('approved.js',34,C.sk,C.i,1),290,310,21.600);S.pop(tick(32),475,310,22.200);const j=S.pop(tag('other.js',34,C.sk,C.i,1),290,440,22.600);S.pop(cross(32),475,440,23.200);S.to(j,23.700,.4,{o:.35},'lin');
+});
+
+scene('The house across the river',20,[C.y,C.yd,'#ffdc5c'],[
+ [0,5.5,'Across the river stood a second house. Ada sent it her settings, but never her secrets.','河對岸有另一間小屋。艾達把設定送過去，但絕不包括秘密。','A settings file never holds pages, users or secrets.','設定檔絕不包含頁面、使用者或密鑰。'],
+ [5,5.2,'It kept a copy of Gala, to help with the food. But the first house still owned her.','它保留了春日晚會的複本，幫忙準備食物。但她仍屬於第一間小屋。','Two CMSs can share a page. One owns it, the other keeps a private copy.','兩個 CMS 可以共用頁面。一方是來源，另一方保留私人複本。'],
+ [10,6.8,'One day, both houses changed her. The copy was on revision fifteen. Gala was already on sixteen.','有一天，兩邊都改了她。複本依據修訂號十五，但她已是十六。','A change to a copy goes back with the revision it was based on.','複本的變更，會連同所依據的修訂號一併送回。'],
+ [15,5.5,'“Stop,” said the house. “Let’s compare first.” And nobody’s work was lost.','「等等，」小屋說：「先比較一下。」誰的心血都沒有白費。','If the original has moved on, the change is refused, and the two are compared.','來源頁面已有改動時，變更會被拒絕，雙方先作比較。']],S=>{
+ S.pop(`<path d="M-26-14H26C10 40 60 70 90 130C130 220 150 600 150 3000H-150C-150 600-190 230-110 140C-60 80-50 40-26-14Z" fill="${C.b}"/><path d="M-10 60c18 10 30 10 48 0M-40 130c18 10 30 10 48 0" fill="none" stroke="${C.sd}" stroke-width="7" stroke-linecap="round"/>`,540,F,.1);
+ S.pop(cms('CMS A',C.c),190,F,.3);S.pop(cms('CMS B',C.pd),890,F,.8);
+ // settings, never secrets
+ const s=S.pop(`${R(-60,-76,120,152,12,C.w)}<path d="M-36-38H36M-36 0H36M-36 38H36" stroke="${C.b}" stroke-width="8" stroke-linecap="round"/><circle cx="14" cy="-38" r="12" fill="${C.c}"/><circle cx="-16" r="12" fill="${C.c}"/><circle cx="20" cy="38" r="12" fill="${C.c}"/>`,190,205,1.500),L=[s,S.pop(tag('Settings file',34),190,90,1.700)];S.hop(s,2.200,1.100,890,205,60);S.hop(L[1],2.200,1.100,890,90,60);
+ ['Pages','Users','Secrets'].forEach((k,n)=>{L.push(S.pop(tag(k,34,C.i,C.w),480,240+n*80,3.300+n*.25),S.pop(cross(24),620,240+n*80,3.500+n*.25))});L.forEach(n=>S.hide(n,4.900,.2));
+ // one owner, one copy
+ const p=S.pop(big(1.700),190,210,5.300),q=S.add(big(1.700),190,210,{o:0});S.show(q,6.200,.1);S.hop(q,6.300,1.100,890,210,120);const o=S.pop(tag('Owner',36,C.i,C.w),190,88,8.300),c=S.pop(tag('Copy',36),890,88,7.500);[o,c].forEach(n=>S.hide(n,9.900,.2));S.jump(p,8.400,24);
+ // two edits
+ const rev=(n,x,t)=>S.pop(tag('Revision '+n,36,C.i,C.w),x,88,t),r1=rev(15,190,10.200);rev(15,890,10.200);S.hide(r1,11.500,.1);S.jump(p,11.300,30);S.jump(q,11.300,30);S.pulse(rev(16,190,11.500),12);
+ const b=S.pop(tag('Based on 15',36,C.w),705,215,12);S.hop(b,12.900,1.200,385,215,60);
+ // compare
+ S.pop(cross(44),385,130,15.200);const xx=S.nodes.at(-1);S.pulse(xx,15.500);S.to(b,15.700,.5,{x:540},'out');S.hide(b,16.400,.2);S.hide(xx,17,.2);
+ S.pop(box(376,350)+T('Compare',0,-108,48),540,320,16.600);S.pop(R(-80,-56,160,112,16,C.p)+T('Owner',0,13,38),452,320,17);S.pop(R(-80,-56,160,112,16,C.sk)+T('Copy',0,13,38),628,320,17.200);S.pop(tick(40),540,440,18.600);
+});
+
+scene('The worst day',25,[C.b,C.bd,'#3b57f0'],[
+ [0,5.4,'Then came the worst day. Sam was tidying up, and dropped Gala in the trash!','然後，最糟的一天來了。阿森收拾時，把春日晚會丟進了回收筒！','By default, moderators can publish and delete, but not write.','預設情況下，審閱者可發佈及刪除，但不可撰寫。'],
+ [5,5.7,'All over town, her picture went dark. One screen stayed on, so the house kept trying.','全鎮的螢幕都暗了。有一個還亮着，小屋便不斷重試。','Deleting takes the public copies down. The CMS keeps trying until all are gone.','刪除會撤回公開副本。CMS 會不斷重試，直至全部撤回。'],
+ [10,5.4,'“Who did this?” asked Ada. The audit log knew. And nobody could change it, not even Ada.','艾達問：「是誰做的？」審計日誌知道。連她也不能改動一個字。','The audit log records who did what. Not even an admin can edit it.','審計日誌記錄誰做了甚麼，連管理員也不能更改。'],
+ [15,5.6,'Luckily, only a purge is forever. Sam lifted her out of the trash, name tag and all.','幸好，只有清除才是永久的。阿森把她救出來，名牌也還在。','After a purge, plugins must delete their copies too, unless the law says keep them.','清除後，插件也必須刪除所保留的內容，除非法律要求保留。'],
+ [20,5,'She was a draft again. So Mei pressed Publish once more, and the town lit up.','她變回了草稿。阿美再按一次「發佈」，全鎮又亮起來了。','A restored page is not published again by itself.','還原後的頁面，不會自動重新發佈。']],S=>{
+ // oh no
+ [[170,110,1.200],[520,70,1],[900,120,1.300]].forEach(([x,y,s])=>S.sway(S.add(`<g fill="${C.sd}"><ellipse cx="-60" cy="10" rx="60" ry="36"/><ellipse cx="60" cy="10" rx="66" ry="38"/><ellipse cy="-12" rx="66" ry="48"/></g>`,x,y,{s}),4,.8));
+ const s=S.pop(sam(),190,F,.4,{s:1.200}),b=S.pop(bin(),850,F,.6,{s:1.250}),t=S.pop(tag('Moderator',34),190,F+72,.7),p=S.pop(gala(),500,F,.7);S.jump(s,2.300,40);S.hop(p,2.600,1,850,F-130,220);S.to(p,2.600,1,{s:.6,r:14});S.to(p,3.600,.3,{y:F-60,s:.45});S.hide(p,3.800,.1);S.jump(b,3.800,16);[s,b,t].forEach(n=>S.hide(n,4.800,.2));
+ // the screens go dark
+ const X=[190,540,890];X.forEach((x,n)=>{const w=S.pop(site(seen()),x,F-30,5.100+n*.1,{s:1.100}),d=S.add(dark,x,F-30,{s:1.100,o:0}),at=[6.300,9,6.700][n];S.show(d,at,.12);const k=S.pop(tick(34,C.y,C.i),x,F+50,at+.2);[w,d,k].forEach(q=>S.hide(q,9.800,.2));if(n==1)[7.300,8,8.700].forEach(q=>S.jump(w,q,22))});
+ S.hide(S.pop(tag('Trying again',36),540,F+50,7.200),9,.1);
+ // the log
+ const L=[S.pop(ada(),130,F,10.200,{s:1.200}),S.pop(box(600,372)+R(-300,-186,600,84,22,C.i)+R(-300,-131,600,29,0,C.i)+T('Audit log',0,-129,42,{f:C.w}),650,336,10.300)];
+ [['14:02','Sam','Move to trash'],['13:47','Mei','Save'],['13:20','Ada','Allow plugin']].forEach(([h,w,d],n)=>L.push(S.pop(R(-275,-36,550,72,14,n?'#eef1ff':C.y)+T(h,-255,10,28,{a:'start',m:1})+T(w,-135,11,32,{a:'start',f:C.b})+T(d,-50,11,32,{a:'start'}),650,285+n*86,10.800+n*.2)));
+ S.pulse(L[2],12,1.060);const pe=S.pop(`<g transform="rotate(40)">${R(-12,-90,24,90,4,C.y)}<path d="M-12 0H12L0 26Z" fill="${C.i}"/>${R(-12,-100,24,18,4,C.pd)}</g>`,330,240,12.700,{s:1.200});S.to(pe,13,.4,{x:420,y:260});S.to(pe,13.500,.5,{x:300,y:170,r:-30},'out');L.push(pe,S.pop(badge(1.100),945,170,13.500));L.forEach(n=>S.hide(n,14.800,.2));
+ // out again
+ const s3=S.pop(sam(),200,F,15.200,{s:1.200}),b3=S.pop(bin(),850,F,15.200,{s:1.250}),g=S.add(gala(),850,F-100,{o:0,s:.5});S.jump(s3,17,30);S.show(g,17.100,.1);S.hop(g,17.100,1.100,520,F,230);S.to(g,17.100,1.100,{s:1.100});const u=S.pop(tag('uuid 0b0f4b1e…',32,C.i,C.w,1),520,200,18.500);S.jump(g,18.600,30);
+ [s3,b3,u].forEach(n=>S.hide(n,19.800,.2));
+ // publish once more
+ S.to(g,20,.6,{x:430});const m=S.pop(mei(),150,F,20.200,{s:1.200}),dr=S.pop(tag('Draft',36,C.i,C.w),430,F+72,20.500),pb=S.pop(tag('Publish',42,C.y),150,300,21.200);S.pulse(pb,22.200,1.150);S.hide(dr,22.700,.2);S.jump(m,22.100,20);
+ [[730,380],[950,380],[840,F]].forEach(([x,y],n)=>{S.pop(site(seen()),x,y,20.700+n*.1,{s:.68});const d=S.add(dark,x,y,{s:.68,o:0});S.show(d,20.700+n*.1,.2);S.hide(d,22.700+n*.25,.12)});S.jump(g,23.300,50);S.jump(g,24,30);
+});
+
+scene('The night before',30,[C.y,C.yd,'#ffdc5c'],[
+ [0,5.4,'The night before the party, Mei and Alex wrote on one page, each seeing where the other was.','晚會前夕，阿美和阿力一起編輯，互相看到對方在哪裡。','People can edit together, and see who is in which field.','多人可以一起編輯，並看到誰在哪個欄位。'],
+ [5,3.8,'The door team shared one login, but each had a PIN of their own.','接待組共用一個登入帳戶，但各有自己的 PIN。','Sub-accounts share a login. Each person has their own permissions.','子帳戶共用一個登入，但各人有自己的權限。'],
+ [10,5.6,'Posters went into the media store. A strange file called surprise.html did not.','海報放進了媒體庫。一個叫 surprise.html 的奇怪檔案，就不行。','Risky file types are refused.','有風險的檔案類型會被拒絕。'],
+ [15,4.9,'Invitations cost credits. One batch failed, so the credits came back.','發送邀請要用點數。有一批失敗了，點數便退回來。','If paid work fails, the credits are returned.','已付費的工作如果失敗，點數便會退回。'],
+ [20,5.9,'While the house slept, Buzz sent the rest. Ada had allowed that job, and could stop it any time.','小屋睡着時，小蜂發出其餘的。這項工作由艾達批准，可隨時停止。','A plugin can work while nobody is signed in, if an admin allows the job.','只要管理員准許，沒有人登入時插件也可以工作。'],
+ [25,5.8,'There was room for five hundred guests. By midnight, the list had 499.','晚會可容納五百位賓客。到了午夜，已有四百九十九位。','An admin can set limits, such as 500 guests per event.','管理員可設定上限，例如每場活動 500 位賓客。']],S=>{
+ // together on one page
+ const a=S.pop(mei(),120,F,.4,{s:1.150}),b=S.pop(alex(),960,F,.5,{s:1.150});S.pop(box(520,460),540,340,.7);
+ [['title','Spring Gala',C.pd,'Mei',2],['venue','City Hall',C.b,'Alex',2.700]].forEach(([k,v,c,w,t],n)=>{const y=245+n*180;S.pop(R(-225,-52,450,104,18,'#eef1ff')+T(k,-200,12,32,{a:'start',m:1,f:C.b})+T(v,-50,13,38,{a:'start'}),540,y,1+n*.2);S.pop(R(-231,-58,462,116,24,'none',`stroke="${c}" stroke-width="9"`),540,y,t);S.pop(tag(w,30,c,n?C.w:C.i),700,y-58,t+.1)});S.jump(a,2,24);S.jump(b,2.700,24);
+ // one login, three pins
+ S.clear(4.800);S.pop(tag('Shared login',42,C.i,C.w),540,130,5.200);[[C.pd,'#ffd9b8','#7a3d1d',2],[C.b,'#c98b5e',C.i,0],[C.w,'#8a5a3c','#2a1a16',3]].forEach((q,n)=>{const x=210+n*330;S.line(`M540 160L${x} 250`,5.500+n*.1,{c:C.i,w:7,d:.4});const h=S.pop(person(...q),x,F,5.500+n*.2,{s:1.200});S.pop(tag('PIN ••••',34,C.w),x,290,6.700+n*.5);S.jump(h,6.700+n*.5,22)});
+ // posters, and one odd file
+ S.clear(9.800);S.pop(mei(),400,F,10,{s:1.150});S.pop(box(420,360,C.b)+T('Media',0,140,46,{f:C.w}),780,350,10.100);const pic=c=>R(-62,-48,124,96,12,C.w)+R(-54,-40,108,80,8,c)+`<circle cx="24" cy="-16" r="11" fill="${C.w}"/><path d="M-54 32L-20-8L8 20L24 6L54 34V40H-54Z" fill="${C.i}" opacity=".55"/>`;
+ [C.pd,C.y,C.sk].forEach((c,n)=>{const q=S.pop(pic(c),170,180+n*120,10.300+n*.12);S.hop(q,11+n*.35,.8,[665,800,730][n]+20,[270,270,385][n],80)});
+ const h=S.pop(R(-150,-42,300,84,16,C.c)+T('surprise.html',0,11,32,{f:C.w,m:1}),190,545,12.500);S.hop(h,13,.6,560,430,60);S.to(h,13.600,.8,{x:380,y:900,r:-60},'in');S.pop(cross(46),560,300,13.500);
+ // credits come back
+ S.clear(14.800);S.pop(box(330,330)+T('My credits',0,120,40),210,350,15.100);S.pop(box(400,330,C.sk)+T('Send invitations',0,120,38),850,350,15.200);const e=S.pop(seal(),850,320,15.400,{s:1.400});
+ [0,1,2,3].forEach(n=>{const q=S.pop(coin,150+n%2*110,275+(n>>1)*80,15.500+n*.08,{s:1.200});S.hop(q,16.200+n*.12,.7,720+n*85,220,90);S.hop(q,18.200+n*.12,.7,150+n%2*110,275+(n>>1)*80,110)});S.pop(cross(46),850,320,17.300);S.pop(tag('Failed',36,C.c,C.w),850,560,17.400);S.jump(e,17.300,16);
+ // while the house sleeps
+ S.clear(19.800);S.pop(R(-520,-330,1040,660,30,C.i)+`<g transform="translate(400 -230)">${moon}</g>`,540,370,20);S.pop(cms('CMS',C.c),220,F,20.200);[0,1,2].forEach(n=>{const q=S.add(T('z',0,0,40+n*14,{f:C.w}),310+n*42,270-n*56,{o:0});S.show(q,20.800+n*.4);S.sway(q,5,1.500)});
+ const z=S.pop(nightBuzz(),620,F,20.400,{s:1.200});[0,1,2].forEach(n=>{const q=S.add(seal(),640,430,{o:0,s:.7});S.show(q,21.300+n*.6,.1);S.hop(q,21.300+n*.6,1.200,1000,330+n*90,110);S.hide(q,22.400+n*.6,.15);S.jump(z,21.300+n*.6,18)});S.pop(tag('Allowed by Ada',34,C.y),620,320,23.200);
+ // one seat left
+ S.clear(24.800);S.pop(box(820,400)+T('Guests',0,-120,50),540,340,25.100);S.pop(R(-350,-30,700,60,30,'#eef1ff'),540,330,25.300);S.line('M220 330H838',25.800,{c:C.b,w:44,d:1.800});const c1=S.pop(T('120 / 500',0,0,72),540,460,25.600);S.hide(c1,26.700,.1);const c2=S.pop(T('350 / 500',0,0,72),540,460,26.700);S.hide(c2,27.600,.1);S.pulse(S.pop(T('499 / 500',0,0,72),540,460,27.600),28.200,1.150);
+});
+
+scene('Fox asks',30,NIGHT,[
+ [0,4.7,'Fox sat down in the grass. He had tried every door and every window.','狐狸坐在草地上。每扇門、每扇窗，他都試過了。'],
+ [5,4.1,'Then he saw it. A little form on the website: “Would you like to come?”','這時，他看見網站上有一張小表格：「你想來嗎？」'],
+ [10,5.4,'Nobody had ever asked him that. He wrote: “Yes, please! Am I on the list?”','從來沒有人這樣問過他。他寫道：「想！名單上有我嗎？」','Visitors can reply. The website only adds replies. It never changes or deletes one.','訪客可以回覆。網站只會新增回覆，絕不更改或刪除。'],
+ [15,6,'The house picked up his reply, just once, and made a draft. Nobody outside could see it.','小屋收下他的回覆，只收一次，變成草稿。外面沒有人看得到。','Replies are never published, and never imported twice.','回覆永不發佈，也不會重複匯入。'],
+ [20,5.9,'Mei smiled. “Oh, Fox! Is that all you wanted to know?” And she wrote down guest five hundred.','阿美笑了：「狐狸，原來你只想知道這個？」她寫下第五百位賓客。'],
+ [25,5.6,'Buzz sent him a signed link. It opened one page: his very own invitation.','小蜂給他一條簽署連結，只能打開一個頁面：他自己的邀請函。','With approval, a signed link can show ordinary personal data from one page, until it expires.','經批准，簽署連結可顯示一個頁面的一般個人資料，直至到期。']],S=>{
+ night(S);
+ // tired
+ const f=S.pop(fox(),540,F+20,.4,{s:1.500});S.to(f,2,1,{y:F+34});[[250,.8],[840,1]].forEach(([x,t])=>{S.pop(`${R(-75,-250,150,250,12,C.b)}<circle cx="48" cy="-120" r="10" fill="${C.y}"/>`,x,F,t);S.pop(badge(.9),x,F-190,t+.5)});S.clear(4.800,f);
+ // the little form
+ S.to(f,5,.8,{x:200,y:F,s:1.250});const form=site(T('Would you like',0,-178,30)+T('to come?',0,-142,30)+R(-66,-118,132,46,23,C.b)+T('Yes',0,-85,30,{f:C.w}));
+ S.pop('<circle r="330" fill="#fff" opacity=".08"/>',730,360,6);const w=S.pop(form,730,F,5.700,{s:1.700});S.jump(f,7.200,40);
+ const r=S.pop(tag('Yes, please!',40,C.y),230,270,11.500);S.jump(f,11.300,50);S.hop(r,13,1,730,400,120);S.to(r,13.900,.4,{s:.2});S.hide(r,14.100,.2);S.jump(w,14,14);
+ // in goes the reply
+ S.clear(14.800);
+ S.pop(cms('CMS',C.c),220,F,15.100,{s:1.150});S.pop('<circle r="235" fill="#fff" opacity=".1"/>',850,440,15.100);const st=S.pop(site(T('Yes, please!',0,-128,38)),850,F,15.200,{s:1.200});const c=S.add(tag('Yes, please!',36,C.y),850,460,{o:0});S.show(c,16);S.hop(c,16.200,1.200,270,200,120);S.hide(c,17.400,.2);S.jump(st,16.200,14);
+ S.pop(page('Reply',C.y,0),520,F-20,17.500);S.pop(tag('Draft',36,C.w),520,F+50,17.800);S.pop(tag('Never public',34,C.c,C.w),850,215,18.300);
+ // number five hundred
+ S.clear(19.800);
+ const m=S.pop(mei(),190,F,20.200,{s:1.300});S.jump(m,21,30);S.pop(box(460,400)+R(-230,-200,460,80,22,C.b)+R(-230,-150,460,30,0,C.b)+T('Guest list',0,-147,42,{f:C.w}),570,350,20.400);
+ S.pop(R(-205,-42,410,84,14,'#eef1ff')+T('499',-185,13,36,{a:'start',m:1,f:C.b})+T('Alex',-80,13,38,{a:'start'}),570,300,20.600);const g=S.pop(R(-205,-52,410,104,16,C.y)+T('500',-185,14,40,{a:'start',m:1,f:C.b})+T('Fox',-70,16,50,{a:'start'}),570,425,23);S.pulse(g,23.500,1.120);const f2=S.pop(fox(),925,F,20.700,{s:1.200});[23.200,23.800,24.400].forEach(t=>S.jump(f2,t,50));
+ // his own page
+ S.clear(24.800,f2);S.to(f2,25,.7,{x:890});const z=S.pop(nightBuzz(),170,F,25.200,{s:1.300});const e=S.pop(seal(),240,380,25.600,{s:1.200});S.hop(e,26.100,1.100,540,340,120);S.jump(z,26.100,24);S.hide(e,27.200,.15);
+ S.pop(box(420,420)+R(-190,-190,380,150,14,C.pd)+`<path d="M-160-176l40 10-26 34ZM-80-160l42 5-24 34ZM0-154l42 0-21 34ZM80-160l42-6-18 36Z" fill="${C.y}"/>`+T('Dear Fox,',0,20,46)+T('you are invited!',0,76,40)+T('1 May',0,150,50,{f:C.b}),540,340,27.200);S.pop(tag('Signed link',34,C.y),540,590,27.700);S.jump(f2,27.800,50);S.jump(f2,28.600,40);
+});
+
+scene('The first of May',25,[C.b,C.bd,'#3b57f0'],[
+ [0,4.7,'On the first of May, the whole town danced. And Fox danced the longest.','五月一日，全鎮的人都在跳舞。跳得最久的，是狐狸。'],
+ [5,4.4,'When it was over, Gala’s time was up, and the screens went quiet.','晚會結束，春日晚會的時間到了，螢幕也靜了下來。','After its end time, a page looks as if it doesn’t exist.','過了結束時間，頁面看起來就像不存在一樣。'],
+ [10,5.7,'Buzz packed up and left. His key stopped working, but every page he’d made stayed safe.','小蜂收拾行李離開。他的鑰匙失效了，但他建立的頁面都安然無恙。','Remove a plugin and its access ends. Its pages and their privacy rules stay.','移除插件後，存取便會終止，但頁面和私隱規則都會保留。'],
+ [15,6.4,'And Fox understood at last. The locks weren’t there to keep him out. They were there so everyone could come in safely.','狐狸終於明白了。那些鎖不是要把他拒諸門外，而是讓每個人都能安心進來。'],
+ [20,8.9,'That’s the Worker CMS Protocol. Follow its rules, and your CMS, plugin or website can join the party too.','這就是 Worker CMS 協定。按照規則，你的 CMS、插件或網站也能加入晚會。','<a href="https://github.com/LionRockJS/worker-cms-protocol" target="_blank" rel="noopener">Read the full protocol</a> in English or 繁體中文.','<a href="https://github.com/LionRockJS/worker-cms-protocol/tree/main/zh-hant" target="_blank" rel="noopener">閱讀完整協定</a>，備有繁體中文及英文版。']],S=>{
+ // everybody dances
+ const flags=S.add(`<path d="M-40 60Q270 170 540 90Q810 170 1120 60" fill="none" stroke="${C.i}" stroke-width="6"/>`+[...Array(12)].map((_,n)=>{const x=20+n*95;const y=60+Math.sin(((x+40)%580)/580*3.140)*52+(x>540?6:0);return `<path d="M${x-24} ${y}h48l-24 50Z" fill="${[C.y,C.pd,C.c,C.sk][n%4]}"/>`}).join(''),0,0);
+ const cast=[[mei(),110],[buzz(),275],[gala(),500],[fox(),720],[ada(),870],[sam(),1000]].map(([h,x],n)=>{const q=S.pop(h,x,F+(n%2?26:6),.3+n*.12,{s:n==2?1.050:n==3?1.150:.95});for(let t=1+n*.13;t<4.600;t+=.66)S.jump(q,t,n==3?70:38);return q});
+ for(let k=0;k<26;k++){const c=S.add(k%3?R(-9,-14,18,28,4,[C.y,C.pd,C.w,C.c][k%4]):`<circle r="11" fill="${[C.y,C.pd,C.w][k%3]}"/>`,20+k*41,-60-k%5*70);S.to(c,.6+k%7*.15,3.600+k%4*.4,{y:900,r:k%2?300:-260},'lin')}
+ // the screens go quiet
+ S.clear(4.900);[190,540,890].forEach((x,n)=>{S.pop(site(gone()),x,F-40,5.200+n*.1,{s:1.100});const g=S.pop(R(-138,-224,276,164,8,C.w)+seen(),x,F-40,5.250+n*.1,{s:1.100});S.hide(g,7.300+n*.4,.3)});S.pop(tag('Ended',38,C.y),540,140,8.400);
+ // goodbye, Buzz
+ S.clear(9.800);S.pop(cms('CMS',C.c),190,F,10.100,{s:1.100});const z=S.pop(buzz()+`<g transform="translate(108 -8)">${R(-34,-56,68,56,10,C.c)}<path d="M-14-56V-70H14V-56" fill="none" stroke="${C.i}" stroke-width="8"/></g>`,740,F,10.200,{s:1.150});
+ [430,540,650].forEach((x,n)=>{S.pop(big(1.300),x,200,10.400+n*.12);S.pop(badge(.65),x+46,150,13.300+n*.2)});S.jump(z,11,24);[0,1,2].forEach(n=>S.hop(z,11.600+n*.6,.55,820+n*180,F,40));const k=S.pop(key(),640,420,11.200,{s:1.100});S.to(k,12.800,.7,{y:900,r:120},'in');S.pop(tag('Access ended',34,C.c,C.w),800,400,13);S.pop(tag('Pages stay',36),540,315,13.700);
+ // he understood
+ S.clear(14.800);S.pop(cms('CMS',C.c),210,F,15.100,{s:1.150});const g=S.pop(gala(),560,F+10,15.300,{s:1.100}),f=S.pop(fox(),850,F+16,15.500,{s:1.450});S.pop(badge(1.300),705,190,16);const u=S.nodes.at(-1);S.to(u,18,.5,{s:.02},'in');S.hide(u,18.500,.1);S.pop(`<path d="M0 40C-90-20-50-84 0-40C50-84 90-20 0 40Z" fill="${C.pd}"/>`,705,190,18.500,{s:1.300});S.jump(f,18.600,40);S.jump(g,18.800,40);
+ // join the party
+ S.clear(19.800);S.pop(cms('CMS',C.c),130,F-10,20.100,{s:.95});S.pop(site(seen()),945,F-10,20.200,{s:.95});
+ [[mei(),300,.8],[buzz(),430,.95],[gala(),590,1],[fox(),760,1]].forEach(([h,x,s],n)=>{const q=S.pop(h,x,F+50,20.400+n*.15,{s});[21.500,22.700,23.900].forEach(t=>S.jump(q,t+n*.12,44))});
+ for(let k=0;k<26;k++){const c=S.add(k%3?R(-9,-14,18,28,4,[C.y,C.pd,C.w,C.c][k%4]):`<circle r="11" fill="${[C.y,C.pd,C.w][k%3]}"/>`,20+k*41,-60-k%5*70);S.to(c,21+k%7*.2,3+k%4*.3,{y:900,r:k%2?300:-260},'lin')}
+ S.pop(tag('Worker CMS Protocol',46,C.y),540,130,21);
+});
+}
+build();
+
+/* ---------- player ---------- */
+const $=i=>document.getElementById(i),END=scenes.reduce((a,s)=>a+s.dur,0),speeds=[1,1.250,1.500,.75];
+let t=0,on=false,last=0,sp=0,started=false,shown='';
+$('bar').innerHTML=scenes.map(s=>`<i style="flex:${s.dur} 1 0"><b></b></i>`).join('');
+const fills=[...$('bar').querySelectorAll('b')],mmss=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+const at=x=>{let k=scenes.length-1;while(k&&x<scenes[k].start)k--;return k};
+function render(){
+ const k=at(t),S=scenes[k],l=t-S.start;
+ scenes.forEach((s,n)=>{const v=n==k||(n==k-1&&l<1);s.g.style.display=v?'':'none';if(v)draw(s,n==k?l:s.dur);fills[n].style.width=Math.max(0,Math.min(1,(t-s.start)/s.dur))*100+'%'});
+ $('time').textContent=`${mmss(t)} / ${mmss(END)}`;$('bar').setAttribute('aria-valuenow',Math.round(t));$('bar').setAttribute('aria-valuetext',`${mmss(t)}, ${tr(S.name)}`);
+ if(!started)return;
+ let c=S.caps[0];for(const q of S.caps)if(l>=q[0])c=q;
+ const key=k+':'+c[0];if(key==shown)return;shown=key;
+ $('ch').textContent=tr(S.name);$('cap').textContent=c[lang=='en'?1:2];$('rule').innerHTML=c[lang=='en'?3:4]||'';$('cap').classList.remove('in');void $('cap').offsetWidth;$('cap').classList.add('in');
+}
+/* the film's clock leads and the narration follows it */
+const au=new Audio();
+const voice={en:'narration-story.mp3','zh-hant':'narration-story-zh-hant.mp3'},loaded={};
+async function speak(){
+ const l=lang;au.pause();au.removeAttribute('src');$('mute').hidden=false;
+ try{if(!loaded[l]){const r=await fetch(voice[l]);if(!r.ok)throw 0;loaded[l]=URL.createObjectURL(await r.blob())}}catch{loaded[l]=voice[l]}
+ if(l==lang){au.src=loaded[l];sync()}
+}
+au.onerror=()=>{if(au.getAttribute('src'))$('mute').hidden=true};
+const align=()=>{if(au.readyState&&!au.seeking&&Math.abs(au.currentTime-t)>.25)au.currentTime=t};
+function sync(){if(!on||document.hidden||!au.getAttribute('src')){au.pause();return}au.playbackRate=speeds[sp];align();if(au.paused)au.play().catch(()=>{})}
+document.addEventListener('visibilitychange',sync);
+function begin(){if(!started){started=true;$('film').classList.remove('poster')}}
+function names(){
+ $('play').setAttribute('aria-label',tr(on?'Pause':'Play'));$('mute').setAttribute('aria-label',tr(au.muted?'Unmute':'Mute'));
+ $('big').hidden=started&&t<END;$('big').lastElementChild.textContent=tr(t>=END?'Play again':'Play');
+}
+function setLang(l){
+ lang=l;document.documentElement.lang=l=='en'?'en':'zh-Hant';document.title=tr('The Fox and the Spring Gala');
+ if(l!='en'&&!$('hk')){const f=document.createElement('link');f.id='hk';f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@500;700;900&display=swap';document.head.append(f)}
+ svg.replaceChildren();scenes.length=0;build();
+ [...$('bar').children].forEach((e,n)=>e.title=tr(scenes[n].name));
+ for(const [i,k] of [['prev','Previous chapter'],['next','Next chapter'],['bar','Position'],['speed','Playback speed'],['full','Full screen'],['s','Animated illustration. The caption below describes each step.']])$(i).setAttribute('aria-label',tr(k));
+ $('lang').textContent=l=='en'?'繁體中文':'English';$('lang').lang=l=='en'?'zh-Hant':'en';
+ if(!started){$('ch').textContent=tr('The Fox and the Spring Gala');$('cap').textContent=tr('A five-minute story about a page, a party and a very curious fox. It follows the rules of the Worker CMS Protocol.')}
+ shown='';names();render();speak();
+}
+const wanted=()=>{const h=location.hash.slice(1);return h=='en'||h=='zh-hant'?h:/^zh/i.test(navigator.language)?'zh-hant':'en'};
+$('lang').onclick=()=>{const l=lang=='en'?'zh-hant':'en';setLang(l);location.hash=l};
+addEventListener('hashchange',()=>{if(wanted()!=lang)setLang(wanted())});
+function set(v){if(v&&t>=END)t=0;on=v;if(v){begin();last=performance.now();requestAnimationFrame(tick2)}
+ $('pi').setAttribute('d',on?'M6 4h4.500v16H6zM13.500 4H18v16h-4.500z':'M6 4v16l14-8z');names();render();sync()}
+function tick2(n){if(!on)return;t+=Math.min(.1,Math.max(0,(n-last)/1000))*speeds[sp];last=n;if(t>=END){t=END;set(false);return}render();if(!au.paused)align();requestAnimationFrame(tick2)}
+function seek(x){t=Math.max(0,Math.min(END,x));begin();names();render();sync()}
+const jump=d=>{const k=at(t);seek(d>0?(scenes[k+1]?scenes[k+1].start:END):scenes[t-scenes[k].start>2?k:Math.max(0,k-1)].start)};
+$('big').onclick=$('play').onclick=$('stage').onclick=()=>set(!on);
+$('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);
+$('speed').onclick=()=>{sp=(sp+1)%speeds.length;$('speed').textContent=speeds[sp]+'×';sync()};
+$('mute').onclick=()=>{au.muted=!au.muted;names();$('mi').setAttribute('d',au.muted?'M16 9.500l5 5M21 9.500l-5 5':'M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13');sync()};
+$('full').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('film').requestFullscreen()}catch{$('full').hidden=true}};
+const drag=e=>{const r=$('bar').getBoundingClientRect();seek((e.clientX-r.left)/r.width*END)};
+$('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);drag(e)};$('bar').onpointermove=e=>{if($('bar').hasPointerCapture(e.pointerId))drag(e)};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==' '&&e.target.tagName!='BUTTON'&&e.target.tagName!='A'){e.preventDefault();set(!on)}
+ if(e.key=='ArrowRight'){e.preventDefault();seek(t+5)}if(e.key=='ArrowLeft'){e.preventDefault();seek(t-5)}});
+setLang(wanted());
+}
+</script>
+</body>
+</html>
