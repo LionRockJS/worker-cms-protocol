@@ -66,7 +66,7 @@ button svg{width:24px;height:24px;fill:currentColor;display:block}
    <button id="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
    <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
    <button id="next" aria-label="Next chapter"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="345" aria-valuenow="0"></div>
+   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="350" aria-valuenow="0"></div>
    <span id="time">0:00 / 5:19</span>
    <button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.500a4.500 4.500 0 0 1 0 7M17.500 5.500a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
    <button id="speed" aria-label="Playback speed">1×</button>
@@ -83,8 +83,8 @@ const F=610;
 let lang='en';
 const ZH={
  "Spring Gala":"春日晚會","Websites":"網站","Plugins":"插件","Other CMSs":"其他 CMS","Publish":"發佈","Plugin":"插件",
- "one value":"單一值","per language":"按語言","a list":"清單","a pointer":"指標","Stored page":"已儲存頁面","Sent":"送出",
- "City Hall":"大會堂","1 May":"5 月 1 日","8 May":"5 月 8 日","kept":"保留","Stored list":"已儲存清單","Sent list":"送出清單",
+ "one value":"單一值","per language":"按語言","a list":"清單","a pointer":"指標","Stored page":"已儲存頁面",
+ "City Hall":"大會堂","1 May":"5 月 1 日","8 May":"5 月 8 日","kept":"保留","Stored list":"已儲存清單","Editor’s list":"編輯者的清單",
  "Draft":"草稿","Public copy":"公開副本","Taken down":"已撤回","Trash":"回收筒","Viewer":"檢視者","Moderator":"審閱者",
  "Editor":"編輯者","Admin":"管理員","Write":"撰寫","Delete":"刪除","Everything":"所有權限","Account only":"只有帳戶",
  "Snapshot":"快照","Privacy check":"私隱檢查","Database":"資料庫","Files":"檔案","Files: failed":"檔案：失敗","same id 7f3c":"相同 id 7f3c",
@@ -223,7 +223,7 @@ function draw(S,t,leaving){
  S.eyes.forEach((e,k)=>{const p=(t+.6+k*1.7)%3.7;e.setAttribute('transform',`translate(0 ${e.dataset.y}) scale(1 ${!calm&&p<.14?.12:1})`)});
 }
 
-/* ---------- 14 scenes, 345.4 seconds ---------- */
+/* ---------- 14 scenes, 350.4 seconds ---------- */
 function build(){
 scene('Meet the page',22,[C.b,C.bd,'#3b57f0'],[
  [0,3.7,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
@@ -249,6 +249,7 @@ scene('Meet the page',22,[C.b,C.bd,'#3b57f0'],[
 
 scene('What a page is',39.600,[C.y,C.yd,'#ffdc5c'],[
  [0,4.7,'Every page has a uuid. That name stays the same in every database and on every site.','每個頁面都有一個 uuid。無論在哪個資料庫或網站，這個名稱都不變。'],
+ [2.8,5,'Each database also gives the page an id for its own use. In another database, that id can be different.','每個資料庫還會給頁面一個內部 id。同一頁面在另一個資料庫，id 可以不同。'],
  [6.5,3.6,'Its content is one JSON object, called a lect.','頁面內容是一個 JSON 物件，稱為 lect。'],
  [11.5,5.8,'Some fields hold a single value. Others hold a value per language, a list, or a pointer to another page.','有些欄位只有一個值，有些則按語言分開、是一份清單，或指向另一個頁面。'],
  [19.5,4.5,'A blueprint says which fields each type of page has. The CMS uses it to build the edit form.','藍圖列明每類頁面有哪些欄位，CMS 會據此建立編輯表單。'],
@@ -256,8 +257,12 @@ scene('What a page is',39.600,[C.y,C.yd,'#ffdc5c'],[
  [28,4.2,'When a translation is missing, the reader gets the default language.','沒有譯文時，讀者會看到預設語言的內容。'],
  [34.5,5,'Tags group pages, and a parent page keeps its child pages together.','標籤把頁面分組，上層頁面則把下層頁面連在一起。']],S=>{
  const p=S.keep('page',page(),540,F,.7,{s:1.200});S.jump(p,1,50);
- const u=S.pop(`<path d="M0 10V74" stroke="${C.i}" stroke-width="5"/>`+tag('uuid 0b0f4b1e-7f0c…',36,C.i,C.w,1),540,150,2);S.sway(u,4);
- S.hide(u,6.100);
+ const u=S.pop(`<path d="M0 10V74" stroke="${C.i}" stroke-width="5"/>`+tag('uuid 0b0f4b1e-7f0c…',36,C.i,C.w,1),540,150,.850);S.sway(u,4);S.pulse(u,1.400);
+ // each database also has an id of its own for the same page
+ const db=[];[[150,'id 42'],[930,'id 7']].forEach(([x,id],n)=>{db.push(S.pop(store(),x,F,2.900+n*.1,{s:.850}),S.pop(T('Database',0,0,36),x,F+62,3+n*.1));
+  const c=S.add(`<g transform="scale(1.500)">${mini()}</g>`,540,400,{o:0});S.show(c,3.500,.1);S.hop(c,3.500,.6,x,F-127,150);
+  const i=S.pop(tag(id,40,C.b,C.w,1),x,305,4.100+n*.3);S.pulse(i,5.200+n*.3,1.150);db.push(c,i)});
+ [u,...db].forEach(n=>S.hide(n,6.100));
  const rows=[['date',R(-60,-26,220,52,12,C.sk)+T('2026-05-01',50,11,34),13,'single'],
   ['title',R(-60,-50,240,46,12,C.sk)+T('en',lang=='en'?-34:-12,-17,lang=='en'?28:22,{f:C.b})+T('Spring Gala',lang=='en'?72:108,-17,lang=='en'?30:26,{raw:1})+R(-60,4,240,46,12,C.sk)+(lang=='en'?T('fr',-34,37,28,{f:C.b})+T('Gala',34,37,30):T('zh-hant',-12,37,22,{f:C.b})+T('春日晚會',108,37,30)),14.500],
   ['speakers',R(0,-28,84,56,12,C.p)+T('Alex',42,10,30)+R(94,-28,84,56,12,C.p)+T('Mei',136,10,30),16],
@@ -274,22 +279,21 @@ scene('What a page is',39.600,[C.y,C.yd,'#ffdc5c'],[
  sh.forEach(n=>{const x=n.m.x?n.m.x[0].to:n.v.x;S.to(n,19.300,.8,{x:x-165})});
  const bp=[S.slide(box(300,480,C.b)+T('blueprint',0,-193,38,{f:C.w,m:1}),760,345,20,600)];
  [['@date','one value'],['title','per language'],['speakers[]','a list'],['*venue','a pointer']].forEach(([k,d],n)=>{const y=218+n*104;
-  bp.push(S.pop(T(k,0,-4,36,{f:C.y,m:1})+T(d,0,32,30,{f:C.w}),760,y,20.800+n*.6));S.hide(S.line(`M603 ${y}H583`,21+n*.6,{c:C.i,w:10,d:.3}),23.600)});
- bp.forEach(n=>{S.to(n,23.600,.7,{x:1400},'in');S.hide(n,24.300,.001)});
- // blocks extend this one page. The other pages of its type stay as they were
- [875,1010].forEach((x,n)=>S.pop(page('',C.pd),x,F+20,24.200+n*.150,{s:.620}));
- const ext=[S.slide(R(-103,-240,206,480,22,C.w)+R(-103,-240,60,480,0,C.w)+R(-103,-240,206,63,22,C.i)+R(-103,-240,60,63,0,C.i)+R(-103,-205,206,28,0,C.i)+T('_blocks',0,-193,34,{f:C.w,m:1}),696,345,24.200,600),
-  S.slide(R(-85,-95,170,190,14,C.pd)+`<path d="M-66 28L-24-34L8 8L28-16L66 28Z" fill="${C.w}"/><circle cx="42" cy="-54" r="15" fill="${C.y}"/>`+T('Photo',0,72,32),696,285,25,0,-600),
-  S.slide(R(-85,-70,170,140,14,C.y)+R(-62,-46,124,11,5,C.w)+R(-62,-24,124,11,5,C.w)+R(-62,-2,76,11,5,C.w)+T('Text',0,50,32),696,470,25.500,0,-700)];
- S.pop(tag('Only this page'),696,60,26.200);[...sh,...ext].forEach(n=>S.jump(n,26.400,18));
+  bp.push(S.pop(T(k,0,-4,36,{f:C.y,m:1})+T(d,0,32,30,{f:C.w}),760,y,20.800+n*.6));bp.push(S.line(`M603 ${y}H583`,21+n*.6,{c:C.i,w:10,d:.3}))});
+ // blocks extend this one page, on its free side. Its blueprint stays as it was: both move over to make room
+ const by=(n,t,x)=>S.to(n,t,.7,{x:(n.m.x?n.m.x.at(-1).to:n.v.x)+x});[...sh,...bp].forEach(n=>by(n,23.600,109));
+ const ext=[S.slide(R(-103,-240,206,480,22,C.w)+R(43,-240,60,480,0,C.w)+R(-103,-240,206,63,22,C.i)+R(43,-240,60,63,0,C.i)+R(-103,-205,206,28,0,C.i)+T('_blocks',0,-193,34,{f:C.w,m:1}),163,345,24.200,-600),
+  S.slide(R(-85,-95,170,190,14,C.pd)+`<path d="M-66 28L-24-34L8 8L28-16L66 28Z" fill="${C.w}"/><circle cx="42" cy="-54" r="15" fill="${C.y}"/>`+T('Photo',0,72,32),163,285,25,0,-600),
+  S.slide(R(-85,-70,170,140,14,C.y)+R(-62,-46,124,11,5,C.w)+R(-62,-24,124,11,5,C.w)+R(-62,-2,76,11,5,C.w)+T('Text',0,50,32),163,470,25.500,0,-700)];
+ S.pop(tag('Only this page'),163,60,26.200);[...sh,...ext].forEach(n=>S.jump(n,26.400,18));
  // a missing translation falls back to the default language
- // the page stays as it is: the blocks leave, and the title field opens up on the page's back
+ // the page stays as it is: the blocks and the blueprint leave, and the title field opens up on the page's back
  const title=sh[5],miss=lang=='en'?'de':'fr';
- S.clear(27.700,L,title,...ext);ext.forEach(n=>S.to(n,27.700,.7,{x:1400},'in'));S.to(title,27.900,.7,{y:210});
+ S.clear(27.700,L,title,...ext,...bp);ext.forEach(n=>S.to(n,27.700,.7,{x:-400},'in'));bp.forEach(n=>by(n,27.700,640));[...ext,...bp].forEach(n=>S.hide(n,28.400,.001));sh.forEach(n=>by(n,27.700,-109));S.to(title,27.900,.7,{y:210});
  const open=[['en','Spring Gala',1],lang=='en'?['fr','Gala',1]:['zh-hant','春日晚會',1],[miss,'?',0]].map(([k,v,ok],n)=>{
   const h=R(-195,-43,390,86,16,ok?C.sk:'none',ok?'':`stroke="${C.sd}" stroke-width="5" stroke-dasharray="12 10"`)+T(k,-178,11,30,{a:'start',m:1,f:C.b})+T(v,-34,12,34,{a:'start',raw:1}),y=292+n*102;
   if(!ok)return S.pop(h,375,y,28.900);
-  const r=S.add(h,455,295+n*54,{s:.6,o:0});S.show(r,27.700,.3);return S.to(r,27.900,.7,{x:375,y,s:1})});
+  const r=S.add(h,564,295+n*54,{s:.6,o:0});S.show(r,27.700,.3);return S.to(r,27.900,.7,{x:375,y,s:1})});
  S.pop(person(C.p,'#c98b5e',C.i,2),870,F+30,29.200,{s:1.200});S.pop(tag(miss,40,C.i,C.w,1),870,325,29.800);open.push(S.pop(cross(26),535,496,30.600),S.pop(tag('Default',28,C.b,C.w),500,240,31.200));
  const f=S.add(R(-135,-42,270,84,42,C.w)+T('Spring Gala',0,13,38,{raw:1}),375,292,{o:0});S.show(f,31.600,.1);S.hop(f,31.600,1.100,870,215,60);
  // and it turns to the front again
@@ -298,7 +302,7 @@ scene('What a page is',39.600,[C.y,C.yd,'#ffdc5c'],[
  // tags, parents and blocks
  S.clear(34.200);const q=S.keep('page',page(),190,F+18,34.700,{s:1.450});S.hide(S.pop(tag('Tags'),190,137,34.700),36.300);
  // the tags are a necklace, and other pages wear the same ones
- const nk=S.add(necklace(),190,F-172,{s:1.450,o:0});S.show(nk,34.900,.2);S.to(nk,34.900,.5,{y:F+18},'in');[q,nk].forEach(n=>S.jump(n,35.400,24));
+ const nk=S.cast.necklace=S.add(necklace(),190,F-172,{s:1.450,o:0});S.show(nk,34.900,.2);S.to(nk,34.900,.5,{y:F+18},'in');[q,nk].forEach(n=>S.jump(n,35.400,24));
  [['Music',C.y,430],['Music',C.y,580],['Food',C.p,790],['Food',C.p,940]].forEach(([k,f,x],n)=>S.hide(S.pop(tagged(k,f),x,505,35.200+n*.15,{s:1.900}),36.300));
  // the page is also a child: a bigger parent page stands behind it, with its arms round all its children.
  // it is light blue, so that the white pages stand out against it
@@ -310,27 +314,33 @@ scene('What a page is',39.600,[C.y,C.yd,'#ffdc5c'],[
  [q,nk,pa,...kids,...arms].forEach(n=>S.jump(n,38.100,18));
 });
 
-scene('Saving a change',20,[C.sk],[
+scene('Saving a change',20,[C.sk,C.sd,'#bcc8fd'],[
  [0,4.0,'An editor changes only the date, so only the date needs to be sent.','編輯者只改了日期，因此只需送出日期。'],
  [5.5,4.7,'The CMS merges it into the page. Fields that were not sent keep the value they had.','CMS 會把它合併到頁面。沒有送出的欄位，會保留原來的值。'],
  [12,5.8,'List items are matched by _id. Here Mei is removed, and Sam’s change still reaches Sam.','清單項目按 _id 配對。這裡移除了 Mei，而 Sam 的修改仍會套用到 Sam。']],S=>{
- const A=[],add=n=>(A.push(n),n);
- add(S.keep('panel',box(500,520)+T('Stored page',0,-196,42),320,370,.7));
- [['title','Spring Gala'],['date',''],['venue','City Hall']].forEach(([k,v],n)=>{const y=290+n*120;add(S.pop(R(-215,-48,430,96,16,'#eef1ff')+T(k,-190,12,34,{a:'start',m:1,f:C.b})+T(v,-50,12,38,{a:'start'}),320,y,1.200+n*.2))});
- const o=add(S.pop(T('1 May',0,12,38,{a:'start'}),270,410,1.500));
- const n=S.slide(R(-122,-38,200,76,14,C.y)+T('8 May',-100,12,38,{a:'start'}),905,413,2.500,500);A.push(n);
- S.cast.sent=S.slide(box(330,240,C.w)+T('Sent',0,-66,42)+T('date',-140,55,34,{a:'start',m:1,f:C.b})+R(-47,5,200,76,14,C.y)+T('8 May',-25,55,38,{a:'start'}),830,370,2.500,500);
- S.g.append(n.e);
- S.hop(n,6.300,.9,370,410,90);S.hide(o,6.900,.2);S.pulse(n,7.200,1.12);
- add(S.pop(tick(34),535,410,8));add(S.pop(tag('kept',32,C.i,C.w),500,238,9));add(S.pop(tag('kept',32,C.i,C.w),500,478,9.300));
- S.clear(11.700);S.keep('panel',box(460,590)+T('Stored list',0,-222,42),270,340,12);S.keep('sent',box(460,590)+T('Sent list',0,-222,42),810,340,12);
- const item=(id,nm,f)=>R(-190,-56,380,112,20,f||'#eef1ff')+tagAt(id)+T(nm,-40,14,42,{a:'start'});
- function tagAt(id){return R(-168,-28,96,56,28,C.b)+T(id,-120,12,34,{f:C.w,m:1})}
- const l=['Alex','Mei','Sam'].map((k,i)=>S.slide(item('s'+(i+1),k),270,210+i*155,12.500+i*.15,-300));
- S.slide(item('s1','Alex'),810,210,12.800,300);S.slide(item('s3','Sam Lee',C.y),810,365,13,300);
- S.line('M470 210H610',14.300,{c:C.b});S.line('M470 520C560 520 520 365 610 365',15,{c:C.b});
- S.to(l[1],15.800,.6,{x:-400},'in');S.pop(cross(28),270,365,15.600);
- const z=S.pop(item('s3','Sam Lee',C.y),270,520,16.600);S.pulse(z,17.200);
+ // Spring Gala stays on stage. It wears its date, and it hops when a change reaches it
+ const p=S.keep('page',page(),90,F,.7,{s:.950});S.hide(S.keep('necklace',necklace(),90,F,.7,{s:.950}),.4,.4);
+ const day=d=>S.add(page('Spring Gala',C.pd,0).replace(/(<rect [^>]*>\s*){2}$/,T(d,0,-52,34)),90,F,{s:.950,o:0}),d1=day('1 May'),d2=day('8 May');
+ S.show(d1,1.200);S.hide(d1,7.100,.150);S.show(d2,7,.150);[p,d1,d2].forEach(n=>[7.200,17.200].forEach(t=>S.jump(n,t,34)));S.hide(d2,19.600);
+ S.keep('panel',box(430,520)+T('Stored page',0,-196,42),430,370,.7);
+ [['title','Spring Gala'],['date',''],['venue','City Hall']].forEach(([k,v],n)=>{const y=290+n*120;S.pop(R(-195,-48,390,96,16,'#eef1ff')+T(k,-175,12,34,{a:'start',m:1,f:C.b})+T(v,-50,12,38,{a:'start'}),430,y,1.200+n*.2)});
+ const o=S.pop(T('1 May',0,12,38,{a:'start'}),380,410,1.500);
+ // the editor holds up the change, and sends only that. It lands on the row it belongs to
+ const arm=k=>`<path d="M${k*50}-44C${k*112}-80 ${k*112}-150 ${k*104}-226" fill="none" stroke="${C.b}" stroke-width="24" stroke-linecap="round"/><circle cx="${k*104}" cy="-236" r="15" fill="#c98b5e"/>`;
+ const arms=S.add(arm(-1)+arm(1),900,F,{s:1.100,o:0}),ed=S.slide(cast.sam(),900,F,1.600,300,0,{s:1.100}),who=S.pop(T('Editor',0,0,38),900,F+66,2.100);
+ const chip=R(-47,-38,200,76,14,C.y)+T('8 May',-25,12,38,{a:'start'}),slip=S.pop(box(330,96,C.w,16)+T('date',-150,12,34,{a:'start',m:1,f:C.b})+chip,900,300,2.900);
+ S.show(arms,2.800,.150);S.jump(ed,2.800,20);S.hide(arms,6.300,.150);S.jump(ed,6.300,30);
+ S.hop(slip,6.300,.9,405,410,90);S.hide(o,7,.1);const n=S.add(chip,405,410,{o:0});S.show(n,7.150,.05);S.hide(slip,7.200);S.pulse(n,7.250,1.080);
+ S.pop(tick(34),620,410,8);S.pop(tag('kept',32,C.i,C.w),595,238,9);S.pop(tag('kept',32,C.i,C.w),595,478,9.300);
+ S.clear(11.700,p,d2,ed,who);S.to(ed,11.700,.7,{x:1020,s:.950});S.to(who,11.700,.7,{x:1020});
+ S.keep('panel',box(330,590)+T('Stored list',0,-222,40),372,340,12);S.pop(box(330,590)+T('Editor’s list',0,-222,40),770,340,12.300);S.jump(ed,12.500,20);
+ const item=(id,nm,f)=>R(-150,-56,300,112,20,f||'#eef1ff')+tagAt(id)+T(nm,-26,13,38,{a:'start'});
+ function tagAt(id){return R(-138,-28,96,56,28,C.b)+T(id,-90,12,34,{f:C.w,m:1})}
+ const l=['Alex','Mei','Sam'].map((k,i)=>S.slide(item('s'+(i+1),k),372,210+i*155,12.500+i*.15,0,300));
+ S.slide(item('s1','Alex'),770,210,12.800,0,300);S.slide(item('s3','Sam Lee',C.y),770,365,13,0,300);
+ S.line('M532 210H610',14.300,{c:C.b});S.line('M532 520C605 520 537 365 610 365',15,{c:C.b});
+ S.to(l[1],15.800,.6,{y:900},'in');S.pop(cross(28),372,365,15.600);
+ const z=S.pop(item('s3','Sam Lee',C.y),372,520,16.600);S.pulse(z,17.200);
 });
 
 scene('The life of a page',34,[C.b,C.bd,'#3b57f0'],[
@@ -346,7 +356,7 @@ scene('The life of a page',34,[C.b,C.bd,'#3b57f0'],[
  const c=S.add(`<g transform="scale(1.150)">${mini()}</g>`,365,420,{o:0});S.show(c,9.300);S.hop(c,9.300,.8,640,487,140);
  S.to(c,12.300,.6,{y:900,r:40},'in');S.pop(T('Taken down',0,0,34),640,498,13);
  const back=R(-88,-240,176,40,20,C.i)+`<path d="M-80-220H80L66 0H-66Z" fill="${C.i}"/>`+shadow(80);S.keep('back',back,925,F,2.500);
- const p=S.keep('page',page(),365,F,.8,{},{k:'panel',s:.450,y:F-155});S.jump(p,1.100,50);[6.600,7.700,8.800].forEach(t=>S.jump(p,t,24));
+ const p=S.keep('page',page(),365,F,.8);S.jump(p,1.100,50);[6.600,7.700,8.800].forEach(t=>S.jump(p,t,24));
  S.hop(p,11.600,1,925,F-125,230);S.to(p,11.600,1,{s:.6});
  S.hop(p,17,1,365,F,230);S.to(p,17,1,{s:1});S.jump(p,18.300,40);
  S.hop(p,22.300,1,925,F-125,230);S.to(p,22.300,1,{s:.6});S.to(p,24,.5,{s:.02},'in');S.hide(p,24.400,.1);
