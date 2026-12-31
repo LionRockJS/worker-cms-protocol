@@ -1,12 +1,12 @@
 # Narration script
 
-Voice-over for the [five-minute animation](index.html): 13 chapters, 51 lines, 697 words.
+Voice-over for the [five-minute animation](index.html): 14 chapters, 71 lines, 860 words.
 [narration.mp3](narration.mp3) is a rough recording made with the macOS voice Daniel, meant as a
 placeholder.
 
 - **Timing.** Start each line at its start time, which is when the caption changes. Finish at
-  least half a second before the end time, so the next picture has room.
-- **Pace.** About 170 words a minute, in a warm and conversational voice. Leave the silence in
+  least a third of a second before the end time, so the next picture has room.
+- **Pace.** About 185 words a minute, in a brisk, warm and conversational voice. Leave the silence in
   short lines. Do not stretch them to fill the slot.
 - **Wording.** The lines follow the captions but do not repeat them word for word.
 - **If a caption time changes** in `index.html`, change it here too and record the track
@@ -20,121 +20,146 @@ placeholder.
 | JSON | JAY-son |
 | lect | rhymes with "elect" |
 
-## Meet the page (0:00 to 0:22)
+## Meet the page (0:00 to 0:17.5)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 0:00.0 | 0:05.0 | Meet a page. It announces a party called Spring Gala. |
-| 0:05.0 | 0:11.5 | A website never reads the page itself. It shows a snapshot, like a reflection in a mirror. |
-| 0:11.5 | 0:16.2 | Plugins want to work on it. Other CMSs want a copy. |
-| 0:16.2 | 0:22.0 | The Worker CMS Protocol gives them one set of rules, so they can all work together. |
+| 0:00.0 | 0:03.7 | Meet a page. It announces a party: Spring Gala. |
+| 0:03.7 | 0:09.4 | A website never reads the page itself. It shows a snapshot, like a reflection in a mirror. |
+| 0:09.4 | 0:13.3 | Plugins want to work on it. Other CMSs want a copy. |
+| 0:13.3 | 0:17.5 | The Worker CMS Protocol gives them one set of rules. |
 
-## What a page is (0:22 to 0:50)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 0:22.0 | 0:28.5 | Every page has a UUID. It’s a name that stays the same, everywhere the page goes. |
-| 0:28.5 | 0:33.5 | Its content is one JSON object, called a lect. |
-| 0:33.5 | 0:41.5 | A field can hold one value, a value per language, a list, or a pointer to another page. |
-| 0:41.5 | 0:50.0 | A blueprint says which fields each type of page has. The CMS uses it to build the edit form. |
-
-## Saving a change (0:50 to 1:10)
+## What a page is (0:17.5 to 0:50.7)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 0:50.0 | 0:55.5 | An editor changes only the date, so only the date is sent. |
-| 0:55.5 | 1:02.0 | The CMS merges it in. Everything that wasn’t sent stays just as it was. |
-| 1:02.0 | 1:10.0 | List items are matched by their ID. So Mei is removed, and Sam’s change still reaches Sam. |
+| 0:17.5 | 0:22.2 | Every page has a UUID, a name that never changes. |
+| 0:22.2 | 0:25.8 | Its content is one JSON object, called a lect. |
+| 0:25.8 | 0:31.6 | A field can hold one value, one per language, a list, or a pointer to another page. |
+| 0:31.6 | 0:36.1 | A blueprint lists the fields of each page type, and builds the edit form. |
+| 0:36.1 | 0:41.5 | Blocks are flexible. Add them to a single page, to extend it beyond its blueprint. |
+| 0:41.5 | 0:45.7 | No translation? Readers get the default language. |
+| 0:45.7 | 0:50.7 | Tags group pages, and a parent page keeps its children together. |
 
-## The life of a page (1:10 to 1:37)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 1:10.0 | 1:15.5 | A page begins as a draft. Nothing is public yet. |
-| 1:15.5 | 1:21.0 | Each save can keep a version, so there’s a way back. |
-| 1:21.0 | 1:26.5 | Deleting moves it to trash, and takes its public copies down. |
-| 1:26.5 | 1:32.0 | Restoring makes it a draft again. It isn’t republished by itself. |
-| 1:32.0 | 1:37.0 | Only a purge deletes it for good. |
-
-## Who may do what (1:37 to 1:55)
+## Saving a change (0:50.7 to 1:05.2)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 1:37.0 | 1:41.5 | Every CMS has the same four standard roles. |
-| 1:41.5 | 1:49.0 | By default, editors write and publish. Moderators publish but don’t write. Viewers just have an account. |
-| 1:49.0 | 1:55.0 | Roles are checked on every request. Take one away, and that access stops. |
+| 0:50.7 | 0:54.7 | Change only the date, and only the date is sent. |
+| 0:54.7 | 0:59.4 | The CMS merges it in. Everything else stays as it was. |
+| 0:59.4 | 1:05.2 | List items match by ID. Mei is removed, and Sam’s change still reaches Sam. |
 
-## Going public (1:55 to 2:26)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 1:55.0 | 2:01.0 | Publishing starts with a snapshot, a copy of the draft at one moment. |
-| 2:01.0 | 2:07.0 | Before anything leaves the CMS, private fields are taken out. |
-| 2:07.0 | 2:13.5 | Every target gets the same snapshot: a database, files, or a plugin. |
-| 2:13.5 | 2:20.0 | If one target fails, the others carry on, and the CMS reports the failure. |
-| 2:20.0 | 2:26.0 | Retrying is safe. The operation keeps its ID, so repeats are recognised. |
-
-## On the website (2:26 to 2:45)
+## The life of a page (1:05.2 to 1:30.0)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 2:26.0 | 2:31.0 | A website reads the published copy, never the draft. |
-| 2:31.0 | 2:38.0 | A page can have a start and an end, and the site checks both on every read. |
-| 2:38.0 | 2:45.0 | Too early or too late, visitors just see “page not found”, as if it didn’t exist. |
+| 1:05.2 | 1:09.2 | A page starts as a draft. Nothing is public yet. |
+| 1:09.2 | 1:13.2 | Each save can keep a version, so you can go back. |
+| 1:13.2 | 1:17.4 | Deleting moves it to trash, and takes its public copies down. |
+| 1:17.4 | 1:21.4 | Restoring makes it a draft again. It isn’t republished. |
+| 1:21.4 | 1:25.0 | Only a purge deletes it for good. |
+| 1:25.0 | 1:30.0 | Plugins must then delete their copies too, unless the law says keep them. |
 
-## Replies come back (2:45 to 3:03)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 2:45.0 | 2:51.5 | Visitors can reply, too. The site adds each answer as a new row in the store. |
-| 2:51.5 | 2:57.0 | The CMS picks up that row and makes a draft from it. |
-| 2:57.0 | 3:03.0 | Replies are never published, and importing one twice won’t make a second copy. |
-
-## Adding a plugin (3:03 to 3:36)
+## Who may do what (1:30.0 to 1:54.2)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 3:03.0 | 3:09.0 | A plugin is a separate service that adds features to the CMS. |
-| 3:09.0 | 3:15.0 | First, it shows a manifest: a list of what it would like to do. |
-| 3:15.0 | 3:22.0 | An admin decides on each request, one by one. Asking is never the same as being allowed. |
-| 3:22.0 | 3:29.5 | Calls between them are signed with a shared secret. Change one on the way, and it’s refused. |
-| 3:29.5 | 3:36.0 | When a page changes, the plugin gets a notice, and reads only what’s approved. |
+| 1:30.0 | 1:33.3 | Every CMS has the same four standard roles. |
+| 1:33.3 | 1:39.5 | By default, editors write and publish, moderators don’t write, and viewers just have an account. |
+| 1:39.5 | 1:44.2 | Roles are checked on every request. Take one away, and access stops. |
+| 1:44.2 | 1:49.2 | One page can be limited to certain people. Nobody else can even find it. |
+| 1:49.2 | 1:54.2 | You can’t grant a permission you don’t have. And the last admin stays an admin. |
 
-## Personal data (3:36 to 3:56)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 3:36.0 | 3:42.5 | Some fields are about people. A plugin must say which ones, and what kind. |
-| 3:42.5 | 3:49.0 | When a plugin reads them, by default it sees stars, not the real value. |
-| 3:49.0 | 3:56.0 | Sensitive and health data are never published. Other personal data needs an admin’s approval first. |
-
-## Two CMSs, one page (3:56 to 4:15)
+## Going public (1:54.2 to 2:27.3)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 3:56.0 | 4:01.5 | Two CMSs can share a page: one owner, and one private copy. |
-| 4:01.5 | 4:07.5 | An edit to the copy goes back with the revision it was based on. |
-| 4:07.5 | 4:15.0 | If the owner’s page has moved on, that edit is refused, and the two are compared first. |
+| 1:54.2 | 1:58.5 | Publishing starts with a snapshot of the draft. |
+| 1:58.5 | 2:02.8 | Private fields are removed before it leaves the CMS. |
+| 2:02.8 | 2:08.3 | Every target gets the same snapshot: a database, files, or a plugin. |
+| 2:08.3 | 2:13.0 | If one fails, the others carry on, and the CMS tells you. |
+| 2:13.0 | 2:17.3 | Retrying is safe. The same ID means repeats are recognised. |
+| 2:17.3 | 2:22.3 | Saving isn’t publishing. The public copy waits until you publish again. |
+| 2:22.3 | 2:27.3 | Take a page down, and the CMS keeps trying until every copy is gone. |
 
-## Optional extras (4:15 to 5:04)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 4:15.0 | 4:19.0 | Some features are optional. Here are six of them. |
-| 4:19.0 | 4:26.0 | Sub-accounts let people share one login. Each has their own PIN and permissions. The login alone isn’t enough. |
-| 4:26.0 | 4:33.0 | Media stores uploaded files. Each one gets its own address, and risky file types are refused. |
-| 4:33.0 | 4:39.0 | Search finds drafts by their words and tags, but only the pages you may read. |
-| 4:39.0 | 4:46.0 | Credits let a CMS charge for what plugins do. If the work fails, the credits go back. |
-| 4:46.0 | 4:52.5 | Background work runs later, so nobody waits. Permission is checked again first. |
-| 4:52.5 | 4:58.0 | The audit log records who did what, and when. Even admins cannot edit it. |
-| 4:58.0 | 5:04.0 | Each CMS chooses its features, and tells plugins what it supports. |
-
-## Come and join in (5:04 to 5:19)
+## On the website (2:27.3 to 2:40.9)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 5:04.0 | 5:11.0 | One page, written once, can now be shown, shared and extended by many different tools. |
-| 5:11.0 | 5:19.0 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
+| 2:27.3 | 2:30.9 | A website reads the published copy, never the draft. |
+| 2:30.9 | 2:35.9 | A page can have a start and an end, checked on every read. |
+| 2:35.9 | 2:40.9 | Too early or too late, it looks as if the page doesn’t exist. |
+
+## Replies come back (2:40.9 to 2:53.9)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 2:40.9 | 2:45.6 | Visitors can reply. Each answer becomes a new row in the store. |
+| 2:45.6 | 2:49.6 | The CMS picks it up, and makes a draft. |
+| 2:49.6 | 2:53.9 | Replies are never published, and never imported twice. |
+
+## Adding a plugin (2:53.9 to 3:30.0)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 2:53.9 | 2:58.2 | A plugin is a separate service that adds features. |
+| 2:58.2 | 3:02.5 | First, it shows a manifest: what it would like to do. |
+| 3:02.5 | 3:07.5 | An admin decides on each request. Asking isn’t the same as being allowed. |
+| 3:07.5 | 3:12.9 | Calls are signed with a shared secret. If one is changed on the way, it’s refused. |
+| 3:12.9 | 3:17.9 | When a page changes, the plugin gets a notice, and reads only what’s approved. |
+| 3:17.9 | 3:24.4 | With approval, people who only use the plugin can edit its pages, but not open the CMS’s drafts. |
+| 3:24.4 | 3:30.0 | It can also work while nobody’s signed in. An admin allows each job, and can stop it. |
+
+## Keeping plugins in check (3:30.0 to 3:53.2)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 3:30.0 | 3:36.0 | A plugin can’t approve itself. Big changes need a real admin, who may have to sign in again. |
+| 3:36.0 | 3:41.9 | Its screens stay in an isolated frame until an admin trusts them. Only approved scripts run. |
+| 3:41.9 | 3:47.1 | Remove a plugin, and its access ends. Its pages and their privacy rules stay. |
+| 3:47.1 | 3:53.2 | One plugin can serve many CMSs. Each has its own secret, and its data stays apart. |
+
+## Personal data (3:53.2 to 4:20.3)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 3:53.2 | 3:58.6 | Some fields are about people. A plugin must say which, and what kind. |
+| 3:58.6 | 4:03.3 | By default, plugins see stars, not the real value. |
+| 4:03.3 | 4:08.3 | Sensitive and health data are never published. The rest needs an admin’s approval. |
+| 4:08.3 | 4:14.4 | With approval, a signed link can show ordinary personal data from one page, until it expires. |
+| 4:14.4 | 4:20.3 | Searching can’t reveal a hidden value. A plugin may only look up one exact email, if approved. |
+
+## Two CMSs, one page (4:20.3 to 4:40.4)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 4:20.3 | 4:25.2 | Two CMSs can share a page: one owner, one private copy. |
+| 4:25.2 | 4:29.5 | An edit to the copy goes back with the revision it was based on. |
+| 4:29.5 | 4:34.9 | If the owner’s page has moved on, it’s refused, and the two are compared. |
+| 4:34.9 | 4:40.4 | CMSs can also form a chain. Pages flow down, and replies flow back up. |
+
+## Optional extras (4:40.4 to 5:32.3)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 4:40.4 | 4:44.0 | Some features are optional. Here are nine. |
+| 4:44.0 | 4:49.0 | Sub-accounts share one login, but each person has their own PIN and permissions. |
+| 4:49.0 | 4:54.0 | Media stores your files, and refuses risky types. |
+| 4:54.0 | 4:58.3 | Search finds drafts, but only the ones you may read. |
+| 4:58.3 | 5:03.3 | Credits pay for what plugins do. If the work fails, they go back. |
+| 5:03.3 | 5:08.0 | Background work runs later, after checking permission again. |
+| 5:08.0 | 5:12.2 | The audit log records who did what. Even admins can’t edit it. |
+| 5:12.2 | 5:17.2 | People can edit together, and see who’s in which field. |
+| 5:17.2 | 5:22.2 | An admin can set limits, like five hundred guests per event. |
+| 5:22.2 | 5:27.6 | Settings can move to another CMS, but never pages, users or secrets. |
+| 5:27.6 | 5:32.3 | Each CMS chooses its features, and tells plugins what it supports. |
+
+## Come and join in (5:32.3 to 5:45.4)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 5:32.3 | 5:38.0 | One page, written once, can now be shown, shared and extended by many tools. |
+| 5:38.0 | 5:45.4 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
 
 ## 3D version
 
