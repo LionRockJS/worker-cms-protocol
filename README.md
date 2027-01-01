@@ -9,6 +9,8 @@ Or watch it as a story, about a fox who wants to see a party's guest list: [Engl
 
 Or watch it in 3D, with a Shiba Inu as the page: [English](https://lionrockjs.github.io/worker-cms-protocol/explainer/3d.html#en) or [繁體中文](https://lionrockjs.github.io/worker-cms-protocol/explainer/3d.html#zh-hant)
 
+Or watch [The Other Page](https://lionrockjs.github.io/worker-cms-protocol/explainer/page.html), four minutes on what a page is, how publishing works and what deleting does (English only)
+
 Or walk through the 3D museum and try the rules yourself: [English](https://lionrockjs.github.io/worker-cms-protocol/museum/#en) or [繁體中文](https://lionrockjs.github.io/worker-cms-protocol/museum/#zh-hant)
 
 | Protocol | English | 繁體中文 |

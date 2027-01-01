@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Other Page</title>
+<meta name="description" content="A four-minute animated explainer about pages in a CMS. With a marker pen, a photocopier and a wastepaper bin, it explains what a page is, what publishing does, and what happens when a page is deleted. At the end, viewers can run a page through its life themselves.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@500;700;800&family=Doto:wght@900&family=Shantell+Sans:wght@600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
+<style type="text/tailwindcss">
+@theme{
+ --font-sans:"Atkinson Hyperlegible Next","Helvetica Neue",sans-serif;--font-hand:"Shantell Sans","Comic Sans MS",cursive;
+ --color-ink:#1b1c22;--color-sheet:#fbf9ef;--color-bar:#d3e8d5;--color-pine:#0f5a3c;--color-pen:#d9321f;
+}
+@layer base{
+ html,body{@apply h-full overflow-hidden}
+ body{@apply m-0 bg-ink font-sans font-medium text-sheet;color-scheme:dark}
+ button,a{@apply cursor-pointer}
+ [hidden]{display:none!important}
+ :focus-visible{outline:3px solid #fff;outline-offset:2px}
+}
+@custom-variant low (@media (max-height:520px));
+@utility ctl{@apply inline-grid h-11 min-w-11 shrink-0 place-items-center rounded-md px-2 font-bold hover:bg-white/15}
+@utility act{@apply min-h-11 rounded border-2 border-transparent bg-pine px-3 py-1 font-bold leading-tight text-white disabled:cursor-default disabled:border-ink/25 disabled:bg-transparent disabled:text-ink/60}
+/* subtitles: one box per line of text, a different colour for each voice */
+.cap{@apply absolute inset-x-0 bottom-0 m-0 text-center text-[clamp(18px,2.1vw,29px)] leading-[1.5] text-balance low:text-[17px]}
+.cap span{@apply bg-ink/85 px-[.45em] py-[.14em] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]}
+.cap.q span{@apply bg-bar text-pine font-bold}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="film" class="relative h-full overflow-hidden">
+ <canvas id="view" class="absolute inset-0 block size-full" role="img" aria-label="Animated illustration. The captions carry everything that is said."></canvas>
+
+ <div id="intro" class="absolute inset-x-0 bottom-[84px] flex flex-col items-center gap-4 px-5 text-center">
+  <h1 class="sr-only">The Other Page</h1>
+  <p class="m-0 max-w-[34em] bg-ink/85 px-4 py-2 text-[clamp(17px,1.7vw,22px)] leading-snug text-balance">Four minutes, one question: you saved the change, so why is the website still wrong?</p>
+  <button id="big" disabled class="inline-flex h-[60px] items-center gap-3 rounded-md bg-pen pr-8 pl-6 text-[21px] font-bold text-white hover:bg-[#b92615] disabled:opacity-70"><svg viewBox="0 0 24 24" class="size-7 fill-current"><path d="M6 3.5v17l15-8.5z"/></svg><span>Loading…</span></button>
+ </div>
+
+ <div id="caps" class="pointer-events-none absolute inset-x-[max(4vw,14px)] bottom-[74px] mx-auto max-w-[980px]" aria-hidden="true"></div>
+ <p id="live" class="sr-only" aria-live="polite"></p>
+
+ <section id="lab" hidden aria-label="Try it" class="absolute inset-x-0 bottom-[64px] mx-auto grid w-[min(94vw,760px)] gap-3 rounded-md bg-sheet p-4 text-ink sm:p-5">
+  <p id="state" aria-live="polite" class="m-0 min-h-[2.6em] text-[18px] leading-snug font-bold text-balance sm:min-h-0"></p>
+  <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+   <button id="do-save" type="button" class="act">Save a change</button><button id="do-publish" type="button" class="act">Publish</button><button id="do-down" type="button" class="act">Take down</button>
+   <button id="do-trash" type="button" class="act">Delete</button><button id="do-restore" type="button" class="act">Restore</button><button id="do-purge" type="button" class="act bg-pen! disabled:bg-transparent!">Purge</button><button id="do-fresh" type="button" class="act">New page</button></div>
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-1"><button id="again" type="button" class="min-h-11 font-bold text-pine underline underline-offset-4">Watch again</button>
+   <a href="https://github.com/LionRockJS/worker-cms-protocol/blob/main/en/cms-core-protocol.md#12-page-lifecycle" target="_blank" rel="noopener" class="font-bold text-pine underline underline-offset-4">Read the rules in the protocol</a></div>
+ </section>
+
+ <div class="absolute inset-x-0 bottom-0 flex items-center gap-x-1 bg-ink/85 px-[max(2vw,8px)] py-1.5">
+  <button id="play" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
+  <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" class="flex h-11 flex-1 cursor-pointer touch-none items-center gap-[3px]"></div>
+  <span id="time" class="px-2 text-[15px] whitespace-nowrap tabular-nums"></span>
+  <button id="try" class="ctl hidden sm:inline-grid">Try it</button>
+  <button id="speed" class="ctl" aria-label="Playback speed">1×</button>
+  <button id="mute" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.5a4.5 4.5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button id="full" class="ctl hidden sm:inline-grid" aria-label="Full screen"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M4 4h6v2.5H6.5V10H4zM14 4h6v6h-2.5V6.5H14zM4 14h2.5v3.5H10V20H4zM17.5 14H20v6h-6v-2.5h3.5z"/></svg></button>
+ </div>
+</main>
+<script type="module">
+// A film about pages (Core §§4, 5 and 12) and publishing (Publish §§4 to 6). It is drawn with a marker on fan-fold paper.
+// Everything on screen is worked out from the time alone, so the film can jump anywhere.
+// LINES holds the script with its timings, LOUD how loud the presenter is, fifteen times a second, for the wave on the old monitor. Both were measured from narration-page.mp3.
+const LINES=[
+ ["a1","P",0.6,3.74,"This is a website. It says the Spring Gala is on the first of May."],
+ ["a2","P",4.79,6.09,"And this is the CMS, where people edit it. So Mei changes the date to the eighth, and presses save."],
+ ["a3","Q",11.58,1.7,"So the website says the eighth."],
+ ["a4","P",13.88,2.11,"The website says… the first."],
+ ["a5","Q",16.49,0.68,"Is it broken?"],
+ ["a6","P",17.57,3.43,"No. It’s working perfectly. That was the other page."],
+ ["b1","Q",26,1.66,"Hang on. There are two of them?"],
+ ["b2","P",28.11,5.51,"There’s one page. And then there are copies of it. Which means we’d better work out what a page is."],
+ ["b3","P",35.01,4.17,"Most people would draw this. A heading. A picture. Some words."],
+ ["b4","P",40.08,1.75,"But that’s just what it looks like."],
+ ["c1","P",43.34,4.85,"This is what it is. Names, and values. The protocol calls it a lect."],
+ ["c2","P",48.99,7.09,"You can have one value. Or one for each language. Or a list. Or a pointer, which is just the name of another page."],
+ ["c3","Q",56.68,0.92,"Where’s the design?"],
+ ["c4","P",58,7.18,"There isn’t any. That’s the website’s job. The same page can be a poster, or a phone screen, or one line in a calendar."],
+ ["c5","P",66.68,6.08,"What you do get is a blueprint. It says what every event should have, and the CMS builds the edit form from it."],
+ ["c6","P",73.26,3.4,"And if one page needs something extra, you clip on a block."],
+ ["c7","P",78.16,9.05,"Now, this is the important bit. Every page gets a number. Change the title, change the date, change every word on it… that number never changes."],
+ ["c8","Q",87.82,1.85,"What if two pages get the same one?"],
+ ["c9","P",90.06,6.06,"You’d have to make a billion of them every second, for 86 years, before it was even fifty-fifty."],
+ ["d1","P",97.72,5.14,"So. Publishing. You don’t move the page onto the website. You make a photocopy."],
+ ["d2","P",104.76,5.67,"And before it leaves the building, anything marked private gets cut out. Mei’s phone number, say."],
+ ["d3","P",111.73,4.99,"Then everyone gets the same copy. A database. Some files. A plugin."],
+ ["d4","Q",117.62,1.47,"What if one of them’s fallen over?"],
+ ["d5","P",119.59,5.24,"Then the others carry on. The CMS tells you which one failed, and it gets sent again."],
+ ["d6","Q",125.43,1.44,"So it might arrive twice?"],
+ ["d7","P",127.22,6.39,"It might! And it doesn’t matter. It’s got the same number on it, so the new copy just replaces the old one."],
+ ["d8","P",135.21,7.1,"So now we know what happened to Mei. The page says the eighth. The copy says the first. Nobody’s photocopied it yet."],
+ ["d9","Q",143.1,1.62,"So saving never publishes?"],
+ ["d10","P",145.12,7.79,"Never the first time. After that, an admin can have some kinds of page copied again on every save. But somebody has to decide that."],
+ ["e1","P",154.51,7.1,"Right. The life of a page. You make a draft. You delete it, and it’s in the trash. You purge it, and it’s gone."],
+ ["e2","Q",162.31,0.86,"Where’s “published”?"],
+ ["e3","P",163.67,5.63,"It’s not on the line! A published page is still a draft. It’s just got copies out in the world."],
+ ["e4","P",170.9,4.29,"Every save can keep a version. So if you’ve ruined it, you can go back."],
+ ["e5","P",175.69,4,"And going back doesn’t rub anything out. It’s one more save, on top."],
+ ["e6","P",181.29,6.22,"Now let’s delete it. In it goes, versions and all. And then the CMS has to go and fetch the copies."],
+ ["e7","Q",188.42,1.66,"What if a website doesn’t answer?"],
+ ["e8","P",190.48,5.99,"It keeps asking. Even after the page itself is gone, it remembers the number, and it keeps asking."],
+ ["e9","Q",197.36,0.83,"Can I have it back?"],
+ ["e10","P",198.59,8.36,"From the trash? Yes. Same number, same versions. But it comes back as a draft. It isn’t published again until you say so."],
+ ["e11","P",208.15,1.49,"Or… you purge it."],
+ ["e12","P",211.94,2.42,"And that’s that. Nobody can bring it back."],
+ ["e13","Q",215.06,1.07,"Could a plugin do that?"],
+ ["e14","P",216.53,5.64,"No. A plugin can ask for a page to be deleted. That puts it in the trash, and no further."],
+ ["f1","P",223.67,6.25,"So. The draft is the page. Publishing makes copies. And deleting means finding every one of them."],
+ ["f2","Q",230.82,0.94,"And what about Mei?"],
+ ["f3","P",232.46,1.53,"Mei’s just pressed publish."],
+ ["f4","Q",236.69,1.91,"So now the website says the eighth."],
+ ["f5","P",239.09,0.75,"Now it does."]];
+const LOUD='000000000dzrszoyswmcgnfa79300mvfjwshujeowpjvtsxtrsnqcqymdsijnjdba8000000ppxtmzlqqinpsokmib8hh800ayvkatjqwwnvlg884002euzssvidwsmnxhsooykatpumf86664001pm6mxilvjkpida500000000000000000000000000000000000000000000pxqzghpupeimkc9ec10000rfeqgc9bc6000000000000000000000000jrmeb8000vogexx9smavreqa5cfb92008qudrvgvwwkr6ijd97c90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dwsglxpk6fkea6bc200gqnzsnwwxwn8rrivrpqng784009wkdmvsnioyjexgutuzqhspakzjt4quhimc9b900000000000000000000lwtg3dvjrwtucrzxmpf8ec8000qksjib65000p9sm5ahia5005guvlmujfa5aca0000000000000jucvohbnxjbgxqnqnzragnpd9450000000000000000000000dzrszimzgujjcab8003jrkda778ec101pmespimfb9ab6002qiazzhp6wxjazyrmpuopfc458000000000000roasomtoevtmfrqjfca9200pyovtmbwwyuifmspnhime7ad5005zzxpog9d7400lzzp9yqj9ib7009xifxkausfmrrvquirrtpr7jid89c90000000000000000000000000000pywukkqnda95004hwletuuwfhrtnfblsic5000itkqysnavvf8gsnrzv6tvhcefa400xzydexsmhgcung965100vwoxporuqrqr7lroohea90000000000000000000000rzcvluzfuqjxkthzx6ija777005ygjpxkfwsjuesywpqqiiydikjg600bqntknuspmskf7vzqejwwsvlcozsmbpof7860000000ppyodqwnijxrdowvfjnujntopbfg7ndc700iv7hzmprsgksld644000000000000000000000jqlgdc600ezmtvgvxskczkpkbkjb76001uknwoavvedpvcipqujfeb4009mxrkesihql7jgc200dqvpjetipia77002fvtnfspjwvrztqrkd771007tpgtskupvkubpungggb9c90000000000000000000000000000000000000000000sweotbistu9udysxqvfupsmlwrgoq6eb863003fzywlkpiokcgqsnfb9be7008taozzymkxmxtkoibtn7pibvd6chb9000000000000000000000000ektjca70000nvhuhgi965000qupztikzthr7vvgqsjrkyrxncfmhb78300dwruqlqcwygp5ps5fc96000000000000000000000000000ppftchvyyslvvifuezvfia6500gvsvaxqqwtd54tunvgavqdc8rjohc975008pxtgeytortjfeb300diqidcb90000000000000000000qwrujvvqxokurbftilysocspagc8100okvyipejd8cd7001dnzndfqhdcbaac7001q6mwknja650000000000000000000000000000000000000000000qwotywown8dssxtkd875000jtjlstqmskg8rvqhwrydfmuokclpjecb7400fqtrarvchjuogshoe76500000000000000000000000000000000000wihoib79400drmzeavtjldqqfef9300ptggnzohslrwqpvqqyyoib65007hzxrqtym9tonsdwpfhv5nysgwnjwyxujjng965000000000000000000000000gvzsrtuxsuwstxbirioogonnjea94006t8lxqdhjyojvqha46651005tbayjrqhswhrkcrjc9ac5100hxxossvjdtydqwbrqmtxhmtpf977000000000000000000000000000000000000000000kxkvnocsxld9mpha875002tra6qoogc6700jruqfrrjhsnpqflunausokpp4kxqc6mvavvkttptppgvsfgqje94001fwdkvqosuupsi9sopisrmerha68000000000000000000000000hskc885005sruuoitqickgb7bb200dwrvpmrdutjdb779200gxkvrxpiga7300moxhfsmt8ktic8bea100gw9pzoelc6500fqtrdajoe866000000000000000000000000000000xjhrxmvlupskd865200kkawjuth4fxsevmkbswwlgwsgda868100uph9qvh9bxt77rrgvrmsmnrrvttlhcb75000000000000000000000000uknxqiqyr7gsn9rqdwixqhhf763004gxzzlixzfozxtlkd6500cvfisopznlkc734000000ppeuzvngsi7cxrkkfxrqussdwolda77000vmhevtoswoklphd8400mshckhb400000000000000000000000juwqvlfbouuuemf57200mvugapkdaae8007dxriokpnyshc9100lqozqnukluppmrmhlsj8rezxtlbpudelp9uldjdaac900000000000000000000000000000000000000000000xj4iudjspfedh86400bxsmnvla6tnmdwuethhlxtcsqalpi976101uewqwovwgtovmffd700iqup49ujeqqif7ia6600000000000000000000000000000000foos9msheedc300aquld7ghb000bhxvqqwmghd8004goxsnkxpghc659b9000bwoxb8qtng8rkgtlvenwogc7976006youkl6jwjwpesjtsqognyqssjrvogmshba800000000000000000mfcba500000bvhhyuflh8870000000000000000000000000000000000opstdfrjc88300duzkvqr8pqkqyorlbnic74500000000000000000000000000000000jrmeb8000p9jxomtjjrrtng7bwyy9mxobersrrsuq9je82008qub5zkgrktos8msic8dd700eqnqwjexreib90000000000000000000000ektjca7001prdwwvd9xojr7jid88c60000dyiuojwqrtbe5lu5igc9ca100jqmurwvcunqxrlgbuqlworjoxrstpqem97600000000000000000000000000000000000000lwwi9usg45urh45togidadc0000000000000000000000000000000000000000000000000000000000000000000000000000juwxdckdaab7000000000000000000000000000000000000000000000000000000000000';
+Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js'),import('three/addons/math/SimplexNoise.js')]).then(async([THREE,{RoundedBoxGeometry},{SimplexNoise}])=>{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,p)=>a+(b-a)*p,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const noise=new SimplexNoise({random:rnd});
+const at=(id,f=0)=>{const l=LINES.find(l=>l[0]==id);return l[2]+l[3]*f};
+const INK='#1b1c22',RED='#d9321f',PINE='#0f5a3c',SHEET='#fbf9ef',BAR='#d3e8d5';
+const HAND='"Shantell Sans","Comic Sans MS",cursive',DOTS='Doto,Menlo,monospace';
+
+await Promise.race([Promise.all([document.fonts.load('600 40px "Shantell Sans"'),document.fonts.load('900 40px Doto'),document.fonts.load('700 20px "Atkinson Hyperlegible Next"')]),new Promise(r=>setTimeout(r,4000))]);
+
+/* ---------- studio ---------- */
+const gl=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});
+gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.toneMapping=THREE.NeutralToneMapping;gl.toneMappingExposure=1.14;
+const room=new THREE.Scene(),eye=new THREE.PerspectiveCamera(30,1,.5,160);room.background=new THREE.Color('#3f6a73');
+{const s=new THREE.Scene(),pane=(w,h,x,y,z,k)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(k,k*.97,k*.9),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+ s.background=new THREE.Color(.5,.5,.5);pane(9,7,-7,7,7,3);pane(5,9,10,3,3,1.6);pane(10,4,0,10,-2,2);
+ room.environment=new THREE.PMREMGenerator(gl).fromScene(s,.03).texture;room.environmentIntensity=.6}
+const mats={},mat=(c,r=.6,o={})=>mats[c+r+JSON.stringify(o)]||=new THREE.MeshStandardMaterial({color:c,roughness:r,...o});
+const G=(...k)=>{const g=new THREE.Group();k.forEach(o=>o&&g.add(o));return g};
+const mesh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,typeof m=='string'?mat(m):m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o};
+const rbox=(w,h,d,m,x,y,z,r=.1)=>mesh(new RoundedBoxGeometry(w,h,d,4,r),m,x,y,z);
+const lamp=(c,k,x,y,z,r)=>{const l=new THREE.DirectionalLight(c,k);l.position.set(x,y,z);if(r){l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:60});l.shadow.radius=6;l.shadow.bias=-.0005;l.shadow.normalBias=.04}return l};
+room.add(lamp('#fff0dc',2.1,-9,19,7,17),lamp('#dfeaff',.6,12,9,6));
+const tex=(c,o={})=>Object.assign(new THREE.CanvasTexture(c),{colorSpace:THREE.SRGBColorSpace,anisotropy:8,...o});
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+
+/* ---------- the office ---------- */
+const EDGE=-7.2,NEAR=8.2; // the paper bends down over the desk at both ends
+{const wood=canvas(1024,512),x=wood.getContext('2d');x.fillStyle='#8a5a3a';x.fillRect(0,0,1024,512);
+ for(let i=0;i<420;i++){x.globalAlpha=.05+rnd()*.09;x.strokeStyle=rnd()<.5?'#5d3820':'#a9744d';x.lineWidth=1+rnd()*3;const y=rnd()*512;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(300,y+rnd()*16-8,700,y+rnd()*16-8,1024,y+rnd()*10-5);x.stroke()}
+ const top=rbox(38,1,NEAR-EDGE-.1,new THREE.MeshStandardMaterial({map:tex(wood),roughness:.55}),0,-.56,(NEAR+EDGE)/2,.1);room.add(top);
+ room.add(mesh(new THREE.BoxGeometry(37,16,.4),'#5d3820',0,-9,EDGE+.6));
+ const wall=mesh(new THREE.PlaneGeometry(140,70),mat('#3f6a73',1),0,8,-34);wall.castShadow=false;room.add(wall);
+ // shelves of manuals
+ const cols=['#c9583e','#e5d9b8','#274b52','#d8a13a','#8fb5a0','#f2ead6','#5b2f35'];
+ for(const y of [4.5,14.5]){room.add(rbox(58,.6,5,'#6b452c',3,y,-31,.08));
+  for(let X=-24;X<30;){const w=.8+rnd()*1.5,h=5+rnd()*2.6;if(rnd()<.1){X+=3;continue}const b=rbox(w,h,3.6,cols[rnd()*cols.length|0],X+w/2,y+.3+h/2,-30.5,.08);if(rnd()<.08)b.rotation.z=-.16;b.castShadow=false;room.add(b);X+=w+.06}}
+}
+// an old monitor with a wave on it
+const crt=(()=>{const c=canvas(320,240),t=tex(c),x=c.getContext('2d'),g=G(rbox(8.4,7,6,'#d9d0b8',0,4.6,0,.5),rbox(7.2,5.7,.5,'#2a2b2e',0,4.8,2.9,.3),rbox(4.5,1,4.4,'#c8bea4',0,.55,0,.3)),s=new THREE.Mesh(new THREE.PlaneGeometry(6.3,4.8),new THREE.MeshBasicMaterial({map:t}));s.position.set(0,4.8,3.17);g.add(s);g.position.set(-12.6,-.05,-4.4);g.rotation.y=.5;room.add(g);
+ return {g,draw(T,k){x.fillStyle='#0c241b';x.fillRect(0,0,320,240);x.strokeStyle='#1c4a38';x.lineWidth=1;for(let i=0;i<=320;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,240);x.moveTo(0,i);x.lineTo(320,i);x.stroke()}
+  x.strokeStyle='#8ff0b8';x.lineWidth=4;x.beginPath();for(let i=0;i<=320;i+=3)x.lineTo(i,120+Math.sin(i*.09+T*9)*Math.sin(i*.021+T*3)*(8+k*85));x.stroke();t.needsUpdate=true}}})();
+// a mug, a pot of pens
+{const m=G(mesh(new THREE.CylinderGeometry(1,.9,2.2,40),'#d8a13a',0,1.05,0),mesh(new THREE.CylinderGeometry(.85,.85,.05,40),mat('#3a2013',.2),0,2.14,0));const h=mesh(new THREE.TorusGeometry(.6,.16,12,30),'#d8a13a',1.1,1.1,0);m.add(h);m.position.set(10.6,0,-4.6);room.add(m);
+ const p=G(mesh(new THREE.CylinderGeometry(1,1,2.2,32,1,true),mat('#274b52',.5,{side:2}),0,1.1,0));[[RED,-.4],[INK,.1],[PINE,.45]].forEach(([c,a],i)=>{const q=G(mesh(new THREE.CylinderGeometry(.2,.2,3.2,16),'#f2ead6',0,1.7,0),mesh(new THREE.CylinderGeometry(.22,.22,1,16),c,0,3.5,0));q.rotation.z=a*.5;q.position.set(a*.7,0,i*.3-.3);p.add(q)});p.position.set(13.4,0,-4);room.add(p)}
+
+/* ---------- things that move: every property is a list of changes, folded up to the time asked for ---------- */
+const E={io:p=>p*p*(3-2*p),out:p=>1-(1-p)**3,in:p=>p*p,lin:p=>p,back:p=>1+2.4*(p-1)**3+1.4*(p-1)**2};
+const cues=[],cue=(t,d,k)=>cues.push([+t.toFixed(3),+d.toFixed(3),k]); // for the sound track
+class Node{
+ constructor(o,v){this.o=o;this.v={x:0,y:0,z:0,s:1,rx:0,ry:0,rz:0,...v};this.k={};this.h=[]}
+ to(t,d,p,e='io'){for(const n in p)(this.k[n]||=[]).push([t,d,p[n],E[e]]);return this}
+ hop(t,d=.5,y=1,n=1){for(let i=0;i<n;i++)this.h.push([t+i*d,d,y]);return this}
+ pop(t,s=1){this.v.s=0;cue(t,.2,'pop');return this.to(t,.4,{s},'back')}
+ hide(t,d=.2){return this.to(t,d,{s:0},'in')}
+ flip(t,text){cue(t,.3,'flip');this.to(t,.18,{ry:PI/2},'in').to(t+.18,.001,{ry:-PI/2,text}).to(t+.181,.22,{ry:0},'out');return this}
+ get(n,t){let v=this.v[n];for(const [a,d,b,e] of this.k[n]||[]){if(t<a)break;v=typeof b=='string'?b:mix(v,b,e(clamp((t-a)/d)))}return v}
+ set(t){const g=n=>this.get(n,t),s=g('s'),o=this.o;o.visible=s>.002;if(!o.visible)return;let y=g('y');for(const [a,d,h] of this.h)if(t>a&&t<a+d)y+=h*Math.sin((t-a)/d*PI);
+  o.position.set(g('x'),y,g('z'));o.scale.setScalar(s);o.rotation.set(g('rx'),g('ry'),g('rz'));o.write?.(g('text'))}
+}
+/* a card with words on it. Lines starting with ~ are small and red */
+function card(w,h,z,o={}){
+ const K=o.k||110,c=canvas(w*K,h*K),x=c.getContext('2d'),t=tex(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),o.bare?new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,depthWrite:false}):mat('#ffffff',.8).clone());m.material.map=t;
+ const g=o.bare?G(m):G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);m.position.z=.046;m.receiveShadow=!o.bare;let was;
+ g.write=s=>{if(s==null||s===was)return;was=s;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);if(!o.bare){x.fillStyle=o.bg||'#fffdf6';x.fillRect(0,0,c.width,c.height)}x.scale(K,K);x.textBaseline='middle';x.textAlign='center';
+  const L=String(s).split('\n'),hs=L.map(l=>l[0]=='~'?z*.95:z*1.25),all=hs.reduce((a,b)=>a+b);let y=o.left?0:h/2-all/2;
+  L.forEach((l,i)=>{const small=l[0]=='~',q=small?z*.74:z;x.font=`600 ${q}px ${HAND}`;x.fillStyle=small?RED:o.c||INK;const T=small?l.slice(1):l,k=Math.min(1,(w-.3)/x.measureText(T).width);x.save();if(o.left)x.textAlign='left';x.translate(o.left?.15:w/2,y+hs[i]*.52);x.scale(k,k);x.fillText(T,0,0);x.restore();y+=hs[i]});t.needsUpdate=true};
+ return g}
+
+/* ---------- the cast of the story version, cut out of card ---------- */
+const C={b:'#2743e3',sd:'#a9b8fb',y:'#ffcf24',c:'#f0402f',i:'#14163a',w:'#ffffff'};
+const R=(x,y,w,h,r,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const words=(s,y,z,f)=>`<text y="${y}" font-size="${z}" font-weight="800" font-family="Avenir Next,Arial,sans-serif" text-anchor="middle" fill="${f}">${s}</text>`;
+const eyes=(y,g,r)=>`<circle cx="${-g}" cy="${y}" r="${r}" fill="${C.i}"/><circle cx="${g}" cy="${y}" r="${r}" fill="${C.i}"/>`;
+const ART={
+ cms:`${R(74,-306,30,80,4,C.i)}${R(-134,-196,268,196,6,C.w)}<path d="M60-196H128a6 6 0 0 1 6 6V-6a6 6 0 0 1-6 6H60Z" fill="#e4e9ff"/><path d="M-156-190L-108-276H108L156-190Z" fill="${C.c}"/><path d="M52-190L70-276H108L156-190Z" fill="${C.i}" opacity=".16"/>${R(-104,-166,64,58,6,C.y)}${R(40,-166,64,58,6,C.y)}<path d="M-72-166v58M72-166v58M-104-137h64M40-137h64" stroke="#fff" stroke-width="6"/><path d="M-30 0V-74a30 30 0 0 1 60 0V0Z" fill="${C.i}"/><circle cx="16" cy="-40" r="5" fill="${C.y}"/>${R(-66,-258,132,54,10,C.i)}${words('CMS',-217,40,C.w)}`,
+ plugin:`${R(-46,-182,18,48,6,C.i)}${R(28,-182,18,48,6,C.i)}${R(-86,-146,172,146,30,C.y)}<path d="M40-146H56a30 30 0 0 1 30 30V-30a30 30 0 0 1-30 30H20C44-40 52-100 40-146Z" fill="${C.i}" opacity=".12"/>${eyes(-92,26,9)}<path d="M-16-78q16 17.600 32 0" fill="none" stroke="${C.i}" stroke-width="6" stroke-linecap="round"/>`,
+};
+const cut={};
+await Promise.all(Object.entries(ART).map(async([n,svg])=>{const I=new Image();I.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-180 -330 360 350" width="1080" height="1050">${svg}</svg>`);await I.decode();
+ const s=canvas(1080,1050),x=s.getContext('2d'),c=canvas(1080,1050),y=c.getContext('2d');x.drawImage(I,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#fffdf6';x.fillRect(0,0,1080,1050);
+ for(let a=0;a<40;a++)y.drawImage(s,Math.cos(a/20*PI)*24,Math.sin(a/20*PI)*24);y.drawImage(I,0,0);
+ const face=new THREE.MeshStandardMaterial({map:tex(c),alphaTest:.5,roughness:.75,side:2}),core=new THREE.MeshStandardMaterial({map:tex(c),color:'#8f8468',alphaTest:.5,roughness:.9,side:2});cut[n]={face,core}}));
+const plane=new THREE.PlaneGeometry(3.6,3.5).translate(0,1.55,0);
+function standee(n){const g=G();for(let i=0;i<5;i++){const m=new THREE.Mesh(plane,i==4?cut[n].face:cut[n].core);m.position.z=-.1+i*.025;m.castShadow=i==0;m.receiveShadow=i==4;g.add(m)}return g}
+const LEAN=-.42;
+
+/* ---------- fan-fold paper. Ink is measured in paper units: 15 wide, 11 deep, 0,0 in the middle ---------- */
+const PW=15,PD=11,K=136;
+const blank=canvas(PW*K,PD*K);{const x=blank.getContext('2d');x.scale(K,K);x.fillStyle=SHEET;x.fillRect(0,0,PW,PD);x.fillStyle=BAR;for(let y=0;y<PD;y+=1)x.fillRect(.75,y+.5,PW-1.5,.5);
+ x.fillStyle='#b9c6b6';for(let y=.25;y<PD;y+=.5)for(const X of [.38,PW-.38]){x.beginPath();x.arc(X,y,.12,0,7);x.fill()}
+ x.strokeStyle='#b9c6b6';x.lineWidth=.02;x.setLineDash([.09,.07]);for(const X of [.75,PW-.75]){x.beginPath();x.moveTo(X,0);x.lineTo(X,PD);x.stroke()}x.lineWidth=.035;x.beginPath();x.moveTo(0,0);x.lineTo(PW,0);x.moveTo(0,PD);x.lineTo(PW,PD);x.stroke()}
+const probe=document.createElementNS('http://www.w3.org/2000/svg','path'),pen0=canvas(8,8).getContext('2d');
+const COLS=68;
+const span=(s,z,f=HAND)=>{pen0.font=`${f==HAND?600:900} ${z*100}px ${f}`;return pen0.measureText(s).width/100};
+class Sheet{
+ constructor(n){this.n=n;this.ink=[];this.nodes=[];this.g=new THREE.Group();this.c=canvas(1,1);this.t=tex(this.c);this.geo=new THREE.PlaneGeometry(PW,PD,1,COLS).rotateX(-PI/2);
+  const m=mesh(this.geo,new THREE.MeshStandardMaterial({map:this.t,roughness:.85,side:2}));m.castShadow=false;this.g.add(m);room.add(this.g);this.key=null}
+ add(o,v){const n=new Node(o,v);this.nodes.push(n);this.g.add(o);return n}
+ up(name,x,z,t,s=1){return this.add(standee(name),{x,z,rx:LEAN}).pop(t,s)} // a cut-out stands up
+ slip(text,x,z,t,o={}){return this.add(card(o.w||3.5,o.h||1.25,o.z||.52,o),{x,z,y:.75,rx:-.5,text}).pop(t)}
+ // handwriting: shown from left to right, with the pen bobbing along it
+ text(s,x,y,z,t,o={}){pen0.font=`600 ${z*100}px ${HAND}`;const w=pen0.measureText(s).width/100,d=o.d||Math.max(.25,s.length*.05);if(o.mid)x-=w/2;
+  this.ink.push({t,d,c:o.c||INK,draw:(X,p)=>{X.save();if(p<1){X.beginPath();X.rect(x-1,y-z*1.5,1+w*p,z*3);X.clip()}X.font=`600 ${z}px ${HAND}`;X.fillStyle=o.c||INK;X.textBaseline='alphabetic';X.fillText(s,x,y);X.restore()},
+   tip:p=>[x+w*p,y-z*.32+Math.sin(p*s.length*5.2)*z*.3]});cue(t,d,'pen');return t+d}
+ // a drawn line, given as SVG path data, a little unsteady
+ line(d,t,s=.4,o={}){probe.setAttribute('d',d);const L=probe.getTotalLength(),n=Math.max(2,Math.ceil(L/.1)),q=this.ink.length*3.7+this.n,P=[];for(let i=0;i<=n;i++){const p=probe.getPointAtLength(L*i/n);P.push([p.x+noise.noise(i*.13,q)*.05,p.y+noise.noise(q,i*.13)*.05])}
+  this.ink.push({t,d:s,c:o.c||INK,draw:(X,p)=>{const k=Math.max(1,Math.round(p*n));X.strokeStyle=o.c||INK;X.lineWidth=o.w||.11;X.lineCap=X.lineJoin='round';X.beginPath();for(let i=0;i<=k;i++)X.lineTo(...P[i]);X.stroke()},tip:p=>P[Math.round(p*n)]});cue(t,s,'pen');return t+s}
+ arrow(x,y,u,v,t,o={}){const a=Math.atan2(v-y,u-x),h=b=>`L${u-Math.cos(a+b)*.5} ${v-Math.sin(a+b)*.5}`;this.line(`M${x} ${y}L${u} ${v}`,t,.3,o);return this.line(`M${u} ${v}${h(.5)}M${u} ${v}${h(-.5)}`,t+.33,.15,o)}
+ ring(x,y,a,b,t,o){return this.line(`M${x-a*.2} ${y-b}C${x+a*1.3} ${y-b*1.1} ${x+a*1.3} ${y+b*1.1} ${x} ${y+b}C${x-a*1.35} ${y+b*.95} ${x-a*1.3} ${y-b*.9} ${x+a*.25} ${y-b*1.05}`,t,.5,{c:RED,...o})}
+ tick(x,y,t,k=.6,c=PINE){return this.line(`M${x-k} ${y}L${x-k*.3} ${y+k*.7}L${x+k} ${y-k*.8}`,t,.25,{c,w:.17})}
+ cross(x,y,t,k=.55){this.line(`M${x-k} ${y-k}L${x+k} ${y+k}`,t,.15,{c:RED,w:.17});return this.line(`M${x+k} ${y-k}L${x-k} ${y+k}`,t+.18,.15,{c:RED,w:.17})}
+ // the printer: no pen, one row of dots at a time
+ print(s,x,y,z,t,d,o={}){pen0.font=`900 ${z*100}px ${DOTS}`;const w=pen0.measureText(s).width/100,n=s.length;this.ink.push({t,d,printed:1,draw:(X,p)=>{X.font=`900 ${z}px ${DOTS}`;X.fillStyle=o.c||'#22252b';X.textBaseline='alphabetic';const q=s.slice(0,Math.ceil(p*n));X.fillText(q,x,y);X.fillText(q,x+z*.02,y)},tip:p=>[x+w*p,y-z*.3]});cue(t,d,'print');return {w,end:t+d}}
+ // paper out of sight gives its picture back
+ rest(){if(this.c.width>1){this.c.width=this.c.height=1;this.t.dispose();this.key=null}}
+ draw(t){if(this.c.width==1){this.c.width=PW*K;this.c.height=PD*K}let live=0,done=0;for(const i of this.ink){if(t>=i.t+i.d)done++;else if(t>i.t)live=1}const key=live?'t'+t:done;if(key===this.key)return;this.key=key;
+  const X=this.c.getContext('2d');X.setTransform(1,0,0,1,0,0);X.drawImage(blank,0,0);X.setTransform(K,0,0,K,PW/2*K,PD/2*K);for(const i of this.ink)if(t>i.t)i.draw(X,clamp((t-i.t)/i.d));this.t.needsUpdate=true}
+ place(z0){if(this.z0===z0)return;this.z0=z0;const p=this.geo.attributes.position;this.g.position.z=z0;
+  for(let j=0;j<=COLS;j++){const z=-PD/2+PD*j/COLS,w=z0+z,far=EDGE+.3-w,near=w-NEAR+.3,[a,b]=far>0?drop(far):near>0?drop(near):[0,0],Z=far>0?EDGE+.3-a:near>0?NEAR-.3+a:w;for(const i of [0,1])p.setXYZ(j*2+i,i?PW/2:-PW/2,.02-b,Z-z0)}
+  p.needsUpdate=true;this.geo.computeVertexNormals()}
+}
+// how far along and down the paper is, d past the edge: a quarter circle, then straight down
+const drop=d=>{const r=.9,q=PI/2*r;return d<q?[Math.sin(d/r)*r,(1-Math.cos(d/r))*r]:[r,r+d-q]};
+/* ---------- props. The page is yellow. Every copy of it is blue ---------- */
+const YEL='#ffe48f',BLU='#bcdcf5',NUM='0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d';
+const put=(x,s,X,Y,z,c=INK,o={})=>{x.font=`${o.f?900:600} ${z}px ${o.f||HAND}`;x.fillStyle=c;x.textAlign=o.a||'left';x.textBaseline='middle';const k=o.max?Math.min(1,o.max/x.measureText(s).width):1;x.save();x.translate(X,Y);x.scale(k,k);x.fillText(s,0,0);x.restore()};
+const bars=(x,X,Y,w,n,c='#1b1c2240',d=.26)=>{x.fillStyle=c;for(let i=0;i<n;i++)x.fillRect(X,Y+i*d,w*(i==n-1?.62:1),.1)};
+// a card that paints itself from a string
+function panel(w,h,paint,o={}){const K=o.k||140,c=canvas(w*K,h*K),x=c.getContext('2d'),t=tex(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.8}));m.position.z=.046;m.receiveShadow=true;
+ const g=G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);g.face=m;let was;g.write=s=>{if(s==null||s===was)return;was=s;x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,w,h);paint(x,s,w,h);t.needsUpdate=true};return g}
+// title|date|p for the private phone number, c for the hole where it was|number
+const pagePaint=bg=>(x,s,w,h)=>{const [ti,d,p,n='0b0f4b1e']=s.split('|');x.fillStyle=bg;x.fillRect(0,0,w,h);put(x,ti,.22,.5,.46,INK,{max:w-.44});x.fillStyle=INK;x.fillRect(.22,.84,w-.44,.04);put(x,d,.22,1.3,.68,RED,{max:w-.44});bars(x,.22,1.8,w-.44,3);
+ if(p=='p')put(x,'☎ 020 7946 0018',.22,2.78,.3,INK,{max:w-.44});if(p=='c'){x.fillStyle='#1b1c22';x.fillRect(.12,2.55,w-.24,.46)}put(x,'no. '+n,.22,h-.27,.27,PINE,{max:w-.44})};
+const DRAFT=pagePaint(YEL),COPY=pagePaint(BLU);
+const sheetOf=(paint,o)=>panel(2.8,3.6,paint,o);
+// a screen with the website on it. An empty string is a page that isn't there
+function monitor(){const scr=panel(5.3,3.7,(x,s,w,h)=>{x.fillStyle=s?BLU:'#e9e6dc';x.fillRect(0,0,w,h);x.fillStyle='#2f3540';x.fillRect(0,0,w,.55);['#f0402f','#ffcf24','#4fae7c'].forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(.3+i*.3,.28,.1,0,7);x.fill()});x.fillStyle='#fff';x.fillRect(1.25,.13,w-1.5,.3);put(x,'the website',1.35,.29,.22);
+  if(!s){put(x,'Page not found',w/2,2.1,.55,'#6d6a60',{a:'center'});return}const [ti,d]=s.split('|');put(x,ti,.35,1.15,.6,INK,{max:2.8});put(x,d,.35,2.1,1,RED,{max:2.7});bars(x,.35,2.9,2.4,3);x.fillStyle='#f0402f';x.fillRect(3.35,1,1.6,2.3);x.fillStyle=YEL;x.beginPath();x.arc(4.15,1.9,.45,0,7);x.fill();x.fillStyle=PINE;x.beginPath();x.moveTo(3.35,3.3);x.lineTo(4,2.5);x.lineTo(4.4,2.9);x.lineTo(4.95,2.4);x.lineTo(4.95,3.3);x.fill()},{k:120,edge:'#2a2b2e'});
+ const top=G(rbox(5.75,4.15,.36,'#2a2b2e',0,0,-.2,.14),scr);top.position.set(0,2.5,.2);top.rotation.x=-.5;const g=G(rbox(2.6,.22,1.9,'#2a2b2e',0,.12,-.2,.08),rbox(.5,1.7,.35,'#3a3c41',0,1,-.6,.08),top);g.write=scr.write;return g}
+const bin=()=>G(mesh(new THREE.CylinderGeometry(1.75,1.3,2.9,48,1,true),new THREE.MeshStandardMaterial({color:'#5f7c86',roughness:.45,metalness:.3,side:2}),0,1.5,0),mesh(new THREE.TorusGeometry(1.75,.09,12,48).rotateX(PI/2),'#8ba6ae',0,2.95,0),mesh(new THREE.CylinderGeometry(1.3,1.3,.1,48),'#2c3a40',0,.08,0));
+const database=()=>G(...[0,1,2].map(i=>mesh(new THREE.CylinderGeometry(1.25,1.25,.82,48),i%2?'#e5d9b8':'#3f78a8',0,.42+i*.88,0)),mesh(new THREE.CylinderGeometry(1.1,1.1,.05,48),'#7fb0d8',0,2.62,0));
+const folder=()=>{const a=rbox(3,2.3,.12,'#c98d2b',0,1.2,-.25,.06),b=rbox(3,2,.12,'#e2ab47',0,1,.25,.06),p=rbox(2.7,2.2,.08,'#fffdf6',0,1.35,0,.02);b.rotation.x=.16;return G(a,rbox(1.1,.5,.12,'#c98d2b',-.9,2.45,-.25,.06),p,b)};
+// the photocopier. The lid and the lamp move by themselves
+const beam=new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,3,2.6)});
+function copier(){const lid=G(rbox(5.2,.24,3.7,'#cfc7b6',0,.12,1.85,.08)),lampBar=new THREE.Mesh(new THREE.BoxGeometry(.3,.05,2.9),beam),g=G(rbox(5.2,2,3.8,'#ece5d6',0,1,0,.14),rbox(4.4,.06,3.1,mat('#16242b',.12),0,2,0,.02),rbox(.2,.5,2.9,'#1b1c22',2.55,.95,0,.03),rbox(2.9,.1,3,'#cfc7b6',3.9,.5,0,.04),rbox(1.5,.5,.1,'#33353c',-1.4,1.35,1.9,.04),rbox(.3,.26,.1,'#4fae7c',-.9,1.35,1.96,.04),rbox(.3,.26,.1,RED,-1.4,1.35,1.96,.04),lid,lampBar);return Object.assign(g,{lid,lampBar})}
+
+const S=Array.from({length:15},(_,n)=>new Sheet(n)),[sStory,sTitle,sLooks,sLect,sForm,sNum,sCopy,sSend,sMei,sLife,sVers,sBin,sAsk,sEnd,sDone]=S;
+// a page or a copy leaning back on the paper
+Sheet.prototype.page=function(x,z,t,text,o={}){const n=this.add(sheetOf(o.copy?COPY:DRAFT),{x,z,y:1.38*(o.s||1),rx:-.75,text});return t==null?n:n.pop(t,o.s||1)};
+Sheet.prototype.prop=function(g,x,z,t,o={}){const n=this.add(g,{x,z,...o});return t==null?n:n.pop(t,o.s||1)};
+Sheet.prototype.part=function(o,v){const n=new Node(o,v);this.nodes.push(n);return n}; // something inside a prop
+
+/* ---------- cut-aways: a pale green world for what nobody can film ---------- */
+const PALE='#d9ebdb';
+function world(){const s=new THREE.Scene();s.background=new THREE.Color(PALE);s.fog=new THREE.Fog(PALE,26,70);s.environment=room.environment;s.environmentIntensity=.75;s.add(lamp('#ffffff',1.9,-8,18,8,18));const f=mesh(new THREE.PlaneGeometry(300,300).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:PALE,roughness:1}));f.castShadow=false;s.add(f);s.nodes=[];
+ s.put=(o,v)=>{const n=new Node(o,v);s.nodes.push(n);s.add(o);return n};return s}
+// one page, three shapes
+const wShapes=world();
+{const poster=panel(4,5.6,(x,s,w,h)=>{x.fillStyle=RED;x.fillRect(0,0,w,h);x.fillStyle=YEL;x.beginPath();x.arc(w/2,2.3,1.5,0,7);x.fill();put(x,'1',w/2,2.45,2.2,RED,{a:'center'});put(x,'May',w/2,4.25,.8,'#fff',{a:'center'});put(x,'Spring Gala',w/2,5,.62,'#fff',{a:'center',max:3.5})});poster.write('x');
+ const scr=panel(2.2,4.3,(x,s,w,h)=>{x.fillStyle='#fffdf6';x.fillRect(0,0,w,h);x.fillStyle=PINE;x.fillRect(0,0,w,1.5);put(x,'Spring Gala',.2,1.9,.36,INK,{max:1.8});put(x,'1 May',.2,2.35,.34,RED);bars(x,.2,2.75,1.8,3);x.fillStyle=PINE;x.fillRect(.2,3.6,1.8,.45);put(x,'Book',w/2,3.84,.28,'#fff',{a:'center'})});scr.write('x');const phone=G(rbox(2.55,4.85,.3,'#1b1c22',0,0,-.14,.14),scr);
+ const cal=panel(5.4,4.6,(x,s,w,h)=>{x.fillStyle='#fffdf6';x.fillRect(0,0,w,h);put(x,'May',.3,.5,.6);for(let i=1;i<=31;i++){const c=(i+3)%7,r=(i+3)/7|0,X=.25+c*.7,Y=.95+r*.7;if(i==1){x.fillStyle=YEL;x.fillRect(X,Y,2.1,.66)}x.strokeStyle='#1b1c2240';x.lineWidth=.02;x.strokeRect(X,Y,.7,.66);put(x,String(i),X+.08,Y+.17,.22,'#1b1c2299');if(i==1)put(x,'Spring Gala',X+.07,Y+.45,.3,RED,{max:1.95})}});cal.write('x');
+ wShapes.put(poster,{x:-5.4,y:2.85,z:0,ry:.2,rx:-.06}).pop(at('c4',.47));wShapes.put(phone,{x:-.7,y:2.5,z:1,rx:-.06}).pop(at('c4',.63));wShapes.put(cal,{x:4.5,y:2.4,z:0,ry:-.2,rx:-.06}).pop(at('c4',.81))}
+// numbers pouring out
+const wNames=new THREE.Scene();wNames.background=new THREE.Color(PALE);wNames.fog=new THREE.Fog(PALE,12,62);
+const N=4200,kp=new Float32Array(N*3);for(let i=0;i<N;i++){const a=rnd()*2*PI,r=3.6+rnd()**.6*34;kp.set([Math.cos(a)*r,Math.sin(a)*r*.75,-rnd()*64],i*3)}
+const slips=(()=>{const c=canvas(128,128),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(26,10,76,108);x.fillStyle='#8a7530';x.fillRect(36,24,56,10);x.fillRect(36,44,40,16);for(const y of [70,82,94])x.fillRect(36,y,56,4);const p=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(kp.slice(),3)),new THREE.PointsMaterial({color:'#f2c437',map:new THREE.CanvasTexture(c),alphaTest:.4,size:1.35,sizeAttenuation:true}));p.frustumCulled=false;wNames.add(p);return p})();
+const wn=[],years=(()=>{const big=(w,h,z,c,v)=>{const o=card(w,h,z,{bare:1,c,k:90}),n=new Node(o,{z:-17,...v});o.traverse(m=>{m.renderOrder=5;if(m.material)m.material.depthTest=m.material.fog=false});wn.push(n);wNames.add(o);return n};
+ big(16,1.7,1.1,INK,{y:2.9,text:'a billion a second'}).pop(at('c9',.18));const y=big(16,3.4,2.7,RED,{y:.4,text:''});y.pop(at('c9',.42));big(16,1.5,.9,INK,{y:-2,text:'for a 50:50 chance of one clash'}).pop(at('c9',.72));return y})();
+// the shredder: the page is cut off where it goes in, and its strips start where they come out
+const wShred=world(),TOPY=7.6,LOWY=5.5,STRIPS=16,SHRED=at('e11',.62);gl.localClippingEnabled=true;
+{wShred.add(rbox(6,2.1,2.6,'#3a3c44',0,6.55,0,.2),rbox(3.6,.06,.5,'#0c0c0f',0,TOPY+.01,0,.02),rbox(.5,.3,.1,'#4fae7c',2.2,6.9,1.3,.04),rbox(.5,.3,.1,RED,1.5,6.9,1.3,.04));for(const x of [-2.75,2.75])for(const z of [-1,1])wShred.add(rbox(.26,5.6,.26,'#6c6f78',x,2.8,z,.05))}
+const whole=sheetOf(DRAFT,{edge:YEL});whole.write('Spring Gala|8 May|p');whole.traverse(m=>{if(m.material){m.material=m.material.clone();m.material.clippingPlanes=[new THREE.Plane(V(0,1,0),-TOPY)]}m.castShadow=false});wShred.add(whole);
+const strips=Array.from({length:STRIPS},(_,i)=>{const w=2.8/STRIPS,g=new THREE.PlaneGeometry(w*.86,3.6,1,1),u=g.attributes.uv;for(let j=0;j<4;j++)u.setX(j,(i+(u.getX(j)>.5?.93:.07))/STRIPS);const m=mesh(g,new THREE.MeshStandardMaterial({map:whole.face.material.map,side:2,roughness:.8,clippingPlanes:[new THREE.Plane(V(0,-1,0),LOWY)]}));m.r=[rnd(),rnd(),rnd()];wShred.add(m);return m});
+wShred.tick=T=>{const u=clamp((T-SHRED-.15)/2.2),y=mix(9.9,3.6,u);whole.position.set(0,y,0);whole.visible=u<1;strips.forEach((m,i)=>{const [a,b,c]=m.r,f=clamp((T-SHRED-2.35-a*.25)/.55),q=f*f,x=(i+.5-STRIPS/2)*2.8/STRIPS;m.visible=u>.2;m.position.set(x*(1+u*.25)+q*(b-.5)*2.4,mix(y,.12+a*.35,q),(i%2?.07:-.07)*u*3+q*(c-.3)*1.6);m.rotation.set(-q*(1.35+a*.2),Math.sin(T*9+i)*.25*u*(1-q),q*(b-.5)*3.6)})};
+cue(SHRED+.1,2.3,'shred');
+
+/* ---------- the film ---------- */
+const feeds=[[0,0]];const feed=(t,n)=>{feeds.push([t,n]);cue(t,.9,'feed')};
+const shots=[],shot=(t,o)=>shots.push({t,...o});
+const DESK={p:[0,12,10.2],l:[0,.2,-.95],f:36};
+const near=(x,z,k=.62)=>({p:[x*.9,12.6*k,z+11.4*k],l:[x,.3,z-.2],f:36});
+const go=(n,t,d,p,e)=>{cue(t,d,'slide');return n.to(t,d,p,e)};
+{// 0. the story
+ const s=sStory,m=s.prop(monitor(),3.9,.6,.45,{text:'Spring Gala|1 May'});m.hop(at('a1',.8),.3,.4);
+ s.up('cms',-4.9,-.2,at('a2'),1.15);const p=s.page(-3.3,2.5,at('a2',.3),'Spring Gala|1 May|p');p.flip(at('a2',.68),'Spring Gala|8 May|p');p.hop(at('a2',.9),.35,.5);
+ s.text('saved ✓',-4.7,4.6,.85,at('a2',.93),{c:PINE});
+ m.hop(at('a4',.72),.3,.5);s.line('M1.700 3.300C3 3.550 5 3.200 6.300 3.400',at('a4',.75),.35,{c:RED,w:.16});
+ s.text('≠',-.5,1.600,2.4,at('a6',.68),{c:RED,d:.35});
+ shot(0,{...near(3.7,-.3,.8),to:near(3.7,-.3,.7)});shot(at('a2')-.25,{...DESK,to:{p:[0,11.8,10.6]}});shot(at('a2',.48),near(-3.4,1,.74));shot(at('a3')-.1,{...DESK});shot(at('a4',.55),near(3.7,0,.72));shot(at('a6',.15),{...DESK,to:{p:[0,11.6,10.4]}});
+}
+{// 1. the title, printed as a banner
+ const s=sTitle,t=at('a6',1)+.55;feed(t-.25,1);
+ [['THE',-1.9],['OTHER',.5],['PAGE',2.9]].forEach(([w,y],i)=>s.print(w,-6.4,y,2.75,t+.55+i*.55,.5));
+ s.page(4.3,-.3,t+2.3,'Spring Gala|8 May|p',{s:1.1}).hop(t+2.9,.3,.4);s.page(5.3,2.1,t+2.6,'Spring Gala|1 May|',{copy:1,s:1.1}).hop(t+3.2,.3,.4);
+ shot(t-.25,{p:[0,13.6,9.6],l:[0,0,0],f:38,to:{p:[0,12.6,8.9]}});
+}
+{// 2. what it looks like
+ const s=sLooks,t=at('b3');feed(at('b1')-.95,2);shot(at('b1')-1,{...DESK,to:{p:[0,11.6,9.7]}});
+ const one=s.page(-3.2,.4,at('b2',.02),'Spring Gala|8 May|p',{s:1.15}),all=[0,1,2].map(i=>s.page(.9+i*2.1,.4+i*.25,at('b2',.3)+i*.2,'Spring Gala|1 May|',{copy:1,s:.9}));one.hop(at('b2',.86),.35,.5);[one,...all].forEach(n=>n.hide(t-.75));
+ s.line('M-5.6-4.700H1.600V4.300H-5.600Z',t-.35,1.1,{w:.13});
+ s.text('Spring Gala',-5,-3.3,1.05,at('b3',.42),{d:.55});
+ s.line('M-5-2.500H1V.7H-5Z',at('b3',.59),.35);s.line('M-5 .6L-3.200-1.300L-2 0L-.8-1L1 .5',at('b3',.59)+.37,.25);s.ring(-.4,-1.700,.4,.38,at('b3',.59)+.64,{d:.2});
+ [1.700,2.500,3.300].forEach((y,i)=>s.line(`M-5 ${y}C-3 ${y-.15} -1 ${y+.15} ${i==2?-1:1} ${y}`,at('b3',.8)+i*.22,.2));
+ s.text('what it',2.4,-1.6,.95,at('b4',.2),{c:RED,d:.35});s.text('looks like',2.4,-.4,.95,at('b4',.55),{c:RED,d:.45});
+}
+{// 3. what it is
+ const s=sLect;feed(at('c1')-.95,3);shot(at('c1')-1,{p:[0,12.9,9.4],l:[0,.1,-.7],f:38,to:{p:[0,12.3,8.9]}});
+ const J=['{','  "date": "2026-05-01",','  "phone": "020 7946 0018",','  "title": { "en": "Spring Gala",','             "fr": "Gala de printemps" },','  "speakers": [ { "name": "Mei" },','                { "name": "Sam" } ],','  "_pointers": { "venue": "7c21e0…" }','}'],Y=i=>-3.9+i*.93,z=.45,end=i=>-6.4+span(J[i],z,DOTS)+.35;
+ J.forEach((r,i)=>s.print(r,-6.4,Y(i),z,at('c1',.1)+i*.42,.36));
+ const note=(i,w,f)=>{const t=at('c2',f);s.text(w,end(i),Y(i)+.05,.58,t,{c:RED,d:.45})};
+ note(1,'one value',.06);note(3,'per language',.26);note(5,'a list',.5);note(7,'a pointer',.64);
+ s.line(`M-5.7 ${Y(7)+.22}H${end(7)-.5}`,at('c2',.8),.4,{c:RED,w:.07});
+ shot(at('c4',.16),{w:wShapes,p:[-3,5.2,15.8],l:[-.6,1.9,0],f:36,to:{p:[2.2,5,15.3],l:[-.2,1.9,0]},over:6.5});
+}
+{// 4. a blueprint, a form, a block
+ const s=sForm;feed(at('c5')-.95,4);shot(at('c5')-1,{...DESK});
+ const FL=['title','date','venue','speakers'],b=panel(3.7,4.3,(x,t,w,h)=>{x.fillStyle='#23508c';x.fillRect(0,0,w,h);x.strokeStyle='#ffffff30';x.lineWidth=.015;for(let i=.4;i<w;i+=.4){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}for(let i=.4;i<h;i+=.4){x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke()}put(x,'event',.3,.55,.62,'#fff');FL.forEach((f,i)=>put(x,'• '+f,.4,1.4+i*.72,.5,'#dbe9ff'))});
+ const f=panel(5.4,4.3,(x,n,w,h)=>{x.fillStyle=YEL;x.fillRect(0,0,w,h);FL.slice(0,+n).forEach((t,i)=>{const Y=.62+i*1.02;put(x,t,.3,Y,.42,INK,{max:1.65});x.fillStyle='#fffdf6';x.fillRect(2.1,Y-.34,3,.68);x.strokeStyle=INK;x.lineWidth=.04;x.strokeRect(2.1,Y-.34,3,.68);put(x,['Spring Gala','1 May','Town Hall →','Mei, Sam'][i],2.25,Y+.02,.4,i==1?RED:INK)})});
+ const flat={rx:-.95,y:1.3};s.prop(b,-4.7,-.6,at('c5',.12),{...flat,text:'x'});s.prop(f,2.9,-.6,at('c5',.62),{...flat,text:'0'});const F=s.nodes.at(-1);[1,2,3,4].forEach((n,i)=>F.to(at('c5',.68)+i*.32,.001,{text:String(n)}));
+ s.text('blueprint',-6.3,3.1,.9,at('c5',.25));s.arrow(-2.5,-.3,-.5,-.3,at('c5',.5),{w:.15});s.text('edit form',1.2,4.6,.9,at('c5',.8));
+ const k=s.prop(panel(5.4,1.3,(x,t,w,h)=>{x.fillStyle='#f6b8a4';x.fillRect(0,0,w,h);put(x,'+ block: a map',.3,.66,.6,INK)}),9.5,2.55,at('c6',.45),{rx:-.95,y:.5,text:'x'});go(k,at('c6',.66),.55,{x:2.9},'out');k.hop(at('c6',1),.25,.25);
+ const c1=rbox(.35,.25,.9,'#1b1c22',.9,1.05,1.65,.05),c2=rbox(.35,.25,.9,'#1b1c22',4.9,1.05,1.65,.05);[c1,c2].forEach((c,i)=>{s.add(c,{x:i?4.9:.9,y:1.0,z:1.9,rx:.6}).pop(at('c6',1)+i*.15)});
+ shot(at('c6',.1),{...near(2.4,.9,.8)});
+}
+{// 5. the number
+ const s=sNum;feed(at('c7')-.95,5);shot(at('c7')-1,{...DESK,to:{p:[0,11.9,10.7]}});
+ const p=s.page(0,-1,at('c7',.02),'Spring Gala|1 May|p',{s:1.3});p.v.y=1.85;
+ s.print(NUM,-6.35,3.35,.585,at('c7',.25),1.1,{c:PINE});
+ p.flip(at('c7',.42),'Summer Gala|1 May|p');p.flip(at('c7',.55),'Summer Gala|8 May|p');p.flip(at('c7',.67),'Dog Show|9 June|p');
+ s.line('M-6.350 3.750C-3 3.950 2 3.650 6.300 3.850',at('c7',.86),.55,{c:RED,w:.14});p.hop(at('c7',.86),.35,.4);
+ shot(at('c7',.84),near(0,.3,.98));go(p,at('c8')-.1,.5,{x:-2.6});s.page(2.6,-1,at('c8',.25),'Spring Gala|1 May|p',{s:1.3}).v.y=1.85;s.text('?',-.35,.9,2,at('c8',.7),{c:RED,d:.3});
+ shot(at('c9',.06),{w:wNames,p:[0,0,0],l:[0,0,-10],f:44});
+}
+{// 6. the photocopier
+ const s=sCopy;feed(at('d1')-.95,6);shot(at('d1')-1,{...DESK});
+ const g=copier();s.prop(g,-.6,-.7,at('d1',.15));const lid=s.part(g.lid,{y:2.08,z:-1.9,rx:-1.25}),bar=s.part(g.lampBar,{y:2.07,x:-2,s:0});
+ const p=s.page(-5.6,2.4,at('d1',.33),'Spring Gala|1 May|p'),t=at('d1',.76);go(p,at('d1',.5),.7,{x:-.6,y:2.16,z:-.7,rx:-PI/2});p.hop(at('d1',.5),.7,1.2);
+ lid.to(t,.35,{rx:-.3});bar.to(t+.3,.01,{s:1}).to(t+.35,1.1,{x:2},'lin').to(t+1.5,.05,{s:0});cue(t+.25,1.5,'scan');
+ const c=s.add(sheetOf(COPY),{x:.9,y:.95,z:-.7,rx:-PI/2,s:0,text:'Spring Gala|1 May|p'});c.to(t+1.2,.01,{s:1});go(c,t+1.2,.9,{x:3.9},'out');lid.to(t+2,.5,{rx:-1.25});
+ const u=at('d2')-.2;c.to(u,.7,{x:0,z:2.3,y:1.9,rx:-.75,s:1.3});c.hop(u,.7,1);p.to(u,.5,{x:-5.4,y:1.38,z:1.9,rx:-.75});
+ // the private line is cut out, and drops
+ const k=at('d2',.58);c.flip(k-.18,'Spring Gala|1 May|c');cue(k,.2,'snip');const q=s.add(card(3.3,.58,.42,{bg:BLU}),{x:0,y:1.05,z:3.45,rx:-.75,s:0,text:'☎ 020 7946 0018'});
+ q.to(k+.1,.01,{s:1}).to(k+.35,.8,{x:3.9,z:3.5,y:.5,rz:-.35});q.hop(k+.35,.8,1.1);s.text('private',3,4.9,.7,at('d2',.76),{c:RED});
+ shot(at('d1',.72),{...near(.2,-.6,.72)});shot(u+.25,near(0,1.2,.8));shot(at('d2',.9),{...near(.8,1.3,.88)});
+}
+{// 7. one copy for everyone
+ const s=sSend;feed(at('d3')-.95,7);shot(at('d3')-1,{...DESK,to:{p:[0,12,10.8]}});
+ const T='Spring Gala|1 May|c',spot=[[-1.5,at('d3',.43)],[1.9,at('d3',.64)],[5.3,at('d3',.87)]];
+ s.page(-5.3,1,at('d3',.02),T,{copy:1});s.prop(database(),-1.5,-1.4,at('d3',.38));const fo=s.prop(folder(),1.9,-1.4,at('d3',.58),{rx:-.15});s.up('plugin',5.3,-1.3,at('d3',.8),1);
+ const cs=spot.map(([x,t],i)=>{const c=s.add(sheetOf(COPY),{x:-5.3,y:1.38,z:1,rx:-.75,s:0,text:T});c.to(t,.01,{s:1});go(c,t,.6,{x,z:1.5,s:.72,y:1});c.hop(t,.6,1);s.text(['database','files','plugin'][i],x,3.5,.7,t+.3,{mid:1});return c});
+ // the files fall over, and get it again
+ const d=at('d4',.55);fo.to(d,.35,{rx:-1.5},'in');cue(d+.33,.2,'thud');cs[1].to(d-.1,.3,{s:0});s.tick(-1.5,4.5,at('d5',.08),.5);s.tick(5.3,4.5,at('d5',.16),.5);s.cross(1.5,4.5,at('d5',.42),.5);
+ s.text('files: failed!',-6.9,4.6,.66,at('d5',.5),{c:RED});
+ const r=at('d5',.78);fo.to(r,.4,{rx:-.15},'back');const c2=s.add(sheetOf(COPY),{x:-5.3,y:1.38,z:1,rx:-.75,s:0,text:T});c2.to(r+.2,.01,{s:1});go(c2,r+.2,.7,{x:1.9,z:1.5,s:.72,y:1});c2.hop(r+.2,.7,1);s.tick(2.7,4.5,r+.95,.5);
+ // the same one twice
+ const e=at('d6',.35),c3=s.add(sheetOf(COPY),{x:-5.3,y:1.38,z:1,rx:-.75,s:0,text:T});c3.to(e,.01,{s:1});go(c3,e,.8,{x:3.4,z:2.2,s:.72,y:1.1});c3.hop(e,.8,1);
+ go(c3,at('d7',.72),.5,{x:1.9,z:1.55,y:1.05});c2.to(at('d7',.72)+.3,.25,{s:0},'in');s.ring(1.85,2.35,1,.34,at('d7',.5),{w:.1});
+ shot(at('d4',.2),near(1.9,0,.8));shot(at('d5',.24),{...DESK,to:{p:[0,11.8,10.6]}});shot(at('d6',.3),near(2.1,.4,.82));
+}
+{// 8. back to Mei
+ const s=sMei;feed(at('d8')-.95,8);shot(at('d8')-1,{...DESK,to:{p:[0,11.8,10.6]}});
+ const g=copier();s.page(-5.2,1,at('d8',.06),'Spring Gala|8 May|p',{s:1.1}).hop(at('d8',.32),.3,.4);s.prop(g,-.4,-1.6,at('d8',.74),{s:.72});s.part(g.lid,{y:2.08,z:-1.9,rx:0});s.part(g.lampBar,{s:0});
+ const m=s.prop(monitor(),4.8,.1,at('d8',.12),{text:'Spring Gala|1 May',s:.85});m.hop(at('d8',.53),.3,.4);
+ s.text('the page',-6.6,3.9,.8,at('d8',.36));s.text('the copy',3.5,3.9,.8,at('d8',.57));s.text('?',-.9,-3.6,1.4,at('d8',.86),{c:RED,d:.25});
+ s.text('1st time:',-2.8,1.3,.55,at('d10',.03),{c:RED});s.text('you press publish',-2.8,1.95,.55,at('d10',.1),{d:.6});s.text('later: on save,',-2.8,2.75,.55,at('d10',.5),{c:RED,d:.6});s.text('if an admin allows it',-2.8,3.35,.5,at('d10',.78),{d:.7});
+ shot(at('d10')-.1,{...near(0,.9,.9)});
+}
+{// 9. the line
+ const s=sLife;feed(at('e1')-.95,9);shot(at('e1')-1,{...DESK});
+ const Y=1,box=(x,w,t,c)=>s.line(`M${x} ${Y-1}H${x+w}V${Y+.9}H${x}Z`,t,.4,{w:.13,c:c||INK});
+ s.arrow(-7.1,Y,-6.000,Y,at('e1',.28));box(-5.8,3.5,at('e1',.33));s.text('draft',-4.05,Y+.28,1,at('e1',.39),{d:.35,mid:1});
+ s.arrow(-2.1,Y,-.4,Y,at('e1',.46));s.text('delete',-1.25,Y-.5,.5,at('e1',.5),{d:.3,mid:1,c:RED});box(-.2,3.3,at('e1',.57));s.text('trash',1.45,Y+.28,1,at('e1',.63),{d:.35,mid:1});
+ s.arrow(3.3,Y,4.900,Y,at('e1',.77));s.text('purge',4.05,Y-.5,.5,at('e1',.81),{d:.3,mid:1,c:RED});s.text('gone',5.1,Y+.25,.85,at('e1',.9),{d:.35});
+ // the copies hang off the draft. They are not a place on the line
+ const u=at('e3',.62);[-5.2,-3.2,-1.2].forEach((x,i)=>{const c=s.page(x,-2.5,u+.25+i*.25,'Spring Gala|1 May|',{copy:1,s:.62});c.hop(u+1.3+i*.1,.3,.3);s.line(`M${-4.6+i*.5} ${Y-1.1}L${x+.1} -1.3`,u+i*.25,.2,{c:'#3f78a8',w:.1})});
+ s.ring(-4.1,Y,2.150,1.400,at('e3',.3));s.text('published',-5.5,3.6,1.05,at('e3',.48),{c:'#2f6796',d:.5});
+ shot(at('e3',.1),{...near(-1.7,0,.95)});
+}
+{// 10. versions
+ const s=sVers;feed(at('e4')-.95,10);shot(at('e4')-1,{...DESK,to:{p:[0,11.9,10.8]}});
+ const X=i=>-5.3+i*3.5,v=(i,t,txt)=>{const p=s.page(X(i),-.4,t,txt);s.text(String(i+1),X(i)-.25,3,1.05,t+.25,{d:.2});return p};
+ v(0,at('e4',.05),'Spring Gala|1 May|p');v(1,at('e4',.2),'Spring Gala|8 May|p');const bad=v(2,at('e4',.34),'Sprong Gola|32 May|p');s.cross(X(2),-3.9,at('e4',.62),.5);
+ bad.to(at('e4',.6),.3,{rz:.08});s.ring(X(0),2.6,.75,.8,at('e4',.84));
+ const q=s.add(sheetOf(DRAFT),{x:X(0),y:1.38,z:-.4,rx:-.75,s:0,text:'Spring Gala|1 May|p'}),t=at('e5',.5);q.to(t,.01,{s:1});go(q,t,.95,{x:X(3)});q.hop(t,.95,2.2);s.text('4',X(3)-.25,3,1.05,t+1,{d:.2});s.text('= 1 again',X(3)-1.7,4.3,.6,at('e5',.88),{c:PINE,d:.4});
+}
+{// 11. the trash
+ const s=sBin;feed(at('e6')-.95,11);shot(at('e6')-1,{...DESK});
+ s.prop(bin(),-3.9,.2,at('e6')-.5);const T='Spring Gala|8 May|p',t=at('e6',.24);
+ const ps=[0,1,2].map(i=>{const p=s.page(-6.2+i*.18,3-i*.2,at('e6')-.3+i*.08,i==2?T:'Spring Gala|1 May|p',{s:.8});go(p,t+i*.22,.7,{x:-3.95+i*.25,z:.0+i*.15,y:2.5,rx:-.35,rz:(i-1)*.22,s:.68});p.hop(t+i*.22,.7,2.2);return p});cue(t+.7,.3,'thud');
+ const m=s.prop(monitor(),4.9,-.2,at('e6',.5),{text:'Spring Gala|8 May',s:.85});s.prop(database(),.7,-2,at('e6',.5),{s:.85}).hide(at('e10',.1));
+ const c1=s.page(.7,.9,at('e6',.56),'Spring Gala|8 May|c',{copy:1,s:.66});go(c1,at('e6',.82),.6,{x:-3.6,z:.4,y:2.3,rz:.3});c1.hop(at('e6',.82),.6,1.4);c1.hide(at('e6',.82)+.55,.25);s.tick(.7,1.4,at('e6',1)+.05,.5);
+ // a website that doesn't answer
+ m.hop(at('e7',.5),.3,.25);const K=[at('e8',.02),at('e8',.3),at('e8',.62)];K.forEach((k,i)=>{s.text(['take it down?','take it down?!','TAKE IT DOWN!'][i],-.9,2.5+i*.95,.62+i*.07,k,{c:RED,d:.5});cue(k+.5,.1,'knock')});
+ m.to(at('e8',.93),.001,{text:''});m.hop(at('e8',.93),.3,.3);s.tick(5.6,2.2,at('e8',.97),.6);
+ s.slip('~still to do: no. 0b0f4b1e',-4.4,4.1,at('e8',.56),{w:4.4,h:.85,z:.62});
+ // and back out
+ const r=at('e10',.22);[...ps].reverse().forEach((p,i)=>{p.to(r+i*.16,.75,{x:-1.2-i*.18,z:-.4-i*.25,y:1.45,rx:-.75,rz:0,s:1});p.hop(r+i*.16,.75,1.6)});cue(r,.9,'slide');
+ const n=s.nodes.find(n=>n.v.text?.startsWith('~still'));n.hide(at('e9'));
+ shot(at('e6',.2),near(-4.2,1.2,.78));shot(at('e6',.52),{...DESK,to:{p:[0,12,10.9]}});shot(at('e7',.15),near(4.2,-.2,.8));shot(at('e8',.18),{...DESK});shot(at('e9')-.1,near(-3.6,.6,.72));shot(at('e10',.14),{...near(-1.8,.2,.78)});
+ shot(at('e10',.7),{...DESK});
+ shot(at('e11',.45),{w:wShred,p:[-3.4,9.3,15.5],l:[0,5.1,0],f:38,to:{p:[2.6,8.2,14.6],l:[0,4.5,0]},over:5.2});
+}
+{// 12. what a plugin may do
+ const s=sAsk;feed(at('e13')-.9,12);shot(at('e13')-.15,{...DESK,to:{p:[0,12,10.9]}});
+ s.up('plugin',-5.2,.6,at('e13')+.05,1.15);s.prop(bin(),.5,.2,at('e14',.1));const sh=G(rbox(4,1.5,2,'#3a3c44',0,2.4,0,.16),rbox(2.5,.06,.4,'#0c0c0f',0,3.16,0,.02),...[-1.8,1.8].map(x=>rbox(.2,1.8,1.6,'#6c6f78',x,.9,0,.05)));s.prop(sh,5.2,0,at('e14',.5));
+ const p=s.page(-2.6,2.3,at('e14',.2),'Spring Gala|8 May|p',{s:.8});go(p,at('e14',.56),.8,{x:.5,z:.2,y:2.4,rx:-.35,rz:.15,s:.72});p.hop(at('e14',.56),.8,2);cue(at('e14',.56)+.75,.2,'thud');
+ s.text('“please delete this”',-6.6,4.3,.72,at('e14',.28),{d:.9});s.tick(1.9,4.1,at('e14',.76),.5);s.line('M2.700-3.600C2.850-1 2.600 2 2.800 4.600',at('e14',.84),.4,{c:RED,w:.2});s.cross(5.2,3.3,at('e14',.94),.7);
+}
+{// 13. the end
+ const s=sEnd;feed(at('f1')-.95,13);shot(at('f1')-1,{...DESK,to:{p:[0,11.9,10.7]}});
+ s.text('the draft is the page',-3.4,-2.700,.78,at('f1',.14),{d:.8});s.text('publishing makes copies',-3.4,.5,.78,at('f1',.38),{d:.9});s.text('deleting finds them all',-3.4,3.7,.78,at('f1',.68),{d:.9});
+ s.page(-5.2,-3.4,at('f1',.12),'Spring Gala|8 May|p',{s:.6});[0,1,2].forEach(i=>s.page(-5.9+i*.65,-.1+i*.15,at('f1',.38)+i*.15,'Spring Gala|8 May|',{copy:1,s:.56}));s.prop(bin(),-5.2,3.3,at('f1',.66),{s:.6});
+}
+{// 14. Mei presses publish
+ const s=sDone;feed(at('f2')-.75,14);shot(at('f2')-.8,{...DESK,to:{p:[0,11.6,9.8]}});
+ const g=copier(),m=monitor(),t=at('f3',.75);s.page(-5.2,1,at('f2',.1),'Spring Gala|8 May|p',{s:1.1}).hop(at('f3',.1),.3,.4);s.prop(g,-.5,-1.6,at('f2',.2),{s:.72});const M=s.prop(m,4.8,.1,at('f2',.3),{text:'Spring Gala|1 May',s:.85});
+ const lid=s.part(g.lid,{y:2.08,z:-1.9,rx:0}),bar=s.part(g.lampBar,{y:2.07,x:-2,s:0});lid.to(t,.25,{rx:-.3});bar.to(t+.2,.01,{s:1}).to(t+.25,.9,{x:2},'lin').to(t+1.15,.05,{s:0});cue(t+.15,1.2,'scan');lid.to(t+1.3,.3,{rx:0});
+ const c=s.add(sheetOf(COPY),{x:.6,y:.8,z:-1.6,rx:-PI/2,s:0,text:'Spring Gala|8 May|c'});c.to(t+.9,.01,{s:.72});go(c,t+.9,.6,{x:2.2,z:-1});go(c,t+1.55,.6,{x:4.8,y:2.6,z:.9,rx:-.5});c.hop(t+1.55,.6,1.3);c.hide(t+2.1,.15);M.to(t+2.15,.001,{text:'Spring Gala|8 May'});M.hop(t+2.15,.35,.4);cue(t+2.15,.2,'pop');
+ s.text('=',-.9,3.500,2.6,at('f5',.1),{c:PINE,d:.35});
+}
+const END=at('f5',1)+2.2;
+window.cues=cues;window.END=END;
+const CH=[['The other page',0],['What is a page?',at('b1')-.6],['Publishing',at('d1')-1],['The life of a page',at('e1')-1],['In short',at('f1')-1]].map(([n,t],i,a)=>({n,t,e:a[i+1]?.[1]??END}));
+
+/* ---------- the pen ---------- */
+const arm=(()=>{const g=G(),cap=new THREE.MeshStandardMaterial({roughness:.4}),p=G(mesh(new THREE.ConeGeometry(.12,.4,20).rotateX(PI),cap,0,.2,0),mesh(new THREE.CylinderGeometry(.24,.2,.4,24),mat('#33353c',.4),0,.58,0),mesh(new THREE.CylinderGeometry(.27,.27,3,24),mat('#f3efe4',.4),0,2.25,0),mesh(new THREE.CylinderGeometry(.28,.28,.5,24),cap,0,3.95,0));
+ p.quaternion.setFromUnitVectors(V(0,1,0),V(.5,1,.42).normalize());g.add(p);room.add(g);return {g,cap}})();
+// a printer head on a rail
+const rail=G(mesh(new THREE.CylinderGeometry(.1,.1,17,16).rotateZ(PI/2),mat('#9aa0a6',.25,{metalness:.8}),0,.5,-.35));const headBox=G(rbox(1.5,.8,1.1,'#33353c',0,.75,.35,.12),rbox(1.1,.14,.5,RED,0,1.2,.4,.05),rbox(.24,.5,.3,'#9aa0a6',0,.3,-.1,.05));rail.add(headBox);room.add(rail);
+function hand(t,sheet,z0){
+ let prev,next,now;for(const i of sheet.ink){if(t>=i.t&&t<=i.t+i.d)now=i;else if(i.t+i.d<t&&(!prev||i.t+i.d>prev.t+prev.d))prev=i;else if(i.t>t&&(!next||i.t<next.t))next=i}
+ rail.visible=false;arm.g.visible=true;const set=([x,y],h,c)=>{arm.g.position.set(x,.04+h,y+z0);arm.cap.color.set(c)};
+ const pr=now?.printed?now:!now&&prev?.printed&&next?.printed&&next.t-prev.t<1.6?prev:null;
+ if(pr){arm.g.visible=false;rail.visible=true;const [x,y]=pr.tip(clamp((t-pr.t)/pr.d));rail.position.set(0,0,y+z0);headBox.position.x=x;return}
+ if(now)return set(now.tip((t-now.t)/now.d),0,now.c);
+ if(prev?.printed)prev=null;if(next?.printed)next=null;
+ const away=(p,q)=>[p[0]+15*q,p[1]+5*q];
+ if(prev&&next&&next.t-prev.t-prev.d<1.1){const a=prev.tip(1),b=next.tip(0),q=(t-prev.t-prev.d)/(next.t-prev.t-prev.d);return set([mix(a[0],b[0],E.io(q)),mix(a[1],b[1],E.io(q))],Math.sin(q*PI)*.5,q<.5?prev.c:next.c)}
+ const o=prev?clamp((t-prev.t-prev.d)/.5):1,i=next?clamp((next.t-t)/.45):1;
+ if(i<1)return set(away(next.tip(0),E.io(i)),E.io(i)*2,next.c);if(o<1)return set(away(prev.tip(1),E.io(o)),E.io(o)*2,prev.c);arm.g.visible=false}
+
+/* ---------- one frame ---------- */
+shots.sort((a,b)=>a.t-b.t);feeds.sort((a,b)=>a[0]-b[0]);
+let wide=1,lab=null;
+function look(s,t){const u=s.over?clamp((t-s.t)/s.over):clamp((t-s.t)/7),q=s.over?E.io(u):u,a=s.to?.p||s.p,b=s.to?.l||s.l,p=V(...s.p).lerp(V(...a),q),l=V(...s.l).lerp(V(...b),q);
+ const k=s.w==wNames?1:wide;p.sub(l).multiplyScalar(k).add(l);const h=calm||s.w?0:1; // a hand-held camera
+ p.x+=h*(Math.sin(t*.9)*.07+Math.sin(t*2.3)*.03);p.y+=h*(Math.sin(t*1.1+2)*.06+Math.sin(t*2.9)*.02);l.x+=h*Math.sin(t*.7+1)*.05;l.z+=h*Math.sin(t*1.3)*.04;
+ eye.fov=s.f;eye.position.copy(p);eye.up.set(0,1,0);eye.lookAt(l);eye.updateProjectionMatrix()}
+const loud=t=>{const i=t*15,k=i|0,v=n=>parseInt(LOUD[n]||'0',36)/35;return mix(v(k),v(k+1),i-k)};
+function draw(t){
+ let s=shots[0];for(const q of shots)if(q.t<=t)s=q;if(!started)s=shots.find(q=>q.t>at('a6',1));
+ const T=started?t:s.t+4;look(s,T);
+ if(s.w==wNames){const p=slips.geometry.attributes.position;for(let i=0;i<N;i++)p.array[i*3+2]=-64+((kp[i*3+2]+64+T*9)%64);p.needsUpdate=true;
+  const y=Math.round(86*E.out(clamp((T-at('c9',.42))/1.3)));years.v.text=y+(y==1?' year':' years');wn.forEach(n=>n.set(T))}
+ else if(s.w){s.w.nodes.forEach(n=>n.set(T));s.w.tick?.(T)}
+ else{
+  let f=feeds[0],p=feeds[0];for(const q of feeds)if(q[0]<=T){p=f;f=q}const z=mix(p[1],f[1],E.io(clamp((T-f[0])/.9)))*PD;
+  for(const q of S){const z0=q.n*PD-z;q.g.visible=Math.abs(z0)<PD*1.95;if(!q.g.visible){q.rest();continue}q.place(z0);q.draw(T);for(const n of q.nodes){n.set(T);if(Math.abs(z0)>2.5)n.o.visible=false}}
+  hand(T,S[f[1]],f[1]*PD-z);crt.draw(T,loud(T));
+ }
+ gl.render(s.w||room,eye)}
+
+/* ---------- words over the picture: Web Animations, all held still and moved by the film's clock ---------- */
+const web=[],play=(el,k,t,d,o={})=>{const a=el.animate(k,{delay:t*1000,duration:d*1000,fill:'both',...o});a.pause();web.push(a)};
+LINES.forEach(([id,who,t,d,text],i)=>{const p=document.createElement('p');p.className='cap'+(who=='Q'?' q':'');p.innerHTML='<span></span>';p.firstChild.textContent=text;$('caps').append(p);
+ const nextT=LINES[i+1]?.[2]??END,e=Math.min(nextT-.05,t+d+.6),n=e-t,k=Math.min(.12/n,.4);play(p,[{opacity:0,transform:who=='Q'?'translateX(18px)':'translateY(8px)'},{opacity:1,transform:'none',offset:k},{opacity:1,transform:'none',offset:1-k*.6},{opacity:0,transform:'none'}],t,n,{easing:'ease-out'})});
+
+/* ---------- your turn: one page, and the rules of the film ---------- */
+const wLab=world(),shown=new THREE.Vector3();let dog0=null;
+const L0={};{const p=sheetOf(DRAFT),b=[...Array(5)].map(()=>sheetOf(DRAFT)),m=monitor(),c=sheetOf(COPY);wLab.add(p,...b,m,c);const w=bin();wLab.add(w);m.position.set(5.2,0,0);m.rotation.x=.35;
+ for(const [s,x] of [['in the CMS',-5.2],['trash',0],['the website',5.2]]){const o=card(4,.9,.62,{bare:1});o.write(s);o.position.set(x,.1,2.6);o.rotation.x=-PI/2;wLab.add(o)}Object.assign(L0,{p,b,m,c,w})}
+const day=n=>{const d=new Date(Date.UTC(2026,4,n));return d.getUTCDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()]};
+const fresh=()=>({where:'draft',day:1,live:null,vers:1,id:crypto.randomUUID?.().slice(0,8)||'0b0f4b1e',cur:{x:-5.2,y:2,r:0,s:0},fly:-9});
+const ACT={
+ save:[s=>s.where=='draft',s=>{s.day++;s.vers++;return s.live?`Saved. The page says ${day(s.day)}. The website still says ${day(s.live)}.`:`Saved as version ${s.vers}. Nobody outside the CMS can see it.`}],
+ publish:[s=>s.where=='draft',s=>{s.live=s.day;s.fly=performance.now()/1000;return `Copied. The website now says ${day(s.day)}.`}],
+ down:[s=>s.where=='draft'&&s.live,s=>{s.live=null;return 'The copy is gone. The page is still in the CMS.'}],
+ trash:[s=>s.where=='draft',s=>{const l=s.live;s.live=null;s.where='trash';return l?'It’s in the trash, and the website’s copy came down with it.':'It’s in the trash. You can still have it back.'}],
+ restore:[s=>s.where=='trash',s=>{s.where='draft';return `It’s a draft again, with the same number and ${s.vers==1?'its one version':`all ${s.vers} versions`}. The website doesn’t have it.`}],
+ purge:[s=>s.where=='trash',s=>{s.where='gone';return 'Gone for good. Nobody can bring it back.'}],
+ fresh:[s=>s.where=='gone',s=>{Object.assign(s,fresh());return 'A new page, with a new number. It starts as a draft.'}]};
+
+/* ---------- player ---------- */
+const speeds=[1,1.25,1.5,.75];let t=0,live=false,started=false,last=0,sp=0,ready=false,said='';
+// the whole track is loaded first, so it can jump anywhere even from a server that cannot send parts of a file
+const au=new Audio();au.onerror=()=>$('mute').hidden=true;
+fetch('narration-page.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>'narration-page.mp3').then(u=>{au.src=u;sync()});
+$('bar').innerHTML=CH.map(c=>`<i title="${c.n}" class="h-2 overflow-hidden rounded-sm bg-white/25" style="flex:${c.e-c.t} 1 0"><b class="block h-full w-full origin-left bg-bar"></b></i>`).join('');$('bar').setAttribute('aria-valuemax',Math.round(END));
+[...$('bar').querySelectorAll('b')].forEach((b,i)=>play(b,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],CH[i].t,CH[i].e-CH[i].t));
+const mmss=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
+function size(){const w=innerWidth,h=innerHeight,foot=Math.min(150,h*.2);gl.setSize(w,h,false);eye.aspect=w/(h-foot);eye.setViewOffset(w,h-foot,0,0,w,h);wide=Math.max(1,1.5/eye.aspect);for(const s of [wShapes,wShred,wLab]){s.fog.near=26*wide;s.fog.far=70*wide}if(ready)render()}
+addEventListener('resize',size);
+function render(){if(lab){drawLab();return}draw(t);web.forEach(a=>a.currentTime=started?t*1000:0);$('time').textContent=`${mmss(t)} / ${mmss(END)}`;$('bar').setAttribute('aria-valuenow',Math.round(t));$('bar').setAttribute('aria-valuetext',mmss(t));
+ const l=started&&LINES.findLast(l=>l[2]<=t)?.[4]||'';if(l!=said)$('live').textContent=said=l}
+const align=()=>{if(au.readyState&&!au.seeking&&Math.abs(au.currentTime-t)>.2)au.currentTime=t};
+function sync(){if(!live||document.hidden||!au.src){au.pause();return}au.playbackRate=speeds[sp];align();if(au.paused)au.play().catch(()=>{})}
+document.addEventListener('visibilitychange',sync);
+function ui(){$('pi').setAttribute('d',live?'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z':'M6 4v16l14-8z');$('play').setAttribute('aria-label',live?'Pause':'Play');$('mute').setAttribute('aria-label',au.muted?'Unmute':'Mute');$('intro').hidden=started;$('lab').hidden=!lab;$('caps').hidden=!!lab}
+function set(v){if(!ready)return;if(v){if(lab||t>=END){lab=null;t=t>=END-.05?0:t}started=true}live=v;last=performance.now();ui();render();sync();if(v)requestAnimationFrame(tick)}
+function tick(n){if(!live)return;t+=Math.min(.5,Math.max(0,(n-last)/1000))*speeds[sp];last=n;if(t>=END){t=END;live=false;sync();openLab();return}render();if(!au.paused)align();requestAnimationFrame(tick)}
+function seek(x){if(!ready)return;lab=null;started=true;t=clamp(x,0,END-.01);ui();render();sync()}
+$('big').onclick=$('play').onclick=()=>set(!live);$('view').onclick=()=>{if(started&&!lab)set(!live)};
+$('speed').onclick=()=>{sp=(sp+1)%speeds.length;$('speed').textContent=speeds[sp]+'×';sync()};
+$('mute').onclick=()=>{au.muted=!au.muted;$('mi').setAttribute('d',au.muted?'M16 9.500l5 5M21 9.500l-5 5':'M15 8.5a4.5 4.5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13');ui()};
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('film').requestFullscreen?.().catch(()=>$('full').hidden=true);
+const scrub=e=>{const r=$('bar').getBoundingClientRect();seek((e.clientX-r.left)/r.width*END)};$('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);scrub(e)};$('bar').onpointermove=e=>{if($('bar').hasPointerCapture(e.pointerId))scrub(e)};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|BUTTON|A/.test(e.target.tagName))return;if(e.key==' '){e.preventDefault();set(!live)}if(e.key=='ArrowRight')seek(t+5);if(e.key=='ArrowLeft')seek(t-5)});
+
+function labUi(msg){for(const k in ACT){const b=$('do-'+k);b.disabled=!ACT[k][0](lab);if(k=='fresh')b.hidden=lab.where!='gone'}$('state').textContent=msg}
+for(const k in ACT)$('do-'+k).onclick=()=>{if(lab&&ACT[k][0](lab)){labUi(ACT[k][1](lab));const b=$('do-'+k);if(b.disabled||b.hidden)[...$('lab').querySelectorAll('[id^=do-]')].find(x=>!x.disabled&&!x.hidden)?.focus({preventScroll:true})}};
+function openLab(){live=false;sync();started=true;lab=fresh();ui();labUi('This page is a draft. Save it, publish it, throw it away.');let was=performance.now();const go=n=>{if(!lab)return;drawLab(Math.min(.1,(n-was)/1000));was=n;requestAnimationFrame(go)};requestAnimationFrame(go)}
+function drawLab(dt=.016){const n=performance.now()/1000,s=lab,c=s.cur,k=calm?1:1-Math.exp(-dt*9),low=innerHeight<620;web.forEach(a=>a.currentTime=END*1000);
+ const to=s.where=='draft'?{x:-5.2,y:2,r:0,s:1}:s.where=='trash'?{x:0,y:2.7,r:.22,s:.72}:{x:0,y:1,r:1.2,s:0};for(const i in to)c[i]=mix(c[i],to[i],k);const arc=Math.sin(clamp((c.x+5.2)/5.2)*PI)*2.4,T=`Spring Gala|${day(s.day)}|p|${s.id}`;
+ const set=(o,x,y,z)=>{o.visible=c.s>.02;o.position.set(x,y,z);o.rotation.set(-.3,0,c.r);o.scale.setScalar(Math.max(c.s,.001))};L0.p.write(T);set(L0.p,c.x,c.y+arc,0);L0.b.forEach((b,i)=>{set(b,c.x+(i+1)*.16*c.s,c.y+arc+(i+1)*.13*c.s,-(i+1)*.16);if(i>=s.vers-1)b.visible=false;b.write(`||p|${s.id}`)});
+ const f=clamp((n-s.fly)/.7),q=E.io(f);L0.c.visible=f<1;if(f<1){L0.c.write(`Spring Gala|${day(s.day)}|c|${s.id}`);L0.c.position.set(mix(-5.2,5.2,q),2+Math.sin(q*PI)*2.6,.6);L0.c.rotation.set(-.3,0,0);L0.c.scale.setScalar(mix(1,.8,q))}
+ if(f>=.95||!s.live)L0.m.write(s.live?`Spring Gala|${day(s.live)}`:'');
+ look({t:0,w:wLab,p:[calm?0:Math.sin(n*.3)*.7,8.6,18],l:[0,low?-1.4:.5,1.5],f:38},0);gl.render(wLab,eye)}
+$('again').onclick=()=>{t=0;set(true)};$('try').onclick=()=>{if(ready)lab?set(true):openLab()};
+
+/* ---------- warm up every scene, so nothing stutters on its first appearance ---------- */
+size();started=true;for(const x of [at('a3'),at('b1'),at('c4',.95),at('c9'),at('d2'),at('d5',.95),at('e10'),at('e12'),END-.5]){draw(x);await new Promise(r=>setTimeout(r))}started=false;
+ready=true;$('big').disabled=false;$('big').lastElementChild.textContent='Play';ui();render();
+window.film={seek,draw,set,openLab};
+}).catch(e=>{console.error(e);$e('intro').innerHTML='<p class="bg-ink p-4">This browser could not play the film. You can <a class="underline" href="index.html#en">watch the flat animation</a> instead.</p>'});
+const $e=i=>document.getElementById(i);
+</script>
+</body>
+</html>
