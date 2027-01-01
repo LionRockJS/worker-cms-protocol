@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5"></script>
 <style type="text/tailwindcss">
 @theme{
- --font-sans:"Atkinson Hyperlegible Next","Helvetica Neue",sans-serif;--font-hand:"Shantell Sans","Comic Sans MS",cursive;
+ --font-sans:"Atkinson Hyperlegible Next","Noto Sans HK","PingFang HK","Microsoft JhengHei","Helvetica Neue",sans-serif;--font-hand:"Shantell Sans","Comic Sans MS",cursive;
  --color-ink:#1b1c22;--color-sheet:#fbf9ef;--color-bar:#d3e8d5;--color-pine:#0f5a3c;--color-pen:#d9321f;
 }
 @layer base{
@@ -33,9 +33,11 @@
 <main id="film" class="relative h-full overflow-hidden">
  <canvas id="view" class="absolute inset-0 block size-full" role="img" aria-label="Animated illustration. The captions carry everything that is said."></canvas>
 
+ <button id="lang" lang="zh-Hant-HK" class="absolute top-3 right-[max(2vw,12px)] z-10 h-11 rounded-md bg-ink/85 px-4 font-bold hover:bg-ink">繁體中文</button>
+
  <div id="intro" class="absolute inset-x-0 bottom-[84px] flex flex-col items-center gap-4 px-5 text-center">
-  <h1 class="sr-only">The Other Page</h1>
-  <p class="m-0 max-w-[34em] bg-ink/85 px-4 py-2 text-[clamp(17px,1.7vw,22px)] leading-snug text-balance">Four minutes, one question: you saved the change, so why is the website still wrong?</p>
+  <h1 data-t class="sr-only">The Other Page</h1>
+  <p data-t class="m-0 max-w-[34em] bg-ink/85 px-4 py-2 text-[clamp(17px,1.7vw,22px)] leading-snug text-balance">Four minutes, one question: you saved the change, so why is the website still wrong?</p>
   <button id="big" disabled class="inline-flex h-[60px] items-center gap-3 rounded-md bg-pen pr-8 pl-6 text-[21px] font-bold text-white hover:bg-[#b92615] disabled:opacity-70"><svg viewBox="0 0 24 24" class="size-7 fill-current"><path d="M6 3.5v17l15-8.5z"/></svg><span>Loading…</span></button>
  </div>
 
@@ -45,17 +47,17 @@
  <section id="lab" hidden aria-label="Try it" class="absolute inset-x-0 bottom-[64px] mx-auto grid w-[min(94vw,760px)] gap-3 rounded-md bg-sheet p-4 text-ink sm:p-5">
   <p id="state" aria-live="polite" class="m-0 min-h-[2.6em] text-[18px] leading-snug font-bold text-balance sm:min-h-0"></p>
   <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-   <button id="do-save" type="button" class="act">Save a change</button><button id="do-publish" type="button" class="act">Publish</button><button id="do-down" type="button" class="act">Take down</button>
-   <button id="do-trash" type="button" class="act">Delete</button><button id="do-restore" type="button" class="act">Restore</button><button id="do-purge" type="button" class="act bg-pen! disabled:bg-transparent!">Purge</button><button id="do-fresh" type="button" class="act">New page</button></div>
-  <div class="flex flex-wrap items-center gap-x-5 gap-y-1"><button id="again" type="button" class="min-h-11 font-bold text-pine underline underline-offset-4">Watch again</button>
-   <a href="https://github.com/LionRockJS/worker-cms-protocol/blob/main/en/cms-core-protocol.md#12-page-lifecycle" target="_blank" rel="noopener" class="font-bold text-pine underline underline-offset-4">Read the rules in the protocol</a></div>
+   <button id="do-save" data-t type="button" class="act">Save a change</button><button id="do-publish" data-t type="button" class="act">Publish</button><button id="do-down" data-t type="button" class="act">Take down</button>
+   <button id="do-trash" data-t type="button" class="act">Delete</button><button id="do-restore" data-t type="button" class="act">Restore</button><button id="do-purge" data-t type="button" class="act bg-pen! disabled:bg-transparent!">Purge</button><button id="do-fresh" data-t type="button" class="act">New page</button></div>
+  <div class="flex flex-wrap items-center gap-x-5 gap-y-1"><button id="again" data-t type="button" class="min-h-11 font-bold text-pine underline underline-offset-4">Watch again</button>
+   <a id="rules" data-t href="https://github.com/LionRockJS/worker-cms-protocol/blob/main/en/cms-core-protocol.md#12-page-lifecycle" target="_blank" rel="noopener" class="font-bold text-pine underline underline-offset-4">Read the rules in the protocol</a></div>
  </section>
 
  <div class="absolute inset-x-0 bottom-0 flex items-center gap-x-1 bg-ink/85 px-[max(2vw,8px)] py-1.5">
   <button id="play" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path id="pi" d="M6 4v16l14-8z"/></svg></button>
   <div id="bar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" class="flex h-11 flex-1 cursor-pointer touch-none items-center gap-[3px]"></div>
   <span id="time" class="px-2 text-[15px] whitespace-nowrap tabular-nums"></span>
-  <button id="try" class="ctl hidden sm:inline-grid">Try it</button>
+  <button id="try" data-t class="ctl hidden sm:inline-grid">Try it</button>
   <button id="speed" class="ctl" aria-label="Playback speed">1×</button>
   <button id="mute" class="ctl"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="mi" d="M15 8.5a4.5 4.5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <button id="full" class="ctl hidden sm:inline-grid" aria-label="Full screen"><svg viewBox="0 0 24 24" class="size-6 fill-current"><path d="M4 4h6v2.5H6.5V10H4zM14 4h6v6h-2.5V6.5H14zM4 14h2.5v3.5H10V20H4zM17.5 14H20v6h-6v-2.5h3.5z"/></svg></button>
@@ -65,55 +67,74 @@
 // A film about pages (Core §§4, 5 and 12) and publishing (Publish §§4 to 6). It is drawn with a marker on fan-fold paper.
 // Everything on screen is worked out from the time alone, so the film can jump anywhere.
 // LINES holds the script with its timings, LOUD how loud the presenter is, fifteen times a second, for the wave on the old monitor. Both were measured from narration-page.mp3.
+/* ---------- 繁體中文（香港）. Both languages keep the same times, so only the words and the voices change ---------- */
+let lang='en';const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ZH={
+ "The Other Page":"另一個頁面","THE":"另","OTHER":"一個","PAGE":"頁面","Spring Gala":"春日晚會","Summer Gala":"夏日晚會","Dog Show":"狗狗比賽","Sprong Gola":"春日碗會","the website":"網站","Page not found":"找不到頁面",
+ "Book":"報名","May":"五月","saved ✓":"已儲存 ✓","what it":"這只是","looks like":"它的外觀","one value":"單一值","per language":"按語言","a list":"清單","a pointer":"指標",
+ "             \"fr\": \"Gala de printemps\" },":"             \"zh-hant\": \"春日晚會\" },","event":"活動","• title":"• 標題","• date":"• 日期","• venue":"• 場地","• speakers":"• 講者","title":"標題",
+ "date":"日期","venue":"場地","speakers":"講者","Town Hall →":"大會堂 →","Mei, Sam":"阿美、Sam","blueprint":"藍圖","edit form":"編輯表單","+ block: a map":"+ 區塊：地圖","a billion a second":"每秒十億個",
+ "for a 50:50 chance of one clash":"才有一半機會重複一次","private":"私隱","database":"資料庫","files":"檔案","plugin":"插件","files: failed!":"檔案：失敗！","the page":"頁面","the copy":"副本","1st time:":"第一次：",
+ "you press publish":"要有人按下發佈","later: on save,":"之後：每次儲存","if an admin allows it":"須由管理員批准","draft":"草稿","delete":"刪除","trash":"回收筒","purge":"清除","gone":"消失","published":"已發佈",
+ "= 1 again":"= 還原 1","take it down?":"請撤回副本","take it down?!":"請撤回副本！","TAKE IT DOWN!":"快撤回副本！！","still to do: no. 0b0f4b1e":"待辦：撤回 0b0f4b1e","“please delete this”":"「請刪除這一頁」",
+ "the draft is the page":"草稿就是頁面","publishing makes copies":"發佈就是複製","deleting finds them all":"刪除要找回所有副本","in the CMS":"CMS 之內","The other page":"另一個頁面","What is a page?":"頁面是甚麼",
+ "Publishing":"發佈","The life of a page":"頁面的生命週期","In short":"總結","Four minutes, one question: you saved the change, so why is the website still wrong?":"四分鐘，一個問題：明明已經儲存，為甚麼網站仍然是舊的？",
+ "Loading…":"載入中…","Play":"播放","Pause":"暫停","Mute":"靜音","Unmute":"取消靜音","Position":"播放位置","Playback speed":"播放速度","Full screen":"全螢幕","Try it":"試試看",
+ "Animated illustration. The captions carry everything that is said.":"動畫插圖。字幕載有全部對白。","Save a change":"儲存修改","Publish":"發佈","Take down":"撤回","Delete":"刪除","Restore":"還原","Purge":"清除",
+ "New page":"新頁面","Watch again":"重新播放","Read the rules in the protocol":"閱讀協定中的規則"};
+const tr=s=>{if(lang=='en'||s==null)return s;if(ZH[s])return ZH[s];let m;
+ if((m=/^(\d+) ([A-Z][a-z]+)$/.exec(s))&&MONTHS.includes(m[2]))return `${MONTHS.indexOf(m[2])+1}月${m[1]}日`;
+ return String(s).replace(/^no\. /,'編號 ').replace(/^(\d+) years?$/,'$1 年')};
+const relabels=[]; // everything that carries words, to be written again in the other language
 const LINES=[
- ["a1","P",0.6,3.74,"This is a website. It says the Spring Gala is on the first of May."],
- ["a2","P",4.79,6.09,"And this is the CMS, where people edit it. So Mei changes the date to the eighth, and presses save."],
- ["a3","Q",11.58,1.7,"So the website says the eighth."],
- ["a4","P",13.88,2.11,"The website says… the first."],
- ["a5","Q",16.49,0.68,"Is it broken?"],
- ["a6","P",17.57,3.43,"No. It’s working perfectly. That was the other page."],
- ["b1","Q",26,1.66,"Hang on. There are two of them?"],
- ["b2","P",28.11,5.51,"There’s one page. And then there are copies of it. Which means we’d better work out what a page is."],
- ["b3","P",35.01,4.17,"Most people would draw this. A heading. A picture. Some words."],
- ["b4","P",40.08,1.75,"But that’s just what it looks like."],
- ["c1","P",43.34,4.85,"This is what it is. Names, and values. The protocol calls it a lect."],
- ["c2","P",48.99,7.09,"You can have one value. Or one for each language. Or a list. Or a pointer, which is just the name of another page."],
- ["c3","Q",56.68,0.92,"Where’s the design?"],
- ["c4","P",58,7.18,"There isn’t any. That’s the website’s job. The same page can be a poster, or a phone screen, or one line in a calendar."],
- ["c5","P",66.68,6.08,"What you do get is a blueprint. It says what every event should have, and the CMS builds the edit form from it."],
- ["c6","P",73.26,3.4,"And if one page needs something extra, you clip on a block."],
- ["c7","P",78.16,9.05,"Now, this is the important bit. Every page gets a number. Change the title, change the date, change every word on it… that number never changes."],
- ["c8","Q",87.82,1.85,"What if two pages get the same one?"],
- ["c9","P",90.06,6.06,"You’d have to make a billion of them every second, for 86 years, before it was even fifty-fifty."],
- ["d1","P",97.72,5.14,"So. Publishing. You don’t move the page onto the website. You make a photocopy."],
- ["d2","P",104.76,5.67,"And before it leaves the building, anything marked private gets cut out. Mei’s phone number, say."],
- ["d3","P",111.73,4.99,"Then everyone gets the same copy. A database. Some files. A plugin."],
- ["d4","Q",117.62,1.47,"What if one of them’s fallen over?"],
- ["d5","P",119.59,5.24,"Then the others carry on. The CMS tells you which one failed, and it gets sent again."],
- ["d6","Q",125.43,1.44,"So it might arrive twice?"],
- ["d7","P",127.22,6.39,"It might! And it doesn’t matter. It’s got the same number on it, so the new copy just replaces the old one."],
- ["d8","P",135.21,7.1,"So now we know what happened to Mei. The page says the eighth. The copy says the first. Nobody’s photocopied it yet."],
- ["d9","Q",143.1,1.62,"So saving never publishes?"],
- ["d10","P",145.12,7.79,"Never the first time. After that, an admin can have some kinds of page copied again on every save. But somebody has to decide that."],
- ["e1","P",154.51,7.1,"Right. The life of a page. You make a draft. You delete it, and it’s in the trash. You purge it, and it’s gone."],
- ["e2","Q",162.31,0.86,"Where’s “published”?"],
- ["e3","P",163.67,5.63,"It’s not on the line! A published page is still a draft. It’s just got copies out in the world."],
- ["e4","P",170.9,4.29,"Every save can keep a version. So if you’ve ruined it, you can go back."],
- ["e5","P",175.69,4,"And going back doesn’t rub anything out. It’s one more save, on top."],
- ["e6","P",181.29,6.22,"Now let’s delete it. In it goes, versions and all. And then the CMS has to go and fetch the copies."],
- ["e7","Q",188.42,1.66,"What if a website doesn’t answer?"],
- ["e8","P",190.48,5.99,"It keeps asking. Even after the page itself is gone, it remembers the number, and it keeps asking."],
- ["e9","Q",197.36,0.83,"Can I have it back?"],
- ["e10","P",198.59,8.36,"From the trash? Yes. Same number, same versions. But it comes back as a draft. It isn’t published again until you say so."],
- ["e11","P",208.15,1.49,"Or… you purge it."],
- ["e12","P",211.94,2.42,"And that’s that. Nobody can bring it back."],
- ["e13","Q",215.06,1.07,"Could a plugin do that?"],
- ["e14","P",216.53,5.64,"No. A plugin can ask for a page to be deleted. That puts it in the trash, and no further."],
- ["f1","P",223.67,6.25,"So. The draft is the page. Publishing makes copies. And deleting means finding every one of them."],
- ["f2","Q",230.82,0.94,"And what about Mei?"],
- ["f3","P",232.46,1.53,"Mei’s just pressed publish."],
- ["f4","Q",236.69,1.91,"So now the website says the eighth."],
- ["f5","P",239.09,0.75,"Now it does."]];
+ ["a1","P",0.6,3.74,"This is a website. It says the Spring Gala is on the first of May.","這是一個網站。上面說，春日晚會是五月一日。"],
+ ["a2","P",4.79,6.09,"And this is the CMS, where people edit it. So Mei changes the date to the eighth, and presses save.","這是 CMS，用來編輯網站。阿美把日期改為八日，然後按下儲存。"],
+ ["a3","Q",11.58,1.7,"So the website says the eighth.","那麼，網站會顯示八日。"],
+ ["a4","P",13.88,2.11,"The website says… the first.","網站顯示的是……一日。"],
+ ["a5","Q",16.49,0.68,"Is it broken?","壞了嗎？"],
+ ["a6","P",17.57,3.43,"No. It’s working perfectly. That was the other page.","不是。它運作正常。剛才改的，是另一個頁面。"],
+ ["b1","Q",26,1.66,"Hang on. There are two of them?","等等，有兩個頁面？"],
+ ["b2","P",28.11,5.51,"There’s one page. And then there are copies of it. Which means we’d better work out what a page is.","頁面只有一個，其他的都是副本。所以要先弄清楚，頁面到底是甚麼。"],
+ ["b3","P",35.01,4.17,"Most people would draw this. A heading. A picture. Some words.","多數人會這樣畫：一個標題、一張圖片、幾行文字。"],
+ ["b4","P",40.08,1.75,"But that’s just what it looks like.","但這只是它的外觀。"],
+ ["c1","P",43.34,4.85,"This is what it is. Names, and values. The protocol calls it a lect.","它其實是這樣的：名稱，和值。協定把它叫做 lect。"],
+ ["c2","P",48.99,7.09,"You can have one value. Or one for each language. Or a list. Or a pointer, which is just the name of another page.","可以是單一值，可以每種語言一個值，可以是清單，也可以是指標，即是另一個頁面的名字。"],
+ ["c3","Q",56.68,0.92,"Where’s the design?","設計在哪裡？"],
+ ["c4","P",58,7.18,"There isn’t any. That’s the website’s job. The same page can be a poster, or a phone screen, or one line in a calendar.","沒有。設計由網站負責。同一個頁面，可以是海報、手機畫面，或月曆上的一行。"],
+ ["c5","P",66.68,6.08,"What you do get is a blueprint. It says what every event should have, and the CMS builds the edit form from it.","頁面有的是藍圖。它列明每個活動需要甚麼，CMS 就按它做出編輯表單。"],
+ ["c6","P",73.26,3.4,"And if one page needs something extra, you clip on a block.","如果某一頁需要額外內容，就夾上一個區塊。"],
+ ["c7","P",78.16,9.05,"Now, this is the important bit. Every page gets a number. Change the title, change the date, change every word on it… that number never changes.","好，重點來了。每頁都有一個編號。改標題、改日期、改掉每一個字，編號都不會變。"],
+ ["c8","Q",87.82,1.85,"What if two pages get the same one?","兩個頁面撞了編號呢？"],
+ ["c9","P",90.06,6.06,"You’d have to make a billion of them every second, for 86 years, before it was even fifty-fifty.","你要每秒製造十億個編號，連續八十六年，才有一半機會出現一次重複。"],
+ ["d1","P",97.72,5.14,"So. Publishing. You don’t move the page onto the website. You make a photocopy.","好，說到發佈。你不是把頁面搬到網站上，而是影印一份。"],
+ ["d2","P",104.76,5.67,"And before it leaves the building, anything marked private gets cut out. Mei’s phone number, say.","副本離開 CMS 前，所有私隱內容都會剪走，例如阿美的電話號碼。"],
+ ["d3","P",111.73,4.99,"Then everyone gets the same copy. A database. Some files. A plugin.","然後，大家都收到同一份：資料庫、檔案、插件。"],
+ ["d4","Q",117.62,1.47,"What if one of them’s fallen over?","如果其中一個倒下了呢？"],
+ ["d5","P",119.59,5.24,"Then the others carry on. The CMS tells you which one failed, and it gets sent again.","其他的照常進行。CMS 會告訴你哪一個失敗了，然後再送一次。"],
+ ["d6","Q",125.43,1.44,"So it might arrive twice?","那會不會送到兩次？"],
+ ["d7","P",127.22,6.39,"It might! And it doesn’t matter. It’s got the same number on it, so the new copy just replaces the old one.","有可能！但沒有關係。副本上的編號一樣，新的一份只會取代舊的一份。"],
+ ["d8","P",135.21,7.1,"So now we know what happened to Mei. The page says the eighth. The copy says the first. Nobody’s photocopied it yet.","這就是阿美遇到的事。頁面寫着八日，副本寫着一日，因為還沒有人影印。"],
+ ["d9","Q",143.1,1.62,"So saving never publishes?","那麼，儲存不會發佈？"],
+ ["d10","P",145.12,7.79,"Never the first time. After that, an admin can have some kinds of page copied again on every save. But somebody has to decide that.","第一次一定不會。之後，管理員可以讓某些頁面類型，每次儲存都更新副本。但必須有人作出決定。"],
+ ["e1","P",154.51,7.1,"Right. The life of a page. You make a draft. You delete it, and it’s in the trash. You purge it, and it’s gone.","好，說說頁面的一生。你建立草稿。刪除它，它就進了回收筒。清除它，它就消失了。"],
+ ["e2","Q",162.31,0.86,"Where’s “published”?","「已發佈」在哪裡？"],
+ ["e3","P",163.67,5.63,"It’s not on the line! A published page is still a draft. It’s just got copies out in the world.","不在這條線上！已發佈的頁面仍然是草稿，只是外面有了它的副本。"],
+ ["e4","P",170.9,4.29,"Every save can keep a version. So if you’ve ruined it, you can go back.","每次儲存都可保留版本。萬一改壞了，可以回到從前。"],
+ ["e5","P",175.69,4,"And going back doesn’t rub anything out. It’s one more save, on top.","還原舊版本，不會抹走甚麼，只是在最上面再儲存一次。"],
+ ["e6","P",181.29,6.22,"Now let’s delete it. In it goes, versions and all. And then the CMS has to go and fetch the copies.","現在刪除它。放進去，連同所有版本。然後 CMS 要去收回每一份副本。"],
+ ["e7","Q",188.42,1.66,"What if a website doesn’t answer?","如果網站沒有回應呢？"],
+ ["e8","P",190.48,5.99,"It keeps asking. Even after the page itself is gone, it remembers the number, and it keeps asking.","CMS 會一直追問。就算頁面本身已經消失，它仍記得那個編號，繼續追問。"],
+ ["e9","Q",197.36,0.83,"Can I have it back?","可以還原嗎？"],
+ ["e10","P",198.59,8.36,"From the trash? Yes. Same number, same versions. But it comes back as a draft. It isn’t published again until you say so.","從回收筒？可以。編號一樣，版本也一樣。但它會變回草稿，你再次發佈，它才會公開。"],
+ ["e11","P",208.15,1.49,"Or… you purge it.","或者……清除它。"],
+ ["e12","P",211.94,2.42,"And that’s that. Nobody can bring it back.","就這樣了。沒有人能把它找回來。"],
+ ["e13","Q",215.06,1.07,"Could a plugin do that?","插件可以清除嗎？"],
+ ["e14","P",216.53,5.64,"No. A plugin can ask for a page to be deleted. That puts it in the trash, and no further.","不可以。插件可以要求刪除頁面，頁面會進回收筒，到此為止。"],
+ ["f1","P",223.67,6.25,"So. The draft is the page. Publishing makes copies. And deleting means finding every one of them.","總結：草稿就是頁面，發佈就是複製，刪除就是要找回每一份副本。"],
+ ["f2","Q",230.82,0.94,"And what about Mei?","那麼阿美呢？"],
+ ["f3","P",232.46,1.53,"Mei’s just pressed publish.","阿美剛剛按下了發佈。"],
+ ["f4","Q",236.69,1.91,"So now the website says the eighth.","那麼，網站現在顯示八日了。"],
+ ["f5","P",239.09,0.75,"Now it does.","現在是了。"]];
 const LOUD='000000000dzrszoyswmcgnfa79300mvfjwshujeowpjvtsxtrsnqcqymdsijnjdba8000000ppxtmzlqqinpsokmib8hh800ayvkatjqwwnvlg884002euzssvidwsmnxhsooykatpumf86664001pm6mxilvjkpida500000000000000000000000000000000000000000000pxqzghpupeimkc9ec10000rfeqgc9bc6000000000000000000000000jrmeb8000vogexx9smavreqa5cfb92008qudrvgvwwkr6ijd97c90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dwsglxpk6fkea6bc200gqnzsnwwxwn8rrivrpqng784009wkdmvsnioyjexgutuzqhspakzjt4quhimc9b900000000000000000000lwtg3dvjrwtucrzxmpf8ec8000qksjib65000p9sm5ahia5005guvlmujfa5aca0000000000000jucvohbnxjbgxqnqnzragnpd9450000000000000000000000dzrszimzgujjcab8003jrkda778ec101pmespimfb9ab6002qiazzhp6wxjazyrmpuopfc458000000000000roasomtoevtmfrqjfca9200pyovtmbwwyuifmspnhime7ad5005zzxpog9d7400lzzp9yqj9ib7009xifxkausfmrrvquirrtpr7jid89c90000000000000000000000000000pywukkqnda95004hwletuuwfhrtnfblsic5000itkqysnavvf8gsnrzv6tvhcefa400xzydexsmhgcung965100vwoxporuqrqr7lroohea90000000000000000000000rzcvluzfuqjxkthzx6ija777005ygjpxkfwsjuesywpqqiiydikjg600bqntknuspmskf7vzqejwwsvlcozsmbpof7860000000ppyodqwnijxrdowvfjnujntopbfg7ndc700iv7hzmprsgksld644000000000000000000000jqlgdc600ezmtvgvxskczkpkbkjb76001uknwoavvedpvcipqujfeb4009mxrkesihql7jgc200dqvpjetipia77002fvtnfspjwvrztqrkd771007tpgtskupvkubpungggb9c90000000000000000000000000000000000000000000sweotbistu9udysxqvfupsmlwrgoq6eb863003fzywlkpiokcgqsnfb9be7008taozzymkxmxtkoibtn7pibvd6chb9000000000000000000000000ektjca70000nvhuhgi965000qupztikzthr7vvgqsjrkyrxncfmhb78300dwruqlqcwygp5ps5fc96000000000000000000000000000ppftchvyyslvvifuezvfia6500gvsvaxqqwtd54tunvgavqdc8rjohc975008pxtgeytortjfeb300diqidcb90000000000000000000qwrujvvqxokurbftilysocspagc8100okvyipejd8cd7001dnzndfqhdcbaac7001q6mwknja650000000000000000000000000000000000000000000qwotywown8dssxtkd875000jtjlstqmskg8rvqhwrydfmuokclpjecb7400fqtrarvchjuogshoe76500000000000000000000000000000000000wihoib79400drmzeavtjldqqfef9300ptggnzohslrwqpvqqyyoib65007hzxrqtym9tonsdwpfhv5nysgwnjwyxujjng965000000000000000000000000gvzsrtuxsuwstxbirioogonnjea94006t8lxqdhjyojvqha46651005tbayjrqhswhrkcrjc9ac5100hxxossvjdtydqwbrqmtxhmtpf977000000000000000000000000000000000000000000kxkvnocsxld9mpha875002tra6qoogc6700jruqfrrjhsnpqflunausokpp4kxqc6mvavvkttptppgvsfgqje94001fwdkvqosuupsi9sopisrmerha68000000000000000000000000hskc885005sruuoitqickgb7bb200dwrvpmrdutjdb779200gxkvrxpiga7300moxhfsmt8ktic8bea100gw9pzoelc6500fqtrdajoe866000000000000000000000000000000xjhrxmvlupskd865200kkawjuth4fxsevmkbswwlgwsgda868100uph9qvh9bxt77rrgvrmsmnrrvttlhcb75000000000000000000000000uknxqiqyr7gsn9rqdwixqhhf763004gxzzlixzfozxtlkd6500cvfisopznlkc734000000ppeuzvngsi7cxrkkfxrqussdwolda77000vmhevtoswoklphd8400mshckhb400000000000000000000000juwqvlfbouuuemf57200mvugapkdaae8007dxriokpnyshc9100lqozqnukluppmrmhlsj8rezxtlbpudelp9uldjdaac900000000000000000000000000000000000000000000xj4iudjspfedh86400bxsmnvla6tnmdwuethhlxtcsqalpi976101uewqwovwgtovmffd700iqup49ujeqqif7ia6600000000000000000000000000000000foos9msheedc300aquld7ghb000bhxvqqwmghd8004goxsnkxpghc659b9000bwoxb8qtng8rkgtlvenwogc7976006youkl6jwjwpesjtsqognyqssjrvogmshba800000000000000000mfcba500000bvhhyuflh8870000000000000000000000000000000000opstdfrjc88300duzkvqr8pqkqyorlbnic74500000000000000000000000000000000jrmeb8000p9jxomtjjrrtng7bwyy9mxobersrrsuq9je82008qub5zkgrktos8msic8dd700eqnqwjexreib90000000000000000000000ektjca7001prdwwvd9xojr7jid88c60000dyiuojwqrtbe5lu5igc9ca100jqmurwvcunqxrlgbuqlworjoxrstpqem97600000000000000000000000000000000000000lwwi9usg45urh45togidadc0000000000000000000000000000000000000000000000000000000000000000000000000000juwxdckdaab7000000000000000000000000000000000000000000000000000000000000';
 Promise.all([import('three'),import('three/addons/geometries/RoundedBoxGeometry.js'),import('three/addons/math/SimplexNoise.js')]).then(async([THREE,{RoundedBoxGeometry},{SimplexNoise}])=>{
 const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -122,7 +143,7 @@ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const noise=new SimplexNoise({random:rnd});
 const at=(id,f=0)=>{const l=LINES.find(l=>l[0]==id);return l[2]+l[3]*f};
 const INK='#1b1c22',RED='#d9321f',PINE='#0f5a3c',SHEET='#fbf9ef',BAR='#d3e8d5';
-const HAND='"Shantell Sans","Comic Sans MS",cursive',DOTS='Doto,Menlo,monospace';
+const HAND='"Shantell Sans","LXGW WenKai TC","PingFang HK","Comic Sans MS",cursive',DOTS='Doto,Menlo,"PingFang HK",monospace';
 
 await Promise.race([Promise.all([document.fonts.load('600 40px "Shantell Sans"'),document.fonts.load('900 40px Doto'),document.fonts.load('700 20px "Atkinson Hyperlegible Next"')]),new Promise(r=>setTimeout(r,4000))]);
 
@@ -179,10 +200,10 @@ class Node{
 /* a card with words on it. Lines starting with ~ are small and red */
 function card(w,h,z,o={}){
  const K=o.k||110,c=canvas(w*K,h*K),x=c.getContext('2d'),t=tex(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),o.bare?new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,depthWrite:false}):mat('#ffffff',.8).clone());m.material.map=t;
- const g=o.bare?G(m):G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);m.position.z=.046;m.receiveShadow=!o.bare;let was;
+ const g=o.bare?G(m):G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);m.position.z=.046;m.receiveShadow=!o.bare;let was;relabels.push(()=>{const s=was;was=null;g.write(s)});
  g.write=s=>{if(s==null||s===was)return;was=s;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);if(!o.bare){x.fillStyle=o.bg||'#fffdf6';x.fillRect(0,0,c.width,c.height)}x.scale(K,K);x.textBaseline='middle';x.textAlign='center';
   const L=String(s).split('\n'),hs=L.map(l=>l[0]=='~'?z*.95:z*1.25),all=hs.reduce((a,b)=>a+b);let y=o.left?0:h/2-all/2;
-  L.forEach((l,i)=>{const small=l[0]=='~',q=small?z*.74:z;x.font=`600 ${q}px ${HAND}`;x.fillStyle=small?RED:o.c||INK;const T=small?l.slice(1):l,k=Math.min(1,(w-.3)/x.measureText(T).width);x.save();if(o.left)x.textAlign='left';x.translate(o.left?.15:w/2,y+hs[i]*.52);x.scale(k,k);x.fillText(T,0,0);x.restore();y+=hs[i]});t.needsUpdate=true};
+  L.forEach((l,i)=>{const small=l[0]=='~',q=small?z*.74:z;x.font=`600 ${q}px ${HAND}`;x.fillStyle=small?RED:o.c||INK;const T=tr(small?l.slice(1):l),k=Math.min(1,(w-.3)/x.measureText(T).width);x.save();if(o.left)x.textAlign='left';x.translate(o.left?.15:w/2,y+hs[i]*.52);x.scale(k,k);x.fillText(T,0,0);x.restore();y+=hs[i]});t.needsUpdate=true};
  return g}
 
 /* ---------- the cast of the story version, cut out of card ---------- */
@@ -211,6 +232,9 @@ const blank=canvas(PW*K,PD*K);{const x=blank.getContext('2d');x.scale(K,K);x.fil
 const probe=document.createElementNS('http://www.w3.org/2000/svg','path'),pen0=canvas(8,8).getContext('2d');
 const COLS=68;
 const span=(s,z,f=HAND)=>{pen0.font=`${f==HAND?600:900} ${z*100}px ${f}`;return pen0.measureText(s).width/100};
+// Chinese headlines for the printer: each character is made small, then drawn again dot by dot
+const dots=(X,s,x,y,z,p)=>{const n=20,c=canvas(n*s.length,n),q=c.getContext('2d');q.font=`700 ${n-1}px "Noto Sans HK","PingFang HK",sans-serif`;q.textBaseline='middle';[...s].forEach((h,i)=>q.fillText(h,i*n,n/2+.5));const a=q.getImageData(0,0,c.width,n).data,k=z/n;
+ for(let j=0;j<n;j++)for(let i=0;i<c.width*p;i++)if(a[(j*c.width+i)*4+3]>105)X.fillRect(x+i*k,y-z*.86+j*k,k*.97,k*.84)};
 class Sheet{
  constructor(n){this.n=n;this.ink=[];this.nodes=[];this.g=new THREE.Group();this.c=canvas(1,1);this.t=tex(this.c);this.geo=new THREE.PlaneGeometry(PW,PD,1,COLS).rotateX(-PI/2);
   const m=mesh(this.geo,new THREE.MeshStandardMaterial({map:this.t,roughness:.85,side:2}));m.castShadow=false;this.g.add(m);room.add(this.g);this.key=null}
@@ -218,9 +242,9 @@ class Sheet{
  up(name,x,z,t,s=1){return this.add(standee(name),{x,z,rx:LEAN}).pop(t,s)} // a cut-out stands up
  slip(text,x,z,t,o={}){return this.add(card(o.w||3.5,o.h||1.25,o.z||.52,o),{x,z,y:.75,rx:-.5,text}).pop(t)}
  // handwriting: shown from left to right, with the pen bobbing along it
- text(s,x,y,z,t,o={}){pen0.font=`600 ${z*100}px ${HAND}`;const w=pen0.measureText(s).width/100,d=o.d||Math.max(.25,s.length*.05);if(o.mid)x-=w/2;
-  this.ink.push({t,d,c:o.c||INK,draw:(X,p)=>{X.save();if(p<1){X.beginPath();X.rect(x-1,y-z*1.5,1+w*p,z*3);X.clip()}X.font=`600 ${z}px ${HAND}`;X.fillStyle=o.c||INK;X.textBaseline='alphabetic';X.fillText(s,x,y);X.restore()},
-   tip:p=>[x+w*p,y-z*.32+Math.sin(p*s.length*5.2)*z*.3]});cue(t,d,'pen');return t+d}
+ text(s,x0,y,z,t,o={}){const d=o.d||Math.max(.25,s.length*.05),at=()=>{const w=span(tr(s),z);return [o.mid?x0-w/2:x0,w]};
+  this.ink.push({t,d,c:o.c||INK,draw:(X,p)=>{const [x,w]=at();X.save();if(p<1){X.beginPath();X.rect(x-1,y-z*1.5,1+w*p,z*3);X.clip()}X.font=`600 ${z}px ${HAND}`;X.fillStyle=o.c||INK;X.textBaseline='alphabetic';X.fillText(tr(s),x,y);X.restore()},
+   tip:p=>{const [x,w]=at();return [x+w*p,y-z*.32+Math.sin(p*s.length*5.2)*z*.3]}});cue(t,d,'pen');return t+d}
  // a drawn line, given as SVG path data, a little unsteady
  line(d,t,s=.4,o={}){probe.setAttribute('d',d);const L=probe.getTotalLength(),n=Math.max(2,Math.ceil(L/.1)),q=this.ink.length*3.7+this.n,P=[];for(let i=0;i<=n;i++){const p=probe.getPointAtLength(L*i/n);P.push([p.x+noise.noise(i*.13,q)*.05,p.y+noise.noise(q,i*.13)*.05])}
   this.ink.push({t,d:s,c:o.c||INK,draw:(X,p)=>{const k=Math.max(1,Math.round(p*n));X.strokeStyle=o.c||INK;X.lineWidth=o.w||.11;X.lineCap=X.lineJoin='round';X.beginPath();for(let i=0;i<=k;i++)X.lineTo(...P[i]);X.stroke()},tip:p=>P[Math.round(p*n)]});cue(t,s,'pen');return t+s}
@@ -229,7 +253,7 @@ class Sheet{
  tick(x,y,t,k=.6,c=PINE){return this.line(`M${x-k} ${y}L${x-k*.3} ${y+k*.7}L${x+k} ${y-k*.8}`,t,.25,{c,w:.17})}
  cross(x,y,t,k=.55){this.line(`M${x-k} ${y-k}L${x+k} ${y+k}`,t,.15,{c:RED,w:.17});return this.line(`M${x+k} ${y-k}L${x-k} ${y+k}`,t+.18,.15,{c:RED,w:.17})}
  // the printer: no pen, one row of dots at a time
- print(s,x,y,z,t,d,o={}){pen0.font=`900 ${z*100}px ${DOTS}`;const w=pen0.measureText(s).width/100,n=s.length;this.ink.push({t,d,printed:1,draw:(X,p)=>{X.font=`900 ${z}px ${DOTS}`;X.fillStyle=o.c||'#22252b';X.textBaseline='alphabetic';const q=s.slice(0,Math.ceil(p*n));X.fillText(q,x,y);X.fillText(q,x+z*.02,y)},tip:p=>[x+w*p,y-z*.3]});cue(t,d,'print');return {w,end:t+d}}
+ print(s,x,y,z,t,d,o={}){const big=()=>z>2&&lang!='en',w=()=>big()?tr(s).length*z*.9:span(tr(s),z,DOTS);this.ink.push({t,d,printed:1,draw:(X,p)=>{X.fillStyle=o.c||'#22252b';if(big())return dots(X,tr(s),x,y,z*.9,p);X.font=`900 ${z}px ${DOTS}`;X.textBaseline='alphabetic';const T=tr(s),q=T.slice(0,Math.ceil(p*T.length));X.fillText(q,x,y);X.fillText(q,x+z*.02,y)},tip:p=>[x+w()*p,y-z*.3]});cue(t,d,'print')}
  // paper out of sight gives its picture back
  rest(){if(this.c.width>1){this.c.width=this.c.height=1;this.t.dispose();this.key=null}}
  draw(t){if(this.c.width==1){this.c.width=PW*K;this.c.height=PD*K}let live=0,done=0;for(const i of this.ink){if(t>=i.t+i.d)done++;else if(t>i.t)live=1}const key=live?'t'+t:done;if(key===this.key)return;this.key=key;
@@ -242,11 +266,11 @@ class Sheet{
 const drop=d=>{const r=.9,q=PI/2*r;return d<q?[Math.sin(d/r)*r,(1-Math.cos(d/r))*r]:[r,r+d-q]};
 /* ---------- props. The page is yellow. Every copy of it is blue ---------- */
 const YEL='#ffe48f',BLU='#bcdcf5',NUM='0b0f4b1e-7f0c-4d57-9a53-0a8c6a1b2c3d';
-const put=(x,s,X,Y,z,c=INK,o={})=>{x.font=`${o.f?900:600} ${z}px ${o.f||HAND}`;x.fillStyle=c;x.textAlign=o.a||'left';x.textBaseline='middle';const k=o.max?Math.min(1,o.max/x.measureText(s).width):1;x.save();x.translate(X,Y);x.scale(k,k);x.fillText(s,0,0);x.restore()};
+const put=(x,s,X,Y,z,c=INK,o={})=>{s=tr(s);x.font=`${o.f?900:600} ${z}px ${o.f||HAND}`;x.fillStyle=c;x.textAlign=o.a||'left';x.textBaseline='middle';const k=o.max?Math.min(1,o.max/x.measureText(s).width):1;x.save();x.translate(X,Y);x.scale(k,k);x.fillText(s,0,0);x.restore()};
 const bars=(x,X,Y,w,n,c='#1b1c2240',d=.26)=>{x.fillStyle=c;for(let i=0;i<n;i++)x.fillRect(X,Y+i*d,w*(i==n-1?.62:1),.1)};
 // a card that paints itself from a string
 function panel(w,h,paint,o={}){const K=o.k||140,c=canvas(w*K,h*K),x=c.getContext('2d'),t=tex(c),m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.8}));m.position.z=.046;m.receiveShadow=true;
- const g=G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);g.face=m;let was;g.write=s=>{if(s==null||s===was)return;was=s;x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,w,h);paint(x,s,w,h);t.needsUpdate=true};return g}
+ const g=G(rbox(w+.06,h+.06,.08,o.edge||'#e6e0cc',0,0,0,.03),m);g.face=m;let was;relabels.push(()=>{const s=was;was=null;g.write(s)});g.write=s=>{if(s==null||s===was)return;was=s;x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,w,h);paint(x,s,w,h);t.needsUpdate=true};return g}
 // title|date|p for the private phone number, c for the hole where it was|number
 const pagePaint=bg=>(x,s,w,h)=>{const [ti,d,p,n='0b0f4b1e']=s.split('|');x.fillStyle=bg;x.fillRect(0,0,w,h);put(x,ti,.22,.5,.46,INK,{max:w-.44});x.fillStyle=INK;x.fillRect(.22,.84,w-.44,.04);put(x,d,.22,1.3,.68,RED,{max:w-.44});bars(x,.22,1.8,w-.44,3);
  if(p=='p')put(x,'☎ 020 7946 0018',.22,2.78,.3,INK,{max:w-.44});if(p=='c'){x.fillStyle='#1b1c22';x.fillRect(.12,2.55,w-.24,.46)}put(x,'no. '+n,.22,h-.27,.27,PINE,{max:w-.44})};
@@ -275,7 +299,7 @@ function world(){const s=new THREE.Scene();s.background=new THREE.Color(PALE);s.
  s.put=(o,v)=>{const n=new Node(o,v);s.nodes.push(n);s.add(o);return n};return s}
 // one page, three shapes
 const wShapes=world();
-{const poster=panel(4,5.6,(x,s,w,h)=>{x.fillStyle=RED;x.fillRect(0,0,w,h);x.fillStyle=YEL;x.beginPath();x.arc(w/2,2.3,1.5,0,7);x.fill();put(x,'1',w/2,2.45,2.2,RED,{a:'center'});put(x,'May',w/2,4.25,.8,'#fff',{a:'center'});put(x,'Spring Gala',w/2,5,.62,'#fff',{a:'center',max:3.5})});poster.write('x');
+{const poster=panel(4,5.6,(x,s,w,h)=>{x.fillStyle=RED;x.fillRect(0,0,w,h);x.fillStyle=YEL;x.beginPath();x.arc(w/2,2.3,1.5,0,7);x.fill();put(x,'1',w/2,2.45,2.2,RED,{a:'center'});put(x,lang=='en'?'May':'1 May',w/2,4.25,.8,'#fff',{a:'center'});put(x,'Spring Gala',w/2,5,.62,'#fff',{a:'center',max:3.5})});poster.write('x');
  const scr=panel(2.2,4.3,(x,s,w,h)=>{x.fillStyle='#fffdf6';x.fillRect(0,0,w,h);x.fillStyle=PINE;x.fillRect(0,0,w,1.5);put(x,'Spring Gala',.2,1.9,.36,INK,{max:1.8});put(x,'1 May',.2,2.35,.34,RED);bars(x,.2,2.75,1.8,3);x.fillStyle=PINE;x.fillRect(.2,3.6,1.8,.45);put(x,'Book',w/2,3.84,.28,'#fff',{a:'center'})});scr.write('x');const phone=G(rbox(2.55,4.85,.3,'#1b1c22',0,0,-.14,.14),scr);
  const cal=panel(5.4,4.6,(x,s,w,h)=>{x.fillStyle='#fffdf6';x.fillRect(0,0,w,h);put(x,'May',.3,.5,.6);for(let i=1;i<=31;i++){const c=(i+3)%7,r=(i+3)/7|0,X=.25+c*.7,Y=.95+r*.7;if(i==1){x.fillStyle=YEL;x.fillRect(X,Y,2.1,.66)}x.strokeStyle='#1b1c2240';x.lineWidth=.02;x.strokeRect(X,Y,.7,.66);put(x,String(i),X+.08,Y+.17,.22,'#1b1c2299');if(i==1)put(x,'Spring Gala',X+.07,Y+.45,.3,RED,{max:1.95})}});cal.write('x');
  wShapes.put(poster,{x:-5.4,y:2.85,z:0,ry:.2,rx:-.06}).pop(at('c4',.47));wShapes.put(phone,{x:-.7,y:2.5,z:1,rx:-.06}).pop(at('c4',.63));wShapes.put(cal,{x:4.5,y:2.4,z:0,ry:-.2,rx:-.06}).pop(at('c4',.81))}
@@ -481,40 +505,43 @@ function draw(t){
 
 /* ---------- words over the picture: Web Animations, all held still and moved by the film's clock ---------- */
 const web=[],play=(el,k,t,d,o={})=>{const a=el.animate(k,{delay:t*1000,duration:d*1000,fill:'both',...o});a.pause();web.push(a)};
-LINES.forEach(([id,who,t,d,text],i)=>{const p=document.createElement('p');p.className='cap'+(who=='Q'?' q':'');p.innerHTML='<span></span>';p.firstChild.textContent=text;$('caps').append(p);
+LINES.forEach(([id,who,t,d,text,zh],i)=>{const p=document.createElement('p');p.className='cap'+(who=='Q'?' q':'');p.innerHTML='<span></span>';const say=()=>p.firstChild.textContent=lang=='en'?text:zh;say();relabels.push(say);$('caps').append(p);
  const nextT=LINES[i+1]?.[2]??END,e=Math.min(nextT-.05,t+d+.6),n=e-t,k=Math.min(.12/n,.4);play(p,[{opacity:0,transform:who=='Q'?'translateX(18px)':'translateY(8px)'},{opacity:1,transform:'none',offset:k},{opacity:1,transform:'none',offset:1-k*.6},{opacity:0,transform:'none'}],t,n,{easing:'ease-out'})});
 
 /* ---------- your turn: one page, and the rules of the film ---------- */
 const wLab=world(),shown=new THREE.Vector3();let dog0=null;
 const L0={};{const p=sheetOf(DRAFT),b=[...Array(5)].map(()=>sheetOf(DRAFT)),m=monitor(),c=sheetOf(COPY);wLab.add(p,...b,m,c);const w=bin();wLab.add(w);m.position.set(5.2,0,0);m.rotation.x=.35;
  for(const [s,x] of [['in the CMS',-5.2],['trash',0],['the website',5.2]]){const o=card(4,.9,.62,{bare:1});o.write(s);o.position.set(x,.1,2.6);o.rotation.x=-PI/2;wLab.add(o)}Object.assign(L0,{p,b,m,c,w})}
-const day=n=>{const d=new Date(Date.UTC(2026,4,n));return d.getUTCDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()]};
+const day=n=>{const d=new Date(Date.UTC(2026,4,n));return d.getUTCDate()+' '+MONTHS[d.getUTCMonth()]};
 const fresh=()=>({where:'draft',day:1,live:null,vers:1,id:crypto.randomUUID?.().slice(0,8)||'0b0f4b1e',cur:{x:-5.2,y:2,r:0,s:0},fly:-9});
+const two=(a,b)=>lang=='en'?a:b;let note=null; // what the panel last said, in either language
 const ACT={
- save:[s=>s.where=='draft',s=>{s.day++;s.vers++;return s.live?`Saved. The page says ${day(s.day)}. The website still says ${day(s.live)}.`:`Saved as version ${s.vers}. Nobody outside the CMS can see it.`}],
- publish:[s=>s.where=='draft',s=>{s.live=s.day;s.fly=performance.now()/1000;return `Copied. The website now says ${day(s.day)}.`}],
- down:[s=>s.where=='draft'&&s.live,s=>{s.live=null;return 'The copy is gone. The page is still in the CMS.'}],
- trash:[s=>s.where=='draft',s=>{const l=s.live;s.live=null;s.where='trash';return l?'It’s in the trash, and the website’s copy came down with it.':'It’s in the trash. You can still have it back.'}],
- restore:[s=>s.where=='trash',s=>{s.where='draft';return `It’s a draft again, with the same number and ${s.vers==1?'its one version':`all ${s.vers} versions`}. The website doesn’t have it.`}],
- purge:[s=>s.where=='trash',s=>{s.where='gone';return 'Gone for good. Nobody can bring it back.'}],
- fresh:[s=>s.where=='gone',s=>{Object.assign(s,fresh());return 'A new page, with a new number. It starts as a draft.'}]};
+ save:[s=>s.where=='draft',s=>{s.day++;s.vers++;const {day:a,live:b,vers:v}=s;return b?()=>two(`Saved. The page says ${day(a)}. The website still says ${day(b)}.`,`已儲存。頁面寫着${tr(day(a))}，網站仍然顯示${tr(day(b))}。`):()=>two(`Saved as version ${v}. Nobody outside the CMS can see it.`,`已儲存為第 ${v} 個版本。CMS 以外沒有人看得到。`)}],
+ publish:[s=>s.where=='draft',s=>{s.live=s.day;s.fly=performance.now()/1000;const a=s.day;return ()=>two(`Copied. The website now says ${day(a)}.`,`已複製。網站現在顯示${tr(day(a))}。`)}],
+ down:[s=>s.where=='draft'&&s.live,s=>{s.live=null;return ()=>two('The copy is gone. The page is still in the CMS.','副本已撤回。頁面仍在 CMS 之內。')}],
+ trash:[s=>s.where=='draft',s=>{const l=s.live;s.live=null;s.where='trash';return ()=>l?two('It’s in the trash, and the website’s copy came down with it.','頁面已移至回收筒，網站上的副本也一併撤回。'):two('It’s in the trash. You can still have it back.','頁面已移至回收筒，仍然可以還原。')}],
+ restore:[s=>s.where=='trash',s=>{s.where='draft';const v=s.vers;return ()=>two(`It’s a draft again, with the same number and ${v==1?'its one version':`all ${v} versions`}. The website doesn’t have it.`,`頁面變回草稿，編號不變，${v} 個版本也在。網站上沒有它。`)}],
+ purge:[s=>s.where=='trash',s=>{s.where='gone';return ()=>two('Gone for good. Nobody can bring it back.','永久消失，沒有人能把它找回來。')}],
+ fresh:[s=>s.where=='gone',s=>{Object.assign(s,fresh());return ()=>two('A new page, with a new number. It starts as a draft.','這是新頁面，有新的編號。它由草稿開始。')}]};
 
 /* ---------- player ---------- */
 const speeds=[1,1.25,1.5,.75];let t=0,live=false,started=false,last=0,sp=0,ready=false,said='';
-// the whole track is loaded first, so it can jump anywhere even from a server that cannot send parts of a file
-const au=new Audio();au.onerror=()=>$('mute').hidden=true;
-fetch('narration-page.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>URL.createObjectURL(b)).catch(()=>'narration-page.mp3').then(u=>{au.src=u;sync()});
-$('bar').innerHTML=CH.map(c=>`<i title="${c.n}" class="h-2 overflow-hidden rounded-sm bg-white/25" style="flex:${c.e-c.t} 1 0"><b class="block h-full w-full origin-left bg-bar"></b></i>`).join('');$('bar').setAttribute('aria-valuemax',Math.round(END));
+// each track is loaded whole, so it can jump anywhere even from a server that cannot send parts of a file
+const au=new Audio(),voice={en:'narration-page.mp3','zh-hant':'narration-page-zh-hant.mp3'},loaded={};au.onerror=()=>{if(au.getAttribute('src'))$('mute').hidden=true};
+async function speak(){const l=lang;au.pause();au.removeAttribute('src');$('mute').hidden=false;
+ try{if(!loaded[l]){const r=await fetch(voice[l]);if(!r.ok)throw 0;loaded[l]=URL.createObjectURL(await r.blob())}}catch{loaded[l]=voice[l]}
+ if(l==lang){au.src=loaded[l];sync()}}
+$('bar').innerHTML=CH.map(c=>`<i class="h-2 overflow-hidden rounded-sm bg-white/25" style="flex:${c.e-c.t} 1 0"><b class="block h-full w-full origin-left bg-bar"></b></i>`).join('');$('bar').setAttribute('aria-valuemax',Math.round(END));
 [...$('bar').querySelectorAll('b')].forEach((b,i)=>play(b,[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],CH[i].t,CH[i].e-CH[i].t));
 const mmss=x=>`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')}`;
 function size(){const w=innerWidth,h=innerHeight,foot=Math.min(150,h*.2);gl.setSize(w,h,false);eye.aspect=w/(h-foot);eye.setViewOffset(w,h-foot,0,0,w,h);wide=Math.max(1,1.5/eye.aspect);for(const s of [wShapes,wShred,wLab]){s.fog.near=26*wide;s.fog.far=70*wide}if(ready)render()}
 addEventListener('resize',size);
 function render(){if(lab){drawLab();return}draw(t);web.forEach(a=>a.currentTime=started?t*1000:0);$('time').textContent=`${mmss(t)} / ${mmss(END)}`;$('bar').setAttribute('aria-valuenow',Math.round(t));$('bar').setAttribute('aria-valuetext',mmss(t));
- const l=started&&LINES.findLast(l=>l[2]<=t)?.[4]||'';if(l!=said)$('live').textContent=said=l}
+ const l=started&&LINES.findLast(l=>l[2]<=t)?.[lang=='en'?4:5]||'';if(l!=said)$('live').textContent=said=l}
 const align=()=>{if(au.readyState&&!au.seeking&&Math.abs(au.currentTime-t)>.2)au.currentTime=t};
-function sync(){if(!live||document.hidden||!au.src){au.pause();return}au.playbackRate=speeds[sp];align();if(au.paused)au.play().catch(()=>{})}
+function sync(){if(!live||document.hidden||!au.getAttribute('src')){au.pause();return}au.playbackRate=speeds[sp];align();if(au.paused)au.play().catch(()=>{})}
 document.addEventListener('visibilitychange',sync);
-function ui(){$('pi').setAttribute('d',live?'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z':'M6 4v16l14-8z');$('play').setAttribute('aria-label',live?'Pause':'Play');$('mute').setAttribute('aria-label',au.muted?'Unmute':'Mute');$('intro').hidden=started;$('lab').hidden=!lab;$('caps').hidden=!!lab}
+function ui(){$('pi').setAttribute('d',live?'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z':'M6 4v16l14-8z');$('play').setAttribute('aria-label',tr(live?'Pause':'Play'));$('mute').setAttribute('aria-label',tr(au.muted?'Unmute':'Mute'));$('intro').hidden=started;$('lab').hidden=!lab;$('caps').hidden=!!lab}
 function set(v){if(!ready)return;if(v){if(lab||t>=END){lab=null;t=t>=END-.05?0:t}started=true}live=v;last=performance.now();ui();render();sync();if(v)requestAnimationFrame(tick)}
 function tick(n){if(!live)return;t+=Math.min(.5,Math.max(0,(n-last)/1000))*speeds[sp];last=n;if(t>=END){t=END;live=false;sync();openLab();return}render();if(!au.paused)align();requestAnimationFrame(tick)}
 function seek(x){if(!ready)return;lab=null;started=true;t=clamp(x,0,END-.01);ui();render();sync()}
@@ -525,9 +552,9 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('fi
 const scrub=e=>{const r=$('bar').getBoundingClientRect();seek((e.clientX-r.left)/r.width*END)};$('bar').onpointerdown=e=>{$('bar').setPointerCapture(e.pointerId);scrub(e)};$('bar').onpointermove=e=>{if($('bar').hasPointerCapture(e.pointerId))scrub(e)};
 addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|BUTTON|A/.test(e.target.tagName))return;if(e.key==' '){e.preventDefault();set(!live)}if(e.key=='ArrowRight')seek(t+5);if(e.key=='ArrowLeft')seek(t-5)});
 
-function labUi(msg){for(const k in ACT){const b=$('do-'+k);b.disabled=!ACT[k][0](lab);if(k=='fresh')b.hidden=lab.where!='gone'}$('state').textContent=msg}
+function labUi(msg){for(const k in ACT){const b=$('do-'+k);b.disabled=!ACT[k][0](lab);if(k=='fresh')b.hidden=lab.where!='gone'}note=msg;$('state').textContent=msg()}
 for(const k in ACT)$('do-'+k).onclick=()=>{if(lab&&ACT[k][0](lab)){labUi(ACT[k][1](lab));const b=$('do-'+k);if(b.disabled||b.hidden)[...$('lab').querySelectorAll('[id^=do-]')].find(x=>!x.disabled&&!x.hidden)?.focus({preventScroll:true})}};
-function openLab(){live=false;sync();started=true;lab=fresh();ui();labUi('This page is a draft. Save it, publish it, throw it away.');let was=performance.now();const go=n=>{if(!lab)return;drawLab(Math.min(.1,(n-was)/1000));was=n;requestAnimationFrame(go)};requestAnimationFrame(go)}
+function openLab(){live=false;sync();started=true;lab=fresh();ui();labUi(()=>two('This page is a draft. Save it, publish it, throw it away.','這個頁面是草稿。試試儲存、發佈，或者刪除它。'));let was=performance.now();const go=n=>{if(!lab)return;drawLab(Math.min(.1,(n-was)/1000));was=n;requestAnimationFrame(go)};requestAnimationFrame(go)}
 function drawLab(dt=.016){const n=performance.now()/1000,s=lab,c=s.cur,k=calm?1:1-Math.exp(-dt*9),low=innerHeight<620;web.forEach(a=>a.currentTime=END*1000);
  const to=s.where=='draft'?{x:-5.2,y:2,r:0,s:1}:s.where=='trash'?{x:0,y:2.7,r:.22,s:.72}:{x:0,y:1,r:1.2,s:0};for(const i in to)c[i]=mix(c[i],to[i],k);const arc=Math.sin(clamp((c.x+5.2)/5.2)*PI)*2.4,T=`Spring Gala|${day(s.day)}|p|${s.id}`;
  const set=(o,x,y,z)=>{o.visible=c.s>.02;o.position.set(x,y,z);o.rotation.set(-.3,0,c.r);o.scale.setScalar(Math.max(c.s,.001))};L0.p.write(T);set(L0.p,c.x,c.y+arc,0);L0.b.forEach((b,i)=>{set(b,c.x+(i+1)*.16*c.s,c.y+arc+(i+1)*.13*c.s,-(i+1)*.16);if(i>=s.vers-1)b.visible=false;b.write(`||p|${s.id}`)});
@@ -536,11 +563,26 @@ function drawLab(dt=.016){const n=performance.now()/1000,s=lab,c=s.cur,k=calm?1:
  look({t:0,w:wLab,p:[calm?0:Math.sin(n*.3)*.7,8.6,18],l:[0,low?-1.4:.5,1.5],f:38},0);gl.render(wLab,eye)}
 $('again').onclick=()=>{t=0;set(true)};$('try').onclick=()=>{if(ready)lab?set(true):openLab()};
 
+/* ---------- which language ---------- */
+let fonts;const hkFonts=()=>fonts||=new Promise(done=>{const f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+HK:wght@500;700&display=swap';f.onerror=done;
+ f.onload=()=>{const all=Object.values(ZH).join('')+'編號年月日';Promise.all([document.fonts.load('700 40px "LXGW WenKai TC"',all),document.fonts.load('700 20px "Noto Sans HK"',all)]).then(done,done)};document.head.append(f);setTimeout(done,5000)});
+const rewrite=()=>{relabels.forEach(f=>f());for(const q of S)q.key=null;render()};
+const fixed=[...document.querySelectorAll('[data-t]')].map(e=>[e,e.textContent]);
+function setLang(l){lang=l;const en=l=='en';document.documentElement.lang=en?'en':'zh-Hant-HK';document.title=tr('The Other Page');$('lang').textContent=en?'繁體中文':'English';$('lang').lang=en?'zh-Hant-HK':'en';
+ fixed.forEach(([e,x])=>e.textContent=tr(x));[...$('bar').children].forEach((e,i)=>e.title=tr(CH[i].n));$('big').lastElementChild.textContent=tr('Play');
+ for(const [i,k] of [['view','Animated illustration. The captions carry everything that is said.'],['bar','Position'],['speed','Playback speed'],['full','Full screen'],['lab','Try it']])$(i).setAttribute('aria-label',tr(k));
+ $('rules').href='https://github.com/LionRockJS/worker-cms-protocol/blob/main/'+(en?'en/cms-core-protocol.md#12-page-lifecycle':'zh-hant/cms-core-protocol.md#12-頁面生命週期');
+ if(lab&&note)$('state').textContent=note();said='';ui();rewrite();speak();if(!en)hkFonts().then(()=>lang==l&&rewrite())}
+const wanted=()=>{const h=location.hash.slice(1);return h=='en'||h=='zh-hant'?h:/^zh/i.test(navigator.language)?'zh-hant':'en'};
+$('lang').onclick=()=>{const l=lang=='en'?'zh-hant':'en';setLang(l);location.hash=l};
+addEventListener('hashchange',()=>{if(ready&&wanted()!=lang)setLang(wanted())});
+
 /* ---------- warm up every scene, so nothing stutters on its first appearance ---------- */
+lang=wanted();if(lang!='en')await hkFonts();
 size();started=true;for(const x of [at('a3'),at('b1'),at('c4',.95),at('c9'),at('d2'),at('d5',.95),at('e10'),at('e12'),END-.5]){draw(x);await new Promise(r=>setTimeout(r))}started=false;
-ready=true;$('big').disabled=false;$('big').lastElementChild.textContent='Play';ui();render();
-window.film={seek,draw,set,openLab};
-}).catch(e=>{console.error(e);$e('intro').innerHTML='<p class="bg-ink p-4">This browser could not play the film. You can <a class="underline" href="index.html#en">watch the flat animation</a> instead.</p>'});
+ready=true;$('big').disabled=false;setLang(lang);
+window.film={seek,draw,set,openLab,setLang};
+}).catch(e=>{console.error(e);$e('intro').innerHTML='<p class="bg-ink p-4">'+(/zh-hant/.test(location.hash)?'此瀏覽器無法播放這齣動畫。你可改為<a class="underline" href="index.html#zh-hant">觀看平面動畫</a>。':'This browser could not play the film. You can <a class="underline" href="index.html#en">watch the flat animation</a> instead.')+'</p>'});
 const $e=i=>document.getElementById(i);
 </script>
 </body>
