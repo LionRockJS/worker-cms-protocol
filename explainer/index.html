@@ -226,7 +226,7 @@ function draw(S,t,leaving){
  S.eyes.forEach((e,k)=>{const p=(t+.6+k*1.7)%3.7;e.setAttribute('transform',`translate(0 ${e.dataset.y}) scale(1 ${!calm&&p<.14?.12:1})`)});
 }
 
-/* ---------- 14 scenes, 356.8 seconds ---------- */
+/* ---------- 14 scenes, 357.3 seconds ---------- */
 function build(){
 scene('Meet the page',22,[C.b,C.bd,'#3b57f0'],[
  [0,3.7,'Meet a page. It announces a party called Spring Gala.','這是一個頁面，它要宣佈一場「春日晚會」。'],
@@ -381,12 +381,12 @@ scene('The life of a page',41.600,[C.b,C.bd,'#3b57f0'],[
  curtain(S,40.500);
 });
 
-scene('Who may do what',32,[C.p,C.pd,'#ffb0c4'],[
+scene('Who may do what',32.700,[C.p,C.pd,'#ffb0c4'],[
  [0,3.3,'Every CMS has the same four standard roles.','每個 CMS 都有相同的四個標準角色。'],
  [4.5,6.2,'By default, editors write and publish. Moderators publish and delete but do not write. Viewers only have an account.','預設情況下，編輯者可撰寫及發佈；審閱者可發佈及刪除，但不可撰寫；檢視者只有帳戶。'],
  [12,4.7,'The CMS checks roles again on every request. Take a role away, and access stops.','CMS 每次收到請求都會重新檢查角色。角色一經移除，存取便會停止。'],
  [18,5.0,'A CMS can limit one page to certain people. Apart from admins, nobody else can find it, not even by searching or through a plugin.','CMS 可以把某個頁面限於特定的人。除管理員外，其他人無法找到它，搜尋或經插件也不行。'],
- [25,5.0,'Nobody can grant a permission they do not have, and the last admin cannot lose the role.','沒有人可以授予自己沒有的權限，而最後一位管理員不能失去該角色。']],S=>{
+ [25,5.5,'Nobody can grant a permission they do not have, and the last admin cannot lose the role.','沒有人可以授予自己沒有的權限，而最後一位管理員不能失去該角色。']],S=>{
  [['Viewer',C.sk,'#8a5a3c','#2a1a16',3,[]],['Moderator',C.y,'#ffd9b8','#7a3d1d',2,['Publish','Delete']],['Editor',C.b,'#c98b5e','#14163a',1,['Write','Publish','Delete']],['Admin',C.c,'#f3c6a0','#3a3d6b',0,['Everything']]].forEach(([r,s,k,h,kind,ch],n)=>{
   const x=150+n*260,p=S.keep(r,person(s,k,h,kind),x,F,.8+n*.25,{s:1.120});S.sway(p,2,1.400);S.pop(T(r,0,0,40),x,F+66,1+n*.25);
   const t=[8.500,6.800,5,9.800][n];S.jump(p,t,26);
@@ -403,7 +403,7 @@ scene('Who may do what',32,[C.p,C.pd,'#ffb0c4'],[
  S.clear(24.700);[['Moderator',150,cast.mei()],['Editor',450,cast.sam()],['Last admin',870,cast.admin()]].forEach(([k,x,a],n)=>{S.keep(n<2?k:'Admin',a,x,F,25.200,{s:1.120});S.pop(T(k,0,0,40),x,F+66,25.300+n*.2)});
  const give=S.pop(tag('Manage users',34),450,295,25.900);S.hop(give,26.600,.8,155,295,80);S.pop(cross(42),155,210,27.500);S.to(give,28,.7,{y:900,r:-20},'in');
  const role=S.pop(tag('Admin',44,C.c,C.w),870,315,26.200);S.pop(tag('Remove',34),870,150,28.600);[29.100,29.500].forEach(t=>S.pulse(role,t,1.150));S.pop(badge(),975,275,29.900);
- curtain(S,.7,1);
+ curtain(S,.7,1);curtain(S,31.400);
 });
 
 scene('Going public',45,[C.y,C.yd,'#ffdc5c'],[
@@ -442,6 +442,7 @@ scene('Going public',45,[C.y,C.yd,'#ffdc5c'],[
  S.clear(37.700);S.keep('page',page(),110,F,38,{s:.720});S.pop(tag('Take down',42,C.i,C.w),605,85,38.300);
  ['Plugin','Files','Database'].forEach((k,n)=>{const x=330+n*275,ok=n==1?42.900:40.100+n*.1;S.keep(k,box(250,330)+T(k,0,130,40),x,340,38.200+n*.15);const q=S.pop(`<g transform="scale(1.700)">${mini()}</g>`,x,300,38.500+n*.15);
   S.to(q,n==1?42.200:39.400+n*.1,.7,{y:900,r:30},'in');S.pop(tick(42),x,300,ok);if(n==1){S.hide(S.pop(cross(36),x+115,190,40),42.200,.2);S.hide(S.pop(tag('Trying again',34),x,560,40.500),42.900,.2);[40.900,41.600].forEach(t=>S.jump(q,t,26))}});
+ curtain(S,.7,1);
 });
 
 scene('On the website',19,[C.sk,C.sd,'#bcc8ff'],[

@@ -62,7 +62,7 @@ placeholder.
 | 1:30.0 | 1:35.0 | A plugin can only ask the CMS to delete a page. That moves it to trash. |
 | 1:35.0 | 1:41.4 | After a purge, plugins must delete anything they kept, unless the law forbids it. |
 
-## Who may do what (1:41.4 to 2:05.6)
+## Who may do what (1:41.4 to 2:06.1)
 
 | Start | End | Narration |
 | --- | --- | --- |
@@ -70,98 +70,98 @@ placeholder.
 | 1:44.7 | 1:50.9 | By default, editors write and publish, moderators don’t write, and viewers just have an account. |
 | 1:50.9 | 1:55.6 | Roles are checked on every request. Take one away, and access stops. |
 | 1:55.6 | 2:00.6 | One page can be limited to certain people. Nobody else can even find it. |
-| 2:00.6 | 2:05.6 | You can’t grant a permission you don’t have. And the last admin stays an admin. |
+| 2:00.6 | 2:06.1 | You can’t grant a permission you don’t have. And the last admin stays an admin. |
 
-## Going public (2:05.6 to 2:38.7)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 2:05.6 | 2:09.9 | Publishing starts with a snapshot of the draft. |
-| 2:09.9 | 2:14.2 | Private fields are removed before it leaves the CMS. |
-| 2:14.2 | 2:19.7 | Every target gets the same snapshot: a database, files, or a plugin. |
-| 2:19.7 | 2:24.4 | If one fails, the others carry on, and the CMS tells you. |
-| 2:24.4 | 2:28.7 | Retrying is safe. The same ID means repeats are recognised. |
-| 2:28.7 | 2:33.7 | Saving isn’t publishing. The public copy waits until you publish again. |
-| 2:33.7 | 2:38.7 | Take a page down, and the CMS keeps trying until every copy is gone. |
-
-## On the website (2:38.7 to 2:52.3)
+## Going public (2:06.1 to 2:39.2)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 2:38.7 | 2:42.3 | A website reads the published copy, never the draft. |
-| 2:42.3 | 2:47.3 | A page can have a start and an end, checked on every read. |
-| 2:47.3 | 2:52.3 | Too early or too late, it looks as if the page doesn’t exist. |
+| 2:06.1 | 2:10.4 | Publishing starts with a snapshot of the draft. |
+| 2:10.4 | 2:14.7 | Private fields are removed before it leaves the CMS. |
+| 2:14.7 | 2:20.2 | Every target gets the same snapshot: a database, files, or a plugin. |
+| 2:20.2 | 2:24.9 | If one fails, the others carry on, and the CMS tells you. |
+| 2:24.9 | 2:29.2 | Retrying is safe. The same ID means repeats are recognised. |
+| 2:29.2 | 2:34.2 | Saving isn’t publishing. The public copy waits until you publish again. |
+| 2:34.2 | 2:39.2 | Take a page down, and the CMS keeps trying until every copy is gone. |
 
-## Replies come back (2:52.3 to 3:05.3)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 2:52.3 | 2:57.0 | Visitors can reply. Each answer becomes a new row in the store. |
-| 2:57.0 | 3:01.0 | The CMS picks it up, and makes a draft. |
-| 3:01.0 | 3:05.3 | Replies are never published, and never imported twice. |
-
-## Adding a plugin (3:05.3 to 3:41.4)
+## On the website (2:39.2 to 2:52.8)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 3:05.3 | 3:09.6 | A plugin is a separate service that adds features. |
-| 3:09.6 | 3:13.9 | First, it shows a manifest: what it would like to do. |
-| 3:13.9 | 3:18.9 | An admin decides on each request. Asking isn’t the same as being allowed. |
-| 3:18.9 | 3:24.3 | Calls are signed with a shared secret. If one is changed on the way, it’s refused. |
-| 3:24.3 | 3:29.3 | When a page changes, the plugin gets a notice, and reads only what’s approved. |
-| 3:29.3 | 3:35.8 | With approval, people who only use the plugin can edit its pages, but not open the CMS’s drafts. |
-| 3:35.8 | 3:41.4 | It can also work while nobody’s signed in. An admin allows each job, and can stop it. |
+| 2:39.2 | 2:42.8 | A website reads the published copy, never the draft. |
+| 2:42.8 | 2:47.8 | A page can have a start and an end, checked on every read. |
+| 2:47.8 | 2:52.8 | Too early or too late, it looks as if the page doesn’t exist. |
 
-## Keeping plugins in check (3:41.4 to 4:04.6)
+## Replies come back (2:52.8 to 3:05.8)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 3:41.4 | 3:47.4 | A plugin can’t approve itself. Big changes need a real admin, who may have to sign in again. |
-| 3:47.4 | 3:53.3 | Its screens stay in an isolated frame until an admin trusts them. Only approved scripts run. |
-| 3:53.3 | 3:58.5 | Remove a plugin, and its access ends. Its pages and their privacy rules stay. |
-| 3:58.5 | 4:04.6 | One plugin can serve many CMSs. Each has its own secret, and its data stays apart. |
+| 2:52.8 | 2:57.5 | Visitors can reply. Each answer becomes a new row in the store. |
+| 2:57.5 | 3:01.5 | The CMS picks it up, and makes a draft. |
+| 3:01.5 | 3:05.8 | Replies are never published, and never imported twice. |
 
-## Personal data (4:04.6 to 4:31.7)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 4:04.6 | 4:10.0 | Some fields are about people. A plugin must say which, and what kind. |
-| 4:10.0 | 4:14.7 | By default, plugins see stars, not the real value. |
-| 4:14.7 | 4:19.7 | Sensitive and health data are never published. The rest needs an admin’s approval. |
-| 4:19.7 | 4:25.8 | With approval, a signed link can show ordinary personal data from one page, until it expires. |
-| 4:25.8 | 4:31.7 | Searching can’t reveal a hidden value. A plugin may only look up one exact email, if approved. |
-
-## Two CMSs, one page (4:31.7 to 4:51.8)
+## Adding a plugin (3:05.8 to 3:41.9)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 4:31.7 | 4:36.6 | Two CMSs can share a page: one owner, one private copy. |
-| 4:36.6 | 4:40.9 | An edit to the copy goes back with the revision it was based on. |
-| 4:40.9 | 4:46.3 | If the owner’s page has moved on, it’s refused, and the two are compared. |
-| 4:46.3 | 4:51.8 | CMSs can also form a chain. Pages flow down, and replies flow back up. |
+| 3:05.8 | 3:10.1 | A plugin is a separate service that adds features. |
+| 3:10.1 | 3:14.4 | First, it shows a manifest: what it would like to do. |
+| 3:14.4 | 3:19.4 | An admin decides on each request. Asking isn’t the same as being allowed. |
+| 3:19.4 | 3:24.8 | Calls are signed with a shared secret. If one is changed on the way, it’s refused. |
+| 3:24.8 | 3:29.8 | When a page changes, the plugin gets a notice, and reads only what’s approved. |
+| 3:29.8 | 3:36.3 | With approval, people who only use the plugin can edit its pages, but not open the CMS’s drafts. |
+| 3:36.3 | 3:41.9 | It can also work while nobody’s signed in. An admin allows each job, and can stop it. |
 
-## Optional extras (4:51.8 to 5:43.7)
-
-| Start | End | Narration |
-| --- | --- | --- |
-| 4:51.8 | 4:55.4 | Some features are optional. Here are nine. |
-| 4:55.4 | 5:00.4 | Sub-accounts share one login, but each person has their own PIN and permissions. |
-| 5:00.4 | 5:05.4 | Media stores your files, and refuses risky types. |
-| 5:05.4 | 5:09.7 | Search finds drafts, but only the ones you may read. |
-| 5:09.7 | 5:14.7 | Credits pay for what plugins do. If the work fails, they go back. |
-| 5:14.7 | 5:19.4 | Background work runs later, after checking permission again. |
-| 5:19.4 | 5:23.6 | The audit log records who did what. Even admins can’t edit it. |
-| 5:23.6 | 5:28.6 | People can edit together, and see who’s in which field. |
-| 5:28.6 | 5:33.6 | An admin can set limits, like five hundred guests per event. |
-| 5:33.6 | 5:39.0 | Settings can move to another CMS, but never pages, users or secrets. |
-| 5:39.0 | 5:43.7 | Each CMS chooses its features, and tells plugins what it supports. |
-
-## Come and join in (5:43.7 to 5:56.8)
+## Keeping plugins in check (3:41.9 to 4:05.1)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 5:43.7 | 5:49.4 | One page, written once, can now be shown, shared and extended by many tools. |
-| 5:49.4 | 5:56.8 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
+| 3:41.9 | 3:47.9 | A plugin can’t approve itself. Big changes need a real admin, who may have to sign in again. |
+| 3:47.9 | 3:53.8 | Its screens stay in an isolated frame until an admin trusts them. Only approved scripts run. |
+| 3:53.8 | 3:59.0 | Remove a plugin, and its access ends. Its pages and their privacy rules stay. |
+| 3:59.0 | 4:05.1 | One plugin can serve many CMSs. Each has its own secret, and its data stays apart. |
+
+## Personal data (4:05.1 to 4:32.2)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 4:05.1 | 4:10.5 | Some fields are about people. A plugin must say which, and what kind. |
+| 4:10.5 | 4:15.2 | By default, plugins see stars, not the real value. |
+| 4:15.2 | 4:20.2 | Sensitive and health data are never published. The rest needs an admin’s approval. |
+| 4:20.2 | 4:26.3 | With approval, a signed link can show ordinary personal data from one page, until it expires. |
+| 4:26.3 | 4:32.2 | Searching can’t reveal a hidden value. A plugin may only look up one exact email, if approved. |
+
+## Two CMSs, one page (4:32.2 to 4:52.3)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 4:32.2 | 4:37.1 | Two CMSs can share a page: one owner, one private copy. |
+| 4:37.1 | 4:41.4 | An edit to the copy goes back with the revision it was based on. |
+| 4:41.4 | 4:46.8 | If the owner’s page has moved on, it’s refused, and the two are compared. |
+| 4:46.8 | 4:52.3 | CMSs can also form a chain. Pages flow down, and replies flow back up. |
+
+## Optional extras (4:52.3 to 5:44.2)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 4:52.3 | 4:55.9 | Some features are optional. Here are nine. |
+| 4:55.9 | 5:00.9 | Sub-accounts share one login, but each person has their own PIN and permissions. |
+| 5:00.9 | 5:05.9 | Media stores your files, and refuses risky types. |
+| 5:05.9 | 5:10.2 | Search finds drafts, but only the ones you may read. |
+| 5:10.2 | 5:15.2 | Credits pay for what plugins do. If the work fails, they go back. |
+| 5:15.2 | 5:19.9 | Background work runs later, after checking permission again. |
+| 5:19.9 | 5:24.1 | The audit log records who did what. Even admins can’t edit it. |
+| 5:24.1 | 5:29.1 | People can edit together, and see who’s in which field. |
+| 5:29.1 | 5:34.1 | An admin can set limits, like five hundred guests per event. |
+| 5:34.1 | 5:39.5 | Settings can move to another CMS, but never pages, users or secrets. |
+| 5:39.5 | 5:44.2 | Each CMS chooses its features, and tells plugins what it supports. |
+
+## Come and join in (5:44.2 to 5:57.3)
+
+| Start | End | Narration |
+| --- | --- | --- |
+| 5:44.2 | 5:49.9 | One page, written once, can now be shown, shared and extended by many tools. |
+| 5:49.9 | 5:57.3 | Follow the rules, and your CMS, plugin or website can join in. The full protocol is linked below. |
 
 ## 3D version
 
