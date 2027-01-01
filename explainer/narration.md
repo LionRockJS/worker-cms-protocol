@@ -50,29 +50,29 @@ placeholder.
 | 0:59.7 | 1:04.4 | The CMS merges it in. Everything else stays as it was. |
 | 1:04.4 | 1:10.2 | List items match by ID. Mei is removed, and Sam’s change still reaches Sam. |
 
-## The life of a page (1:10.2 to 1:40.9)
+## Going public (1:10.2 to 1:43.3)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 1:10.2 | 1:14.2 | A page starts as a draft. Nothing is public yet. |
-| 1:14.2 | 1:18.2 | Each save can keep a version, so you can go back. |
-| 1:18.2 | 1:22.4 | Deleting moves it to trash, and takes its public copies down. |
-| 1:22.4 | 1:26.4 | Restoring makes it a draft again. It isn’t republished. |
-| 1:26.4 | 1:30.0 | Only a purge deletes it for good. |
-| 1:30.0 | 1:35.0 | A plugin can only ask the CMS to delete a page. That moves it to trash. |
-| 1:35.0 | 1:40.9 | After a purge, plugins must delete anything they kept, unless the law forbids it. |
+| 1:10.2 | 1:14.5 | Publishing starts with a snapshot of the draft. |
+| 1:14.5 | 1:18.8 | Private fields are removed before it leaves the CMS. |
+| 1:18.8 | 1:24.3 | Every target gets the same snapshot: a database, files, or a plugin. |
+| 1:24.3 | 1:29.0 | If one fails, the others carry on, and the CMS tells you. |
+| 1:29.0 | 1:33.3 | Retrying is safe. The same ID means repeats are recognised. |
+| 1:33.3 | 1:38.3 | Saving isn’t publishing. The public copy waits until you publish again. |
+| 1:38.3 | 1:43.3 | Take a page down, and the CMS keeps trying until every copy is gone. |
 
-## Going public (1:40.9 to 2:14.5)
+## The life of a page (1:43.3 to 2:14.5)
 
 | Start | End | Narration |
 | --- | --- | --- |
-| 1:40.9 | 1:45.2 | Publishing starts with a snapshot of the draft. |
-| 1:45.2 | 1:49.5 | Private fields are removed before it leaves the CMS. |
-| 1:49.5 | 1:55.0 | Every target gets the same snapshot: a database, files, or a plugin. |
-| 1:55.0 | 1:59.7 | If one fails, the others carry on, and the CMS tells you. |
-| 1:59.7 | 2:04.0 | Retrying is safe. The same ID means repeats are recognised. |
-| 2:04.0 | 2:09.0 | Saving isn’t publishing. The public copy waits until you publish again. |
-| 2:09.0 | 2:14.5 | Take a page down, and the CMS keeps trying until every copy is gone. |
+| 1:43.3 | 1:47.3 | A page starts as a draft. Publishing makes it public. |
+| 1:47.3 | 1:51.3 | Each save can keep a version, so you can go back. |
+| 1:51.3 | 1:55.5 | Deleting moves it to trash, and takes its public copies down. |
+| 1:55.5 | 1:59.5 | Restoring makes it a draft again. It isn’t republished. |
+| 1:59.5 | 2:03.1 | Only a purge deletes it for good. |
+| 2:03.1 | 2:08.1 | A plugin can only ask the CMS to delete a page. That moves it to trash. |
+| 2:08.1 | 2:14.5 | After a purge, plugins must delete anything they kept, unless the law forbids it. |
 
 ## Who may do what (2:14.5 to 2:39.2)
 
